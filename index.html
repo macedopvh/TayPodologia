@@ -668,7 +668,7 @@
           <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
           <div>
             <h4>Endereço</h4>
-            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">R. Paulo Leal, 1072 - Nossa Sra. das Graças,<br>Porto Velho - RO, 76804-128<br>(toque para abrir no Google Maps)</a>
+            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">Porto Velho – RO<br>(toque para abrir no Google Maps)</a>
           </div>
         </div>
         <div class="info-row">
@@ -851,10 +851,12 @@
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true;
     const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    const isAndroid = /android/i.test(window.navigator.userAgent);
+    const isMobile = isIOS || isAndroid;
     const alreadyDismissed = sessionStorage.getItem(DISMISS_KEY) === '1';
 
-    if (isStandalone || alreadyDismissed) {
-      // já instalado ou o usuário fechou o banner nesta sessão — não mostrar
+    if (isStandalone || alreadyDismissed || !isMobile) {
+      // já instalado, o usuário fechou nesta sessão, ou é desktop — não mostrar
     } else if (isIOS) {
       bannerText.textContent = 'Toque em Compartilhar e depois em "Adicionar à Tela de Início".';
       installBtn.style.display = 'none';
