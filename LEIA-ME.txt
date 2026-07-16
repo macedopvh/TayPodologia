@@ -1,0 +1,69 @@
+TAY PODOLOGIA E ESTÉTICA — LANDING PAGE + PWA
+==================================================
+
+NOVIDADE: SITE AGORA É UM PWA (app instalável)
+--------------------------------------------------
+Adicionamos suporte a "Instalar como app": ao visitar o site pelo
+celular (Android/Chrome), vai aparecer um banner "Instalar o app da
+Tay". No iPhone (Safari), o banner explica como adicionar manualmente
+via Compartilhar > Adicionar à Tela de Início (iOS não permite esse
+prompt automático, é uma limitação da Apple).
+
+ARQUIVOS NOVOS NESTA ATUALIZAÇÃO
+------------------------------------
+- manifest.json        -> configuração do app (nome, ícone, cor)
+- service-worker.js     -> permite abrir mais rápido e funcionar offline
+- icons/                -> ícones do app em vários tamanhos
+- index.html             -> atualizado com as tags do PWA + botão de instalar
+
+COMO ATUALIZAR SEU SITE (você já tem o repositório rodando)
+-----------------------------------------------------------------
+Como seu projeto já está publicado (taypodologia.vercel.app), é só
+substituir os arquivos antigos por estes e reenviar:
+
+1. Copie estes arquivos para dentro da sua pasta do projeto,
+   substituindo o que já existe:
+   C:\Users\Cristiano Macedo\Documents\Projetos\taypodologia\v2\
+
+   - index.html          (substitui o antigo)
+   - manifest.json        (novo)
+   - service-worker.js    (novo)
+   - icons\               (pasta nova, com os ícones)
+   - images\logo.png      (se ainda não tiver, adicione)
+
+2. No PowerShell, dentro dessa pasta, rode:
+
+   git add .
+   git commit -m "Adiciona suporte a PWA (instalar como app)"
+   git push
+
+3. Para atualizar o site já publicado na Vercel, rode:
+
+   vercel --prod
+
+Pronto — na próxima vez que alguém visitar o site pelo celular, vai
+poder instalar como app.
+
+IMPORTANTE: TESTE SÓ FUNCIONA NO SITE PUBLICADO (HTTPS)
+------------------------------------------------------------
+O recurso de instalar como app (service worker) só funciona quando o
+site está em HTTPS de verdade — ou seja, não funciona abrindo o
+index.html direto do computador (arquivo local). Depois do
+`vercel --prod`, teste direto em https://taypodologia.vercel.app
+pelo celular.
+
+COMO TESTAR
+--------------
+- Android + Chrome: abra o site, aguarde alguns segundos, o banner de
+  instalação aparece automaticamente na parte de baixo da tela.
+- iPhone + Safari: abra o site, aguarde, vai aparecer um banner
+  explicando para tocar em Compartilhar > Adicionar à Tela de Início.
+- Também é possível instalar manualmente no Chrome desktop clicando no
+  ícone de instalação que aparece na barra de endereço.
+
+PENDÊNCIA PARA DEIXAR 100% CORRETO
+-------------------------------------
+Endereço completo (rua e número) e horário de funcionamento reais
+(seção "Localização & horários") — hoje estão com valores de exemplo.
+
+Qualquer ajuste, é só pedir.

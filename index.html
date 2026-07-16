@@ -14,6 +14,13 @@
 <meta name="twitter:card" content="summary">
 
 <link rel="icon" href="images/logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5C1524">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tay">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -282,6 +289,29 @@
   .float-wa{position:fixed; bottom:24px; right:24px; z-index:200; width:56px; height:56px; border-radius:50%; background:var(--whatsapp); display:flex; align-items:center; justify-content:center; box-shadow:0 14px 30px -10px rgba(37,211,102,0.6); transition:transform .25s ease;}
   .float-wa:hover{transform:scale(1.08);}
   .float-wa svg{width:26px; height:26px; color:#fff;}
+
+  /* ---------- Install App banner/button ---------- */
+  .install-banner{
+    position:fixed; left:16px; right:16px; bottom:16px; z-index:250;
+    max-width:420px; margin:0 auto; background:var(--panel); border:var(--border); border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-lg); padding:16px 18px; display:none; align-items:center; gap:14px;
+    transform:translateY(120%); transition:transform .4s ease;
+  }
+  .install-banner.show{display:flex; transform:translateY(0);}
+  .install-banner img{width:44px; height:44px; border-radius:10px; object-fit:cover; flex-shrink:0;}
+  .install-banner .txt{flex:1; min-width:0;}
+  .install-banner .txt strong{display:block; font-family:'Fraunces',serif; font-size:14.5px; color:var(--wine); margin-bottom:2px;}
+  .install-banner .txt span{display:block; font-size:12px; color:var(--gray-600); line-height:1.4;}
+  .install-banner .actions{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+  .install-banner button.install-btn{
+    background:var(--wine); color:#fff; border:none; border-radius:8px; padding:10px 16px;
+    font-family:'Manrope',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; white-space:nowrap;
+  }
+  .install-banner button.close-btn{
+    background:transparent; border:none; color:var(--gray-600); cursor:pointer; padding:6px; display:flex;
+  }
+  .install-banner button.close-btn svg{width:18px; height:18px;}
+  @media (max-width:480px){ .float-wa{bottom:96px;} }
 
   [data-reveal]{opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s ease;}
   [data-reveal].in{opacity:1; transform:translateY(0);}
@@ -638,7 +668,7 @@
           <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
           <div>
             <h4>Endereço</h4>
-            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">Porto Velho – RO<br>(toque para abrir no Google Maps)</a>
+            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">R. Paulo Leal, 1072 - Nossa Sra. das Graças,<br>Porto Velho - RO, 76804-128<br>(toque para abrir no Google Maps)</a>
           </div>
         </div>
         <div class="info-row">
@@ -718,6 +748,20 @@
   </div>
 </footer>
 
+<div class="install-banner" id="installBanner">
+  <img src="images/logo.png" alt="Tay">
+  <div class="txt">
+    <strong>Instalar o app da Tay</strong>
+    <span id="installBannerText">Acesso rápido direto da sua tela inicial.</span>
+  </div>
+  <div class="actions">
+    <button class="install-btn" id="installBtn">Instalar</button>
+    <button class="close-btn" id="installClose" aria-label="Fechar">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+</div>
+
 <a class="float-wa" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
 </a>
@@ -787,6 +831,58 @@
     if(!track || !prev || !next) return;
     prev.addEventListener('click', ()=> track.scrollBy({left: -track.clientWidth, behavior:'smooth'}));
     next.addEventListener('click', ()=> track.scrollBy({left: track.clientWidth, behavior:'smooth'}));
+  })();
+
+  /* ---------- PWA: service worker + install banner ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+
+  (function(){
+    const banner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+    const closeBtn = document.getElementById('installClose');
+    const bannerText = document.getElementById('installBannerText');
+    const DISMISS_KEY = 'tay-install-dismissed';
+    let deferredPrompt = null;
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    const alreadyDismissed = sessionStorage.getItem(DISMISS_KEY) === '1';
+
+    if (isStandalone || alreadyDismissed) {
+      // já instalado ou o usuário fechou o banner nesta sessão — não mostrar
+    } else if (isIOS) {
+      bannerText.textContent = 'Toque em Compartilhar e depois em "Adicionar à Tela de Início".';
+      installBtn.style.display = 'none';
+      setTimeout(() => banner.classList.add('show'), 2500);
+    } else {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        banner.classList.add('show');
+      });
+    }
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      banner.classList.remove('show');
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
+
+    closeBtn.addEventListener('click', () => {
+      banner.classList.remove('show');
+      sessionStorage.setItem(DISMISS_KEY, '1');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      banner.classList.remove('show');
+    });
   })();
 </script>
 
