@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tay Podologia e Estética | Porto Velho - RO</title>
+<meta name="description" content="Podologia clínica especializada e estética de alto padrão em Porto Velho. Cuidado técnico e humanizado para pés, unhas, pele e olhar. Agende pelo WhatsApp.">
+
+<meta property="og:type" content="business.business">
+<meta property="og:title" content="Tay Podologia e Estética | Porto Velho - RO">
+<meta property="og:description" content="Podologia clínica especializada e estética de alto padrão em Porto Velho. Cuidado técnico e humanizado desde 2020.">
+<meta property="og:image" content="images/logo.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary">
+
+<link rel="icon" href="images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BeautySalon",
+  "name": "Tay Podologia e Estética",
+  "image": "images/logo.png",
+  "telephone": "+55 69 99999-3889",
+  "priceRange": "$$",
+  "foundingDate": "2020",
+  "url": "https://taypodologia.lovable.app/",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Porto Velho",
+    "addressRegion": "RO",
+    "addressCountry": "BR"
+  },
+  "sameAs": [
+    "https://www.instagram.com/tay_podologia.estetica/",
+    "https://wa.me/556999993889"
+  ]
+}
+</script>
+
+<style>
+  :root{
+    --wine:#5C1524;
+    --wine-deep:#3A0E19;
+    --ink:#20191A;
+    --gray-900:#26201F;
+    --gray-600:#6B615D;
+    --gray-300:#DCD4CC;
+    --paper:#FAF8F5;
+    --panel:#FFFFFF;
+    --gold:#A9832E;
+    --gold-soft:#C9A857;
+    --whatsapp:#25D366;
+    --whatsapp-dark:#1DA851;
+    --radius:10px;
+    --radius-lg:14px;
+    --border:1px solid rgba(32,25,26,0.10);
+    --shadow:0 8px 24px -12px rgba(32,25,26,0.16);
+    --shadow-lg:0 22px 50px -18px rgba(32,25,26,0.24);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Manrope',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  h1,h2,h3,h4{font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.01em; color:var(--wine);}
+  img{max-width:100%; display:block;}
+  a{color:inherit; text-decoration:none;}
+  .container{max-width:1180px; margin:0 auto; padding:0 24px;}
+  .eyebrow{display:inline-flex; align-items:center; gap:10px; font-size:11.5px; font-weight:800; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold); margin-bottom:14px;}
+  .eyebrow::before{content:''; width:22px; height:2px; background:var(--gold);}
+  .section-head{max-width:640px; margin:0 0 48px;}
+  .section-head.center{text-align:center; margin-left:auto; margin-right:auto;}
+  .section-head h2{font-size:clamp(1.9rem,3.4vw,2.5rem); line-height:1.2; margin-bottom:14px;}
+  .section-head p{color:var(--gray-600); font-size:15.5px; line-height:1.7;}
+  section{padding:88px 0;}
+  .divider{width:100%; display:flex; align-items:center; justify-content:center; gap:14px; padding:0;}
+  .divider .line{height:1px; width:64px; background:rgba(32,25,26,0.14);}
+  .divider .dot{width:6px; height:6px; border-radius:50%; background:var(--gold);}
+
+  /* ---------- Buttons ---------- */
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:9px; font-family:'Manrope',sans-serif; font-weight:700; font-size:14px; padding:14px 26px; border-radius:8px; border:1.5px solid transparent; cursor:pointer; transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease; white-space:nowrap;}
+  .btn:hover{transform:translateY(-2px);}
+  .btn-whatsapp{background:var(--whatsapp); color:#fff; box-shadow:0 12px 26px -10px rgba(37,211,102,0.5);}
+  .btn-whatsapp:hover{background:var(--whatsapp-dark);}
+  .btn-outline{background:transparent; color:var(--wine); border-color:var(--wine);}
+  .btn-outline:hover{background:var(--wine); color:#fff;}
+  .btn-outline-light{background:transparent; color:#fff; border-color:rgba(255,255,255,0.45);}
+  .btn-outline-light:hover{background:rgba(255,255,255,0.12); border-color:#fff;}
+  .btn-gold{background:var(--gold); color:#fff;}
+  .btn-gold:hover{background:var(--gold-soft);}
+
+  /* ---------- Header ---------- */
+  header{position:fixed; top:0; left:0; right:0; z-index:100; background:rgba(250,248,245,0.92); backdrop-filter:blur(10px); border-bottom:1px solid rgba(32,25,26,0.08); transition:box-shadow .3s ease;}
+  header .container{display:flex; align-items:center; justify-content:space-between; padding-top:14px; padding-bottom:14px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand img{width:62px; height:62px; border-radius:8px; object-fit:cover; border:1px solid rgba(32,25,26,0.1);}
+  .brand-name{font-family:'Arial',serif; font-weight:700; font-size:40px; color:var(--wine); line-height:1.1;}
+  .brand-name span{display:block; font-family:'Manrope',sans-serif; font-weight:700; font-size:5.3px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold); margin-top:3px;}
+  nav{display:flex; gap:30px; font-size:13.5px; font-weight:600; color:var(--gray-900);}
+  nav a{opacity:0.72; transition:opacity .2s;}
+  nav a:hover{opacity:1;}
+  @media (max-width:900px){ nav{display:none;} }
+
+  /* ---------- Hero (corporate split layout) ---------- */
+  .hero{position:relative; padding-top:150px; padding-bottom:80px; background:var(--paper);}
+  .hero-grid{display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;}
+  @media (max-width:920px){ .hero-grid{grid-template-columns:1fr;} }
+  .hero h1{font-size:clamp(2.1rem,4.2vw,3.2rem); line-height:1.15; margin-bottom:20px;}
+  .hero p.lead{font-size:16px; color:var(--gray-600); font-weight:500; max-width:480px; margin-bottom:34px; line-height:1.75;}
+  .hero-ctas{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:36px;}
+  .hero-stats{display:flex; gap:32px; flex-wrap:wrap; border-top:var(--border); padding-top:26px;}
+  .hero-stats div{display:flex; flex-direction:column;}
+  .hero-stats strong{font-family:'Fraunces',serif; font-size:1.7rem; color:var(--wine); line-height:1;}
+  .hero-stats span{font-size:11.5px; color:var(--gray-600); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-top:6px;}
+  .hero-media{position:relative;}
+  .hero-media-frame{border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-lg); aspect-ratio:4/4.6;}
+  .hero-media-frame img{width:100%; height:100%; object-fit:cover;}
+  .hero-badge-card{position:absolute; left:-24px; bottom:-24px; background:var(--panel); border-radius:var(--radius); box-shadow:var(--shadow-lg); padding:18px 22px; display:flex; align-items:center; gap:14px; border:var(--border);}
+  @media (max-width:920px){ .hero-badge-card{left:16px;} }
+  .hero-badge-card .ic{width:42px; height:42px; border-radius:8px; background:rgba(169,131,46,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .hero-badge-card .ic svg{width:20px; height:20px; color:var(--gold);}
+  .hero-badge-card strong{display:block; font-family:'Fraunces',serif; font-size:1rem; color:var(--wine);}
+  .hero-badge-card span{font-size:11.5px; color:var(--gray-600);}
+
+  /* ---------- Destaques slider ---------- */
+  .highlights{background:var(--ink); padding:0; overflow:hidden;}
+  .slider{position:relative; width:100%; height:68vh; min-height:420px; max-height:640px;}
+  .slide{position:absolute; inset:0; opacity:0; transition:opacity 1s ease; }
+  .slide.active{opacity:1;}
+  .slide img{width:100%; height:100%; object-fit:cover;}
+  .slide::after{content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(20,14,12,0.82) 0%, rgba(20,14,12,0.15) 45%, rgba(20,14,12,0.35) 100%);}
+  .slide-caption{position:absolute; left:0; right:0; bottom:0; padding:40px 24px 46px; z-index:3; color:#fff;}
+  .slide-caption .container{max-width:1180px;}
+  .slide-caption .eyebrow{color:var(--gold-soft); margin-bottom:10px;}
+  .slide-caption .eyebrow::before{background:var(--gold-soft);}
+  .slide-caption h3{color:#fff; font-size:clamp(1.4rem,3vw,2.1rem); max-width:560px; line-height:1.25;}
+  .slider-nav{position:absolute; z-index:4; top:0; bottom:0; display:flex; align-items:center; width:64px; justify-content:center; cursor:pointer; background:transparent; border:none; color:#fff; transition:background .25s;}
+  .slider-nav:hover{background:rgba(0,0,0,0.18);}
+  .slider-nav.prev{left:0;} .slider-nav.next{right:0;}
+  .slider-nav svg{width:26px; height:26px;}
+  .slider-dots{position:absolute; z-index:4; right:24px; bottom:44px; display:flex; gap:8px;}
+  @media (max-width:700px){ .slider-dots{right:50%; transform:translateX(50%); bottom:22px;} .slide-caption{padding-bottom:64px;} }
+  .slider-dots button{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.4); border:none; cursor:pointer; transition:background .25s, width .25s;}
+  .slider-dots button.active{background:var(--gold-soft); width:22px; border-radius:5px;}
+
+  /* ---------- Services ---------- */
+  .services-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:26px;}
+  @media (max-width:960px){ .services-grid{grid-template-columns:1fr; max-width:480px; margin:0 auto;} }
+  .service-card{background:var(--panel); border:var(--border); border-radius:var(--radius-lg); overflow:hidden; transition:box-shadow .3s ease, transform .3s ease;}
+  .service-card:hover{box-shadow:var(--shadow-lg); transform:translateY(-4px);}
+  .service-media{position:relative; aspect-ratio:4/2.9; overflow:hidden;}
+  .service-media img{width:100%; height:100%; object-fit:cover; transition:transform .7s ease;}
+  .service-card:hover .service-media img{transform:scale(1.05);}
+  .service-num{position:absolute; top:16px; left:16px; width:34px; height:34px; border-radius:8px; background:rgba(250,248,245,0.94); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; color:var(--wine); font-size:13px;}
+  .service-body{padding:26px 26px 30px;}
+  .service-body span.kicker{display:block; font-size:10.5px; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold); margin-bottom:10px;}
+  .service-body h3{font-size:1.3rem; margin-bottom:10px;}
+  .service-body p{color:var(--gray-600); font-size:14px; line-height:1.65; margin-bottom:20px;}
+  .service-link{display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:13px; color:var(--wine); border-bottom:1.5px solid var(--gold); padding-bottom:2px; transition:gap .2s;}
+  .service-link:hover{gap:12px;}
+
+  /* ---------- About ---------- */
+  .about{background:var(--panel); border-top:var(--border); border-bottom:var(--border);}
+  .about-grid{display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center;}
+  @media (max-width:900px){ .about-grid{grid-template-columns:1fr; gap:36px;} }
+  .about-copy p{color:var(--gray-600); font-size:15.5px; line-height:1.85; margin-bottom:18px;}
+  .about-copy strong{color:var(--wine); font-weight:700;}
+  .about-media{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .about-media img{border-radius:var(--radius); aspect-ratio:1/1.1; object-fit:cover; width:100%; height:100%;}
+  .about-media a:nth-child(2){margin-top:28px;}
+
+  /* ---------- Differentials ---------- */
+  .diff-section{background:var(--wine-deep);}
+  .diff-section .section-head h2, .diff-section .eyebrow{color:#fff;}
+  .diff-section .eyebrow{color:var(--gold-soft);}
+  .diff-section .eyebrow::before{background:var(--gold-soft);}
+  .diff-section .section-head p{color:rgba(255,255,255,0.62);}
+  .diff-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.1); border-radius:var(--radius-lg); overflow:hidden;}
+  @media (max-width:900px){ .diff-grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:520px){ .diff-grid{grid-template-columns:1fr;} }
+  .diff-card{background:var(--wine-deep); padding:34px 28px; transition:background .3s ease;}
+  .diff-card:hover{background:#450F1D;}
+  .diff-icon{width:44px; height:44px; border-radius:9px; background:rgba(201,168,87,0.14); display:flex; align-items:center; justify-content:center; margin-bottom:20px;}
+  .diff-icon svg{width:21px; height:21px; color:var(--gold-soft);}
+  .diff-card h3{color:#fff; font-size:1.08rem; margin-bottom:9px;}
+  .diff-card p{color:rgba(255,255,255,0.6); font-size:13.5px; line-height:1.6;}
+
+  /* ---------- Testimonials ---------- */
+  .reviews-top{display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-bottom:44px; justify-content:space-between;}
+  .stars{display:flex; gap:3px; color:var(--gold);}
+  .stars svg{width:18px; height:18px;}
+  .reviews-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:22px;}
+  @media (max-width:900px){ .reviews-grid{grid-template-columns:1fr; max-width:480px; margin:0 auto;} }
+  .review-card{background:var(--panel); border:var(--border); border-radius:var(--radius-lg); padding:28px 26px;}
+  .review-card p.text{color:var(--gray-600); font-size:14px; line-height:1.7; margin-bottom:22px;}
+  .review-who{display:flex; align-items:center; gap:12px; border-top:var(--border); padding-top:16px;}
+  .review-avatar{width:36px; height:36px; border-radius:8px; background:rgba(92,21,36,0.08); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; color:var(--wine); font-size:14px; overflow:hidden;}
+  .review-avatar img{width:100%; height:100%; object-fit:cover;}
+  .review-name{font-weight:700; font-size:13px;}
+  .review-service{font-size:11px; color:var(--gray-600);}
+  .reviews-note{margin-top:30px; font-size:12.5px; color:var(--gray-600); background:var(--panel); border:1px dashed rgba(169,131,46,0.5); border-radius:var(--radius); padding:14px 20px; max-width:620px;}
+
+  /* ---------- Gallery carousel (Nossos Ambientes) ---------- */
+  .gallery-section{background:var(--paper); border-top:var(--border);}
+  .amb-carousel-wrap{position:relative;}
+  .amb-carousel{
+    display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory;
+    scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth;
+    padding-bottom:4px;
+  }
+  .amb-carousel::-webkit-scrollbar{display:none;}
+  .amb-item{
+    flex:0 0 calc(25% - 12px); scroll-snap-align:start; position:relative;
+    aspect-ratio:1/1; border-radius:var(--radius); overflow:hidden; border:var(--border); display:block;
+  }
+  @media (max-width:760px){ .amb-item{flex:0 0 calc(50% - 8px);} }
+  .amb-item img{width:100%; height:100%; object-fit:cover; transition:transform .6s ease;}
+  .amb-item:hover img{transform:scale(1.08);}
+  .amb-item::after{content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(32,25,26,0.55), transparent 45%); opacity:0; transition:opacity .3s ease;}
+  .amb-item:hover::after{opacity:1;}
+  .amb-item .gcap{position:absolute; left:14px; bottom:12px; right:14px; z-index:2; color:#fff; font-size:12.5px; font-weight:700; opacity:0; transform:translateY(6px); transition:opacity .3s ease, transform .3s ease;}
+  .amb-item:hover .gcap{opacity:1; transform:translateY(0);}
+  .amb-nav{display:flex; justify-content:flex-end; gap:10px; margin-bottom:20px;}
+  .amb-nav button{
+    width:44px; height:44px; border-radius:50%; border:1.5px solid var(--wine); background:transparent;
+    color:var(--wine); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:background .25s ease, color .25s ease;
+  }
+  .amb-nav button:hover{background:var(--wine); color:#fff;}
+  .amb-nav button svg{width:18px; height:18px;}
+  .amb-nav button:disabled{opacity:0.35; cursor:default;}
+  .amb-nav button:disabled:hover{background:transparent; color:var(--wine);}
+
+  /* ---------- Location ---------- */
+  .location-section{background:var(--panel); border-top:var(--border);}
+  .location-grid{display:grid; grid-template-columns:0.9fr 1.1fr; gap:36px; align-items:stretch;}
+  @media (max-width:860px){ .location-grid{grid-template-columns:1fr;} }
+  .location-card{background:var(--paper); border:var(--border); border-radius:var(--radius-lg); padding:38px; display:flex; flex-direction:column; justify-content:center;}
+  .location-card h3{font-size:1.4rem; margin-bottom:24px;}
+  .info-row{display:flex; gap:16px; align-items:flex-start; margin-bottom:22px;}
+  .info-row .ic{width:38px; height:38px; border-radius:8px; background:rgba(92,21,36,0.07); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .info-row .ic svg{width:18px; height:18px; color:var(--wine);}
+  .info-row h4{font-family:'Manrope',sans-serif; font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--wine); margin-bottom:4px;}
+  .info-row p, .info-row a{font-size:14px; color:var(--gray-600); line-height:1.6;}
+  .info-row a:hover{color:var(--wine);}
+  .map-wrap{border-radius:var(--radius-lg); overflow:hidden; border:var(--border); min-height:340px;}
+  .map-wrap iframe{width:100%; height:100%; min-height:340px; border:0;}
+
+  /* ---------- Final CTA ---------- */
+  .final-cta{background:var(--wine); text-align:center;}
+  .final-cta .container{max-width:620px;}
+  .final-cta h2{color:#fff; font-size:clamp(1.7rem,3.6vw,2.3rem); margin-bottom:16px;}
+  .final-cta p{color:rgba(255,255,255,0.72); font-size:15.5px; margin-bottom:32px; line-height:1.7;}
+  .final-cta-ctas{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+
+  /* ---------- Footer ---------- */
+  footer{background:var(--ink); color:rgba(255,255,255,0.65); padding:58px 0 0;}
+  .footer-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:48px; margin-bottom:44px;}
+  @media (max-width:760px){ .footer-grid{grid-template-columns:1fr; gap:32px;} }
+  .footer-brand{display:flex; gap:14px; align-items:center; margin-bottom:16px;}
+  .footer-brand img{width:46px; height:46px; border-radius:8px; object-fit:cover;}
+  .footer-brand h4{color:#fff; font-size:1.05rem;}
+  .footer-brand span{display:block; color:var(--gold-soft); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; margin-top:2px;}
+  footer p.desc{font-size:13.5px; line-height:1.7; max-width:320px;}
+  footer h5{color:#fff; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:18px;}
+  footer ul{list-style:none;}
+  footer li{margin-bottom:13px;}
+  footer li a{display:flex; align-items:center; gap:10px; font-size:13.5px; transition:color .2s;}
+  footer li a:hover{color:var(--gold-soft);}
+  footer li a svg{width:15px; height:15px; color:var(--gold-soft); flex-shrink:0;}
+  .social-row{display:flex; gap:10px;}
+  .social-row a{width:38px; height:38px; border-radius:8px; background:rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center; transition:background .3s;}
+  .social-row a:hover{background:var(--gold);}
+  .social-row svg{width:17px; height:17px;}
+  .footer-bottom{border-top:1px solid rgba(255,255,255,0.1); padding:22px 0; text-align:center; font-size:12px; color:rgba(255,255,255,0.55); display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;}
+  .footer-bottom .tagline{color:var(--gold-soft); font-weight:700;}
+  .footer-bottom .sep{opacity:0.4;}
+
+  /* ---------- Floating WhatsApp ---------- */
+  .float-wa{position:fixed; bottom:24px; right:24px; z-index:200; width:56px; height:56px; border-radius:50%; background:var(--whatsapp); display:flex; align-items:center; justify-content:center; box-shadow:0 14px 30px -10px rgba(37,211,102,0.6); transition:transform .25s ease;}
+  .float-wa:hover{transform:scale(1.08);}
+  .float-wa svg{width:26px; height:26px; color:#fff;}
+
+  [data-reveal]{opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s ease;}
+  [data-reveal].in{opacity:1; transform:translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <a href="#topo" class="brand">
+      <!--<img src="images/logo.png" alt="Tay Podologia e Estética">-->
+      <div class="brand-name">TAY<span>Podologia &amp; Estética</span></div>
+    </a>
+    <nav>
+      <a href="#destaques">Destaques</a>
+      <a href="#servicos">Serviços</a>
+      <a href="#avaliacoes">Avaliações</a>
+      <a href="#ambientes">Ambientes</a>
+      <a href="#localizacao">Localização</a>
+    </nav>
+    <a class="btn btn-whatsapp" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+      Agendar
+    </a>
+  </div>
+</header>
+
+<section class="hero" id="topo">
+  <div class="container hero-grid">
+    <div data-reveal>
+      <div class="eyebrow">Porto Velho · Rondônia · Desde 2020</div>
+      <h1>Podologia clínica e estética de alto padrão</h1>
+      <p class="lead">O seu refúgio de autocuidado e segurança. Estética especializada para cabelos, olhar, pele, mãos e pés, com o acolhimento que você precisa.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-whatsapp" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          Agendar pelo WhatsApp
+        </a>
+        <a class="btn btn-outline" href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+          Como chegar
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>5+</strong><span>Anos de atuação</span></div>
+      </div>
+    </div>
+    <div class="hero-media" data-reveal>
+      <div class="hero-media-frame">
+        <img src="images/podologia-3-BoGeTuQv.jpg" alt="Ambiente da clínica Tay Podologia e Estética">
+      </div>
+      <!--<div class="hero-badge-card">
+        <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></div>
+        <div><strong>Biossegurança</strong><span>Protocolos clínicos rigorosos</span></div>
+      </div>-->
+    </div>
+  </div>
+</section>
+
+<section class="highlights" id="destaques">
+  <div class="slider">
+    <div class="slide active"><img src="images/espaco-1-HIi41lai.jpg" alt="Espaço Tay Podologia e Estética"></div>
+    <div class="slide"><img src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia"></div>
+    <div class="slide"><img src="images/podologia-3-BoGeTuQv.jpg" alt="Recepção Tay Podologia e Estética"></div>
+    <div class="slide"><img src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento de estética"></div>
+    <div class="slide"><img src="images/espaco-3-C7RHVuAM.jpg" alt="Sala de manicure e pedicure"></div>
+    <div class="slide"><img src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés"></div>
+
+    <div class="slide-caption">
+      <div class="container">
+        <div class="eyebrow">Destaques do espaço</div>
+        <h3 id="slide-title">Estrutura completa para o seu cuidado, do início ao fim</h3>
+      </div>
+    </div>
+    <button class="slider-nav prev" aria-label="Anterior">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button class="slider-nav next" aria-label="Próxima">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <div class="slider-dots"></div>
+  </div>
+</section>
+
+<section id="servicos">
+  <div class="container">
+    <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">Especialidades</div>
+      <h2>Nossos serviços</h2>
+      <p>Três frentes de cuidado, uma só promessa: técnica consistente e atenção a cada detalhe.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card" data-reveal>
+        <div class="service-media">
+          <span class="service-num">01</span>
+          <img src="images/podologia-2-BSXnRRtx.jpg" alt="Podologia especializada">
+        </div>
+        <div class="service-body">
+          <span class="kicker">Saúde e bem-estar</span>
+          <h3>Podologia Especializada</h3>
+          <p>Tratamento de unhas, calosidades, unhas encravadas e prevenção para pés diabéticos, com técnica clínica e conforto.</p>
+          <a class="service-link" href="https://wa.me/556999993889?text=Ol%C3%A1!%20Quero%20agendar%20um%20atendimento%20de%20podologia." target="_blank" rel="noopener noreferrer">
+            Agendar podologia
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="service-card" data-reveal>
+        <div class="service-media">
+          <span class="service-num">02</span>
+          <img src="images/estetica-new-1-CTnP6gMT.jpg" alt="Estética e olhar">
+        </div>
+        <div class="service-body">
+          <span class="kicker">Beleza e renovação</span>
+          <h3>Estética &amp; Olhar</h3>
+          <p>Extensão de cílios, design de sobrancelhas, limpeza de pele e procedimentos estéticos personalizados.</p>
+          <a class="service-link" href="https://wa.me/556999993889?text=Ol%C3%A1!%20Quero%20agendar%20um%20atendimento%20de%20est%C3%A9tica." target="_blank" rel="noopener noreferrer">
+            Agendar estética
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="service-card" data-reveal>
+        <div class="service-media">
+          <span class="service-num">03</span>
+          <img src="images/cabelos-BI07bKHF.jpg" alt="Beleza feminina">
+        </div>
+        <div class="service-body">
+          <span class="kicker">Sofisticação e estilo</span>
+          <h3>Beleza Feminina</h3>
+          <p>Cabelo, manicure e pedicure com acabamento impecável, para você se sentir bem em qualquer ocasião.</p>
+          <a class="service-link" href="https://wa.me/556999993889?text=Ol%C3%A1!%20Quero%20agendar%20um%20atendimento%20de%20beleza." target="_blank" rel="noopener noreferrer">
+            Agendar beleza
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="about" id="sobre">
+  <div class="container about-grid">
+    <div class="about-copy" data-reveal>
+      <div class="eyebrow">Sobre a clínica</div>
+      <h2 style="font-size:clamp(1.9rem,3.4vw,2.5rem); margin-bottom:20px;">Cuidando do bem-estar de Porto Velho desde 2020</h2>
+        <p>Sua saúde e beleza integradas em um só lugar. Oferecemos o melhor da <strong>podologia clínica</strong>, além de <strong>cuidados capilares, estética facial e design do olhar</strong> personalizados.</p>
+        <p>Nossa missão é unir <strong>técnica, conforto e segurança</strong> — garantindo pontualidade e atendimento humanizado do início ao fim.</p>
+      <a class="btn btn-outline" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer" style="margin-top:8px;">Conhecer o espaço</a>
+    </div>
+    <div class="about-media" data-reveal>
+      <a href="#" target="_blank" rel="noopener noreferrer"><img src="images/cabelo-2-CS9ERBNm.jpg" alt="Espaço da clínica 1"></a>
+      <a href="#" target="_blank" rel="noopener noreferrer"><img src="images/estetica-new-3-v2U0sOpI.jpg" alt="Espaço da clínica 2"></a>
+    </div>
+  </div>
+</section>
+
+<section class="diff-section">
+  <div class="container">
+    <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">Diferenciais</div>
+      <h2>Por que nos escolher</h2>
+      <p>Excelência, dedicação e consistência em cada detalhe do atendimento.</p>
+    </div>
+    <div class="diff-grid">
+      <div class="diff-card" data-reveal>
+        <div class="diff-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>
+        <h3>Atendimento humanizado</h3>
+        <p>Cada cliente recebe atenção personalizada, com escuta atenta e cuidado individual.</p>
+      </div>
+      <div class="diff-card" data-reveal>
+        <div class="diff-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg></div>
+        <h3>Especialização</h3>
+        <p>Técnicas atualizadas e produtos de qualidade para resultados consistentes.</p>
+      </div>
+      <div class="diff-card" data-reveal>
+        <div class="diff-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></div>
+        <h3>Segurança</h3>
+        <p>Protocolos rigorosos de higiene e biossegurança em todos os procedimentos.</p>
+      </div>
+      <div class="diff-card" data-reveal>
+        <div class="diff-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <h3>Pontualidade</h3>
+        <p>Respeito ao seu tempo, com agendamentos precisos e atendimento sem atrasos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="avaliacoes">
+  <div class="container">
+    <div class="reviews-top" data-reveal>
+      <div class="section-head" style="margin-bottom:0;">
+        <div class="eyebrow">Avaliações</div>
+        <h2>O que dizem sobre a Tay</h2>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="stars">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+        </div>
+        <a class="btn btn-outline" href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer" style="padding:11px 20px; font-size:12.5px;">Ver no Google</a>
+      </div>
+    </div>
+    <div class="reviews-grid">
+      <div class="review-card" data-reveal>
+        <p class="text">"Quero deixar registrado o quanto fiquei encantada com o atendimento da Tay Podologia e Estética. Um trabalho simplesmente impecável! Minhas unhas em gel ficaram perfeitas, com acabamento delicado e de alta qualidade. Além disso, o profissionalismo da Tay, o carinho e a atenção durante todo o atendimento são realmente inigualáveis. Uma experiência maravilhosa do início ao fim!"</p>
+        <div class="review-who">
+          <div class="review-avatar"><img src="https://lh3.googleusercontent.com/a-/ALV-UjVKqgXDXFk1-LUUEcoTWnMoymCKU3jM8O4D2-XeX9egJwiaRgM=w36-h36-p-rp-mo-br100"/></div>
+          <div><div class="review-name">Diana Samora</div><div class="review-service"><div class="stars">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+        </div></div></div>
+        </div>
+      </div>
+      <div class="review-card" data-reveal>
+        <p class="text">"Experiência excepcional! Desde o atendimento inicial até o final, fiquei impressionado com o cuidado e a atenção de toda a equipe, nos fazem se sentir aconchegados e em casa. Profissionais extremamente competentes, que demonstram carinho e respeito por cada cliente. Saí muito satisfeito com o resultado e me senti realmente acolhido durante todo o procedimento. Recomendo de olhos fechados e certamente voltarei. Parabéns pelo excelente trabalho!"</p>
+        <div class="review-who">
+          <div class="review-avatar"><img src="https://lh3.googleusercontent.com/a/ACg8ocKEbQH-GnjlhPZfqyVuJ2yeAg7Km2pQI4eKxqjSSiKLEcwgRS0j=w36-h36-p-rp-mo-br100"/></div>
+          <div><div class="review-name">Cristiano Macedo</div><div class="review-service"><div class="stars">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+        </div></div></div>
+        </div>
+      </div>
+      <div class="review-card" data-reveal>
+        <p class="text">"Sou suspeita pra falar, pois eu me sinto mais que cliente, me sinto amiga das meninas! O ambiente é leve, a gente brinca, conversa. E com relação as unhas, as meninas são muito técnicas… não tenho o que reclamar."</p>
+        <div class="review-who">
+          <div class="review-avatar"><img src="https://lh3.googleusercontent.com/a-/ALV-UjWnDdlbzWtPtfY4oTS3cvAHftmBoYC2VUH4uOtVhVzwamflNPk=w36-h36-p-rp-mo-br100"/></div>
+          <div><div class="review-name">Lidiany Goes</div><div class="review-service"><div class="stars">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
+        </div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery-section" id="ambientes">
+  <div class="container">
+    <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">Conheça o espaço</div>
+      <h2>Nossos ambientes</h2>
+      <p>Cada sala foi pensada para o seu conforto, do momento em que você chega até o atendimento.</p>
+    </div>
+    <div class="amb-nav" data-reveal>
+      <button class="amb-prev" aria-label="Fotos anteriores">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button class="amb-next" aria-label="Próximas fotos">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div class="amb-carousel-wrap" data-reveal>
+      <div class="amb-carousel">
+        <a class="amb-item" href="images/espaco-3-C7RHVuAM.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-3-C7RHVuAM.jpg" alt="Recepção Tay Podologia e Estética" loading="lazy">
+          <span class="gcap">Recepção</span>
+        </a>
+        <a class="amb-item" href="images/espaco-4-BY1WGx5G.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-4-BY1WGx5G.jpg" alt="Copa de espera" loading="lazy">
+          <span class="gcap">Copa de espera</span>
+        </a>
+        <a class="amb-item" href="images/espaco-1-HIi41lai.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-1-HIi41lai.jpg" alt="Ambiente do salão" loading="lazy">
+          <span class="gcap">Ambiente do salão</span>
+        </a>
+        <a class="amb-item" href="images/espaco-2-BFvOrbtU.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-2-BFvOrbtU.jpg" alt="Sala de atendimento" loading="lazy">
+          <span class="gcap">Sala de atendimento</span>
+        </a>
+        <a class="amb-item" href="images/espaco-BJdoSURf.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-BJdoSURf.jpg" alt="Ambiente interno" loading="lazy">
+          <span class="gcap">Ambiente interno</span>
+        </a>
+        <a class="amb-item" href="images/espaco-5-BQ1hiAni.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/espaco-5-BQ1hiAni.jpg" alt="Sala de manicure e pedicure" loading="lazy">
+          <span class="gcap">Manicure &amp; pedicure</span>
+        </a>
+        <a class="amb-item" href="images/podologia-1-CHHiCI4d.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia" loading="lazy">
+          <span class="gcap">Atendimento de podologia</span>
+        </a>
+        <a class="amb-item" href="images/podologia-2-BSXnRRtx.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/podologia-2-BSXnRRtx.jpg" alt="Sala de podologia" loading="lazy">
+          <span class="gcap">Sala de podologia</span>
+        </a>
+        <a class="amb-item" href="images/podologia-3-BoGeTuQv.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/podologia-3-BoGeTuQv.jpg" alt="Atendimento individual" loading="lazy">
+          <span class="gcap">Atendimento individual</span>
+        </a>
+        <a class="amb-item" href="images/spa-pes-DI55yYzd.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés" loading="lazy">
+          <span class="gcap">Cuidado com os pés</span>
+        </a>
+        <a class="amb-item" href="images/estetica-new-1-CTnP6gMT.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/estetica-new-1-CTnP6gMT.jpg" alt="Sala de estética e olhar" loading="lazy">
+          <span class="gcap">Estética &amp; olhar</span>
+        </a>
+        <a class="amb-item" href="images/estetica-new-2-BKLKlbty.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento facial" loading="lazy">
+          <span class="gcap">Procedimento facial</span>
+        </a>
+        <a class="amb-item" href="images/estetica-new-3-v2U0sOpI.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/estetica-new-3-v2U0sOpI.jpg" alt="Extensão de cílios" loading="lazy">
+          <span class="gcap">Extensão de cílios</span>
+        </a>
+        <a class="amb-item" href="images/cabelo-2-CS9ERBNm.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/cabelo-2-CS9ERBNm.jpg" alt="Resultado de cabelo" loading="lazy">
+          <span class="gcap">Beleza feminina</span>
+        </a>
+        <a class="amb-item" href="images/cabelos-BI07bKHF.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/cabelos-BI07bKHF.jpg" alt="Resultado de cabelo com luzes" loading="lazy">
+          <span class="gcap">Beleza feminina</span>
+        </a>
+        <a class="amb-item" href="images/unhas-1-Bn9kZRAY.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/unhas-1-Bn9kZRAY.jpg" alt="Esmaltação tom vinho" loading="lazy">
+          <span class="gcap">Manicure</span>
+        </a>
+        <a class="amb-item" href="images/unhas-2-BlApg5xq.jpg" target="_blank" rel="noopener noreferrer">
+          <img src="images/unhas-2-BlApg5xq.jpg" alt="Esmaltação tom nude" loading="lazy">
+          <span class="gcap">Manicure</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="localizacao" class="location-section">
+  <div class="container">
+    <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">Visite-nos</div>
+      <h2>Localização &amp; horários</h2>
+    </div>
+    <div class="location-grid">
+      <div class="location-card" data-reveal>
+        <h3>Vamos te esperar</h3>
+        <div class="info-row">
+          <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <div>
+            <h4>Endereço</h4>
+            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">Porto Velho – RO<br>(toque para abrir no Google Maps)</a>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div>
+            <h4>Horário de atendimento</h4>
+            <p>Segunda a sexta, das 8h às 19h<br>Sábado, das 8h às 15h</p>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <div>
+            <h4>WhatsApp</h4>
+            <a href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer">(69) 99999-3889</a>
+          </div>
+        </div>
+        <a class="btn btn-whatsapp" style="margin-top:8px; width:fit-content;" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          Falar no WhatsApp
+        </a>
+      </div>
+      <div class="map-wrap" data-reveal>
+        <iframe src="https://www.google.com/maps?q=Tay+Podologia+e+Est%C3%A9tica+Porto+Velho+RO&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa - Tay Podologia e Estética"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta">
+  <div class="container">
+    <h2>Agende seu atendimento</h2>
+    <p>Atendimento personalizado com profissionais qualificados. Entre em contato e reserve um horário só seu.</p>
+    <div class="final-cta-ctas">
+      <a class="btn btn-gold" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        Agendar pelo WhatsApp
+      </a>
+      <a class="btn btn-outline-light" href="https://www.instagram.com/tay_podologia.estetica/" target="_blank" rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+        Seguir no Instagram
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="images/logo.png" alt="Tay Podologia e Estética">
+          <div><h4>Tay Podologia</h4><span>e Estética</span></div>
+        </div>
+        <p class="desc">Cuidado profissional para a sua beleza e bem-estar em Porto Velho – RO. Podologia clínica e estética de alto padrão, com atendimento humanizado.</p>
+      </div>
+      <div>
+        <h5>Contato</h5>
+        <ul>
+          <li><a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg> Porto Velho – RO</a></li>
+          <li><a href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> (69) 99999-3889</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Redes sociais</h5>
+        <div class="social-row">
+          <a href="https://www.instagram.com/tay_podologia.estetica/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></a>
+          <a href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></a>
+          <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer" aria-label="Localização"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="tagline">Cuidando do seu bem-estar desde 2020</span>
+      <span class="sep">·</span>
+      <span>© <span id="year"></span> Tay Podologia e Estética</span>
+    </div>
+  </div>
+</footer>
+
+<a class="float-wa" href="https://wa.me/556999993889" target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+</a>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const revealEls = document.querySelectorAll('[data-reveal]');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){ entry.target.classList.add('in'); io.unobserve(entry.target); }
+    });
+  }, {threshold:0.12});
+  revealEls.forEach(el=>io.observe(el));
+
+  window.addEventListener('scroll', ()=>{
+    document.querySelector('header').style.boxShadow = window.scrollY > 20 ? '0 8px 20px -14px rgba(32,25,26,0.3)' : 'none';
+  });
+
+  /* ---------- Slider ---------- */
+  (function(){
+    const slides = document.querySelectorAll('.slide');
+    const dotsWrap = document.querySelector('.slider-dots');
+    const titleEl = document.getElementById('slide-title');
+    const captions = [
+      'Estrutura completa para o seu cuidado, do início ao fim',
+      'Atendimento técnico em podologia clínica',
+      'Salas equipadas para procedimentos com conforto',
+      'Estética avançada com produtos de qualidade',
+      'Recepção pensada para o seu bem-estar',
+      'Espaço dedicado a manicure e pedicure'
+    ];
+    let current = 0;
+    let timer;
+
+    slides.forEach((_, i)=>{
+      const b = document.createElement('button');
+      if(i===0) b.classList.add('active');
+      b.addEventListener('click', ()=>goTo(i));
+      dotsWrap.appendChild(b);
+    });
+    const dots = dotsWrap.querySelectorAll('button');
+
+    function goTo(i){
+      slides[current].classList.remove('active');
+      dots[current].classList.remove('active');
+      current = (i + slides.length) % slides.length;
+      slides[current].classList.add('active');
+      dots[current].classList.add('active');
+      titleEl.textContent = captions[current] || captions[0];
+      resetTimer();
+    }
+    function resetTimer(){
+      clearInterval(timer);
+      timer = setInterval(()=>goTo(current+1), 5000);
+    }
+    document.querySelector('.slider-nav.prev').addEventListener('click', ()=>goTo(current-1));
+    document.querySelector('.slider-nav.next').addEventListener('click', ()=>goTo(current+1));
+    resetTimer();
+  })();
+
+  /* ---------- Ambientes carousel ---------- */
+  (function(){
+    const track = document.querySelector('.amb-carousel');
+    const prev = document.querySelector('.amb-prev');
+    const next = document.querySelector('.amb-next');
+    if(!track || !prev || !next) return;
+    prev.addEventListener('click', ()=> track.scrollBy({left: -track.clientWidth, behavior:'smooth'}));
+    next.addEventListener('click', ()=> track.scrollBy({left: track.clientWidth, behavior:'smooth'}));
+  })();
+</script>
+
+</body>
+</html>
