@@ -318,8 +318,8 @@
   .install-banner button.close-btn svg{width:18px; height:18px;}
   @media (max-width:480px){ .float-wa{bottom:96px;} }
 
-  [data-reveal]{opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s ease;}
-  [data-reveal].in{opacity:1; transform:translateY(0);}
+  [data-reveal]{opacity:1;}
+  .tay-motion [data-reveal]{opacity:0;translate:0 18px;transition:opacity .55s ease,translate .65s cubic-bezier(.22,.61,.36,1);}.tay-motion [data-reveal].in,.tay-motion [data-reveal]:focus-within{opacity:1;translate:0 0;transition-delay:var(--reveal-delay,0ms);}.tay-motion [data-reveal].tay-exit{translate:0 -12px;transition-delay:0ms;}@media(prefers-reduced-motion:reduce){.tay-motion [data-reveal]{opacity:1!important;translate:none!important;transition:none!important;}}
 
   @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
 </style>
@@ -681,13 +681,24 @@
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
 
-  const revealEls = document.querySelectorAll('[data-reveal]');
-  const io = new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){ entry.target.classList.add('in'); io.unobserve(entry.target); }
+  (function(){
+    const selector='[data-reveal], body > section:not(.hero):not(.highlights) .section-head, .services-grid > article, .people-grid > article, .safety .diff-card, .faq-list > details, .final-cta > .container';
+    const elements=Array.from(document.querySelectorAll(selector)).filter(el=>!el.parentElement.closest(selector));
+    if(!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(({target,isIntersecting,boundingClientRect})=>{
+        if(isIntersecting){target.classList.remove('tay-exit');target.classList.add('in');}
+        else {target.classList.remove('in');target.classList.toggle('tay-exit',boundingClientRect.bottom<=0);}
+      });
+    },{threshold:0,rootMargin:'0px 0px 0px 0px'});
+    elements.forEach(el=>{
+      el.setAttribute('data-reveal','');
+      const siblings=el.parentElement.children;
+      if(el.matches('.editorial-tile,.people-card,.diff-card,.review-card'))el.style.setProperty('--reveal-delay',Math.min(Array.prototype.indexOf.call(siblings,el),3)*65+'ms');
+      observer.observe(el);
     });
-  }, {threshold:0.12});
-  revealEls.forEach(el=>io.observe(el));
+    document.documentElement.classList.add('tay-motion');
+  })();
 
   window.addEventListener('scroll', ()=>{
     document.querySelector('header').style.boxShadow = window.scrollY > 20 ? '0 8px 20px -14px rgba(32,25,26,0.3)' : 'none';
