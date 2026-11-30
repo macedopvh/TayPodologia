@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://www.taypodologia.com.br/sitemap.xml
