@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#5c1524">
+  <meta name="description" content="Escolha os serviços da Tay e converse com a recepção pelo WhatsApp para confirmar a disponibilidade.">
+  <title>Pré-agendamento | Tay Podologia e Estética</title>
+  <link rel="icon" href="../icons/favicon.png">
+  <link rel="stylesheet" href="./pedido.css">
+  <script type="module" src="./pedido.mjs"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="wrap topo-inner">
+      <a class="marca" href="../" aria-label="Tay Podologia e Estética, voltar ao site">TAY <small>PODOLOGIA E ESTÉTICA</small></a>
+      <a class="voltar" href="../#servicos">Voltar ao site</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="introducao">
+      <p class="rotulo">ATENDIMENTO PELA RECEPÇÃO</p>
+      <h1>Pré-agendamento</h1>
+      <p>Escolha os serviços e informe sua preferência. Vamos montar uma mensagem para você revisar e enviar à nossa recepção.</p>
+    </header>
+
+    <form id="pedido">
+      <fieldset>
+        <legend>1. Quais serviços você quer?</legend>
+        <p class="dica" id="dica-servicos">Você pode escolher mais de um.</p>
+        <div class="servicos" id="servicos">
+          <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> Podologia</label>
+          <label><input type="checkbox" name="servico" value="Manicure" data-maos> Manicure</label>
+          <label><input type="checkbox" name="servico" value="Pedicure" data-maos> Pedicure</label>
+          <label><input type="checkbox" name="servico" value="Blindagem" data-maos> Blindagem</label>
+          <label><input type="checkbox" name="servico" value="Unhas em gel" data-maos> Unhas em gel</label>
+          <label><input type="checkbox" name="servico" value="Estética" data-chave="estetica"> Estética</label>
+          <label><input type="checkbox" name="servico" value="Cílios e sobrancelhas" data-chave="cilios-e-sobrancelhas"> Cílios e sobrancelhas</label>
+          <label><input type="checkbox" name="servico" value="Cabelos" data-chave="cabelos"> Cabelos</label>
+          <label><input type="checkbox" name="servico" value="Maquiagem" data-chave="maquiagem"> Maquiagem</label>
+        </div>
+      </fieldset>
+
+      <fieldset aria-describedby="aviso">
+        <legend>2. Quando você prefere vir?</legend>
+        <div class="preferencias">
+          <label for="data">Data de preferência <span>(opcional)</span><input id="data" type="date"></label>
+          <label for="hora">Horário de preferência <span>(opcional)</span><input id="hora" type="time"></label>
+        </div>
+        <p class="dica">Se tiver flexibilidade, deixe em branco. Horário de Porto Velho.</p>
+      </fieldset>
+
+      <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
+        <strong>Pré-agendamento sujeito à confirmação</strong>
+        <p>A data e o horário informados são apenas uma preferência. Seu agendamento só é garantido após a confirmação da recepção pelo WhatsApp.</p>
+      </section>
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button id="abrir-whatsapp" type="submit">Abrir WhatsApp com meu pedido</button>
+      <p class="dica">A mensagem só será enviada quando você tocar em Enviar no WhatsApp.</p>
+    </form>
+    <noscript><p>Para montar a mensagem neste site, ative o JavaScript. Você também pode <a href="https://wa.me/556999993889">falar diretamente com a recepção</a>.</p></noscript>
+  </main>
+</body>
+</html>

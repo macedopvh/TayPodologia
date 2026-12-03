@@ -1,0 +1,31 @@
+:root{--bordo:#5c1524;--gelo:#faf7f5;--recoreco:#cfc9c5;--ouro:#a47738;--texto:#35262a;--papel:#fff;--dica:#5c4a50;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--gelo);color:var(--texto);font:1rem/1.55 system-ui,sans-serif}
+.wrap{width:min(760px,calc(100% - 32px));margin-inline:auto}
+.topo{background:var(--bordo);color:#fff}
+.topo-inner{display:flex;justify-content:space-between;align-items:center;min-height:72px;gap:8px}
+.marca{color:#fff;text-decoration:none;font:bold 1.45rem Georgia,serif;display:flex;flex-direction:column;line-height:1.1}
+.marca small{margin-top:4px;color:#efd6a8;font:.59rem system-ui,sans-serif;letter-spacing:.11em}
+.voltar{color:#fff;white-space:nowrap;font-size:.9rem;padding-block:10px}
+main{padding-block:32px 48px}
+.rotulo{color:var(--bordo);font-size:.75rem;letter-spacing:.09em;font-weight:750;margin:0}
+h1{margin:.24rem 0 .6rem;color:var(--bordo);font:700 clamp(1.9rem,7vw,3rem)/1.1 Georgia,serif}
+.introducao>p:last-child{margin:0 0 28px;color:var(--dica)}
+fieldset{min-inline-size:0;margin:0 0 22px;padding:14px 16px 18px;border:1px solid var(--recoreco);border-radius:14px;background:var(--papel)}
+legend{padding:0 6px;color:var(--bordo);font-weight:750}
+.dica{font-size:.9rem;color:var(--dica);margin:.5rem 0}
+.servicos,.preferencias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px}
+.servicos label{display:flex;align-items:center;gap:9px;padding:8px 6px;min-height:44px;border-radius:6px;cursor:pointer}
+.servicos label:has(input:checked){background:#f5e8ed}
+input[type=checkbox]{margin:0;height:19px;width:19px;flex:none;accent-color:var(--bordo)}
+.preferencias label{font-weight:700;color:var(--bordo);font-size:.9rem}
+.preferencias span{font-weight:400;color:var(--dica)}
+.preferencias input{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;border:1px solid #aa9da2;border-radius:7px;background:#fff;color:var(--texto);padding:8px;font:inherit}
+.confirmacao{border-inline-start:4px solid var(--ouro);background:#f4ebe3;border-radius:6px;padding:13px 15px}
+.confirmacao strong{color:var(--bordo)}
+.confirmacao p{margin:.25rem 0 0}
+button{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:9px;background:var(--bordo);color:#fff;font:750 1rem system-ui,sans-serif;padding:12px;cursor:pointer}
+button:hover{background:#731e33}
+:focus-visible{outline:3px solid #af7536;outline-offset:3px}
+.erro{color:#982242;font-weight:700;margin-bottom:0}
+@media(max-width:480px){.servicos,.preferencias{grid-template-columns:1fr}main{padding-block-start:25px}}
