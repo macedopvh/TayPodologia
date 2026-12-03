@@ -19,7 +19,7 @@
    <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Registre aqui os atendimentos já confirmados com o cliente.</p></div>
    <button class="primario" id="novo" type="button">+ Novo agendamento</button>
   </div>
-  <p class="aviso"><strong>Use nomes e números fictícios.</strong> As alterações ficam neste navegador. Esta versão não recebe nem envia mensagens no WhatsApp e não altera o Google Agenda.</p>
+  <p class="aviso"><strong>Use nomes fictícios e só abra conversas com um número de teste sob seu controle.</strong> Os dados ficam neste navegador. Não há envio automático nem integração com o Google Agenda.</p>
   <nav class="visoes" aria-label="Visões da recepção">
    <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda do dia</button>
    <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pré-agendamentos <span id="total-pedidos"></span></button>
@@ -97,17 +97,26 @@
   </form>
  </dialog>
  <dialog id="avisos" aria-labelledby="titulo-avisos">
-  <div class="modal-topo"><h2 id="titulo-avisos">Avisos de WhatsApp</h2><button class="icone" id="fechar-avisos" type="button" aria-label="Fechar avisos">×</button></div>
+  <div class="modal-topo"><h2 id="titulo-avisos">WhatsApp do cliente</h2><button class="icone" id="fechar-avisos" type="button" aria-label="Fechar WhatsApp">×</button></div>
   <p id="contato-avisos"></p>
-  <h3>Lembretes previstos</h3><p class="modal-dica">Simulação. Nenhuma mensagem será enviada.</p>
-  <ul id="lembretes" class="lembretes"></ul>
-  <div id="rascunho-atraso">
-   <h3>Avisar sobre atraso</h3>
-   <div class="campo"><label for="atraso">Atraso estimado</label><select id="atraso"><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option></select></div>
-   <div class="campo"><label for="texto-atraso">Mensagem para revisar</label><textarea id="texto-atraso" rows="4"></textarea></div>
-   <div class="acoes"><button type="button" id="copiar-atraso">Copiar mensagem de atraso</button></div>
-   <p id="aviso-copia" role="status"></p>
+  <p class="modal-dica">O botão abre a conversa com o texto pronto. A recepção revisa e toca em Enviar no WhatsApp.</p>
+  <div class="campo"><label for="acao-whatsapp">O que você quer enviar?</label><select id="acao-whatsapp"></select></div>
+  <div class="campo" id="campo-atraso" hidden><label for="atraso">Atraso estimado</label><select id="atraso"><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option></select></div>
+  <fieldset class="form-grade campo-proposta" id="campo-proposta" hidden><legend>Horário que você quer propor (opcional)</legend>
+   <div class="campo"><label for="proposta-data">Data</label><input id="proposta-data" type="date"></div>
+   <div class="campo"><label for="proposta-hora">Horário</label><input id="proposta-hora" type="time"></div>
+  </fieldset>
+  <div class="campo"><label for="texto-whatsapp">Mensagem para revisar</label><textarea id="texto-whatsapp" rows="4" placeholder="Escreva a mensagem ou abra a conversa sem texto."></textarea></div>
+  <div class="campo" id="campo-numero-teste" hidden><label for="numero-teste">Seu número autorizado para testar (com DDD)</label><input id="numero-teste" type="tel" inputmode="tel" maxlength="25" autocomplete="off" aria-describedby="dica-numero-teste"><p class="modal-dica" id="dica-numero-teste">O cadastro tem um número fictício. O número digitado aqui não será salvo.</p></div>
+  <div class="acoes">
+   <button type="button" id="copiar-whatsapp">Copiar texto</button>
+   <a class="primario abrir-whatsapp" id="abrir-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Abrir conversa no WhatsApp</a>
   </div>
+  <p id="aviso-copia" role="status"></p>
+  <details id="simulacao-lembretes" class="simulacao-lembretes">
+   <summary>Ver lembretes simulados de 24 h e 2 h</summary>
+   <ul id="lembretes" class="lembretes"></ul>
+  </details>
  </dialog>
 </body>
 </html>

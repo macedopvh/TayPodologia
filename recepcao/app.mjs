@@ -1,4 +1,4 @@
-import { PROFISSIONAIS, SERVICOS, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, mensagemAtraso } from './agenda.mjs';
+import { PROFISSIONAIS, SERVICOS, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp } from './agenda.mjs';
 
 const $=id=>document.getElementById(id);
 const chave='tay-recepcao-hml-v1';
@@ -86,7 +86,7 @@ function render(){
    if(podeAvancar(a,s,agora))ac.append(botao(s,txt,a));
   }
   if(a.estado==='confirmado')ac.append(botao('remarcar','Remarcar',a));
-  ac.append(botao('avisos','Avisos',a));
+  const whats=botao('whatsapp','WhatsApp',a);whats.classList.add('acao-whatsapp-linha');ac.append(whats);
   li.append(h,sobre,ac);return li;
  }));
  const consultados=dados.pedidos.map(p=>({p,...consultarPedido(p,dados.agenda)}));
@@ -105,6 +105,7 @@ function render(){
    if(estado!=='parcial')ac.append(botao(estado==='aguardando'?'retomar':'aguardar',estado==='aguardando'?'Retomar pedido':'Aguardar retorno',p));
    ac.append(botao('encerrar','Encerrar pedido',p));
   }
+  const whats=botao('whatsapp','WhatsApp',p);whats.classList.add('acao-whatsapp-linha');ac.append(whats);
   li.append(sobre,ac);return li;
  }));
 }
@@ -231,6 +232,7 @@ fila.addEventListener('click',e=>{
  const atual=ler(), p=atual.pedidos.find(x=>x.id===b.dataset.id);
  if(!p){render();return;}
  const {estado,faltam}=consultarPedido(p,atual.agenda);
+ if(b.dataset.acao==='whatsapp'){abrirWhatsapp(p,'pedido',estado);return;}
  if(!ABERTOS.includes(estado)){render();return;}
  try{
   if(b.dataset.acao==='confirmar-pedido')abrirEditor(null,p,faltam);
@@ -247,27 +249,56 @@ lista.addEventListener('click',e=>{
  const a=ler().agenda.find(x=>x.id===b.dataset.id);if(!a){render();return;}
  try{
   const ac=b.dataset.acao;
-  if(ac==='avisos')abrirAvisos(a);
+  if(ac==='whatsapp')abrirWhatsapp(a,'agenda');
   else if(ac==='remarcar'&&a.estado==='confirmado')abrirEditor(a);
   else if(['cancelado','falta'].includes(ac)&&podeAvancar(a,ac))pedirConfirmacao(ac,a);
   else transicionar(a,ac);
  }catch(e){notificar(e.message);render();}
 });
 
-function preencherAtraso(){
- if(avisoAtual)$('texto-atraso').value=mensagemAtraso(avisoAtual,Number($('atraso').value));
- $('aviso-copia').textContent='';
+
+function atualizarLink(){
+ if(!avisoAtual)return;
+ const t=$('campo-numero-teste').hidden?avisoAtual.telefone:$('numero-teste').value;
+ const link=linkWhatsapp(t,$('texto-whatsapp').value);
+ const abertura=$('abrir-whatsapp');
+ abertura.hidden=!link;
+ if(link)abertura.href=link;
+ else abertura.removeAttribute('href');
 }
-function abrirAvisos(a){
- avisoAtual=a;$('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
- $('lembretes').replaceChildren(...calcularLembretes(a).map(x=>el('li',x.horas+' h antes: '+x.rotulo+' · '+x.estado)));
- $('rascunho-atraso').hidden=!['confirmado','chegou','em_atendimento'].includes(a.estado);
- $('atraso').value='10';preencherAtraso();avisos.showModal();
+function preencherWhatsapp(){
+ if(!avisoAtual)return;
+ const acao=$('acao-whatsapp').value;
+ $('campo-atraso').hidden=acao!=='atraso';
+ $('campo-proposta').hidden=acao!=='propor';
+ $('texto-whatsapp').value=textoWhatsapp(avisoAtual,acao,{atraso:Number($('atraso').value),data:$('proposta-data').value,hora:$('proposta-hora').value});
+ $('aviso-copia').textContent='';
+ atualizarLink();
+}
+function abrirWhatsapp(a,tipo,estado){
+ avisoAtual=a;
+ $('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
+ const seletor=$('acao-whatsapp');
+ seletor.replaceChildren(...acoesWhatsapp(a,tipo,estado).map(([chave,nome])=>new Option(nome,chave)));
+ $('simulacao-lembretes').hidden=tipo!=='agenda';
+ $('simulacao-lembretes').open=false;
+ $('lembretes').replaceChildren(...(tipo==='agenda'?calcularLembretes(a).map(x=>el('li',x.horas+' h antes: '+x.rotulo+' · '+x.estado)):[]));
+ $('campo-numero-teste').hidden=Boolean(linkWhatsapp(a.telefone));
+ $('numero-teste').value='';$('atraso').value='10';$('proposta-data').value='';$('proposta-hora').value='';
+ preencherWhatsapp();avisos.showModal();seletor.focus();
 }
 $('fechar-avisos').addEventListener('click',()=>avisos.close());
-$('atraso').addEventListener('change',preencherAtraso);
-$('copiar-atraso').addEventListener('click',async()=>{
- const campo=$('texto-atraso');
- try {await navigator.clipboard.writeText(campo.value);$('aviso-copia').textContent='Mensagem copiada. Nada foi enviado.';}
- catch {campo.select();$('aviso-copia').textContent='Texto selecionado. Copie manualmente. Nada foi enviado.';}
+avisos.addEventListener('close',()=>{
+ avisoAtual=null;
+ $('numero-teste').value='';
+ $('texto-whatsapp').value='';
+ $('abrir-whatsapp').removeAttribute('href');
+});
+for(const n of ['acao-whatsapp','atraso','proposta-data','proposta-hora'])$(n).addEventListener('change',preencherWhatsapp);
+for(const n of ['texto-whatsapp','numero-teste'])$(n).addEventListener('input',atualizarLink);
+$('copiar-whatsapp').addEventListener('click',async()=>{
+ const campo=$('texto-whatsapp');
+ if(!campo.value.trim()){$('aviso-copia').textContent='Não há texto para copiar.';return;}
+ try{await navigator.clipboard.writeText(campo.value);$('aviso-copia').textContent='Mensagem copiada. Nada foi enviado.';}
+ catch{campo.select();$('aviso-copia').textContent='Texto selecionado. Copie manualmente. Nada foi enviado.';}
 });

@@ -81,3 +81,9 @@ textarea{width:100%;resize:vertical;border:1px solid #b49fa4;border-radius:7px;p
 #avisos h3{color:var(--bordo);font-size:1rem;margin:12px 0 0}
 #avisos .campo{margin-top:8px}
 .lembretes{padding-inline-start:20px;margin:0}
+
+.abrir-whatsapp{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--bordo);border-radius:7px;padding:7px 10px;text-decoration:none;text-align:center}
+.acao-whatsapp-linha{color:#14553c;border-color:#87aa9b;font-weight:700}
+.campo-proposta{min-width:0;border:1px solid var(--linha);border-radius:8px;margin:8px 0 0;padding:7px}
+.simulacao-lembretes{margin-top:12px}
+.item strong,.pedido-item h3,#contato-avisos{overflow-wrap:anywhere}

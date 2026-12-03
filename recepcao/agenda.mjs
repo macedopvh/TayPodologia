@@ -97,3 +97,42 @@ export function calcularLembretes(a, agora = new Date()) {
 export function mensagemAtraso(a, minutos) {
  return 'Olá, '+a.cliente+'! Aqui é da recepção da Tay. Seu atendimento das '+a.hora+' está com cerca de '+minutos+' min de atraso. Pedimos desculpas pela espera. Se precisar remarcar, fale com a gente por aqui.';
 }
+
+export function acoesWhatsapp(a, tipo, estadoPedido) {
+ const conversa=['conversar','Abrir conversa sem texto'];
+ if(tipo==='pedido'){
+  if(estadoPedido==='encerrado'||estadoPedido==='agendado')return [conversa];
+  const opcoes=[['responder','Responder ao pré-agendamento'],['propor','Propor horário'],['retorno','Pedir retorno']];
+  return [...(estadoPedido==='aguardando'?[opcoes[2],...opcoes.slice(0,2)]:opcoes),conversa];
+ }
+ if(a.estado==='cancelado')return [['cancelar','Avisar cancelamento'],['remarcar','Oferecer remarcação'],conversa];
+ if(a.estado==='falta')return [['remarcar','Oferecer remarcação'],conversa];
+ if(a.estado==='confirmado')return [['confirmar','Confirmar horário'],['lembrar','Enviar lembrete'],['atraso','Avisar atraso'],conversa];
+ if(a.estado==='chegou'||a.estado==='em_atendimento')return [['atraso','Avisar atraso'],conversa];
+ return [conversa];
+}
+export function textoWhatsapp(a, acao, {atraso=10,data='',hora=''}={}) {
+ const inicio='Olá, '+a.cliente+'! Aqui é da recepção da Tay. ';
+ const quando=dataValida(a.data)?' em '+a.data.split('-').reverse().join('/')+' às '+a.hora:'';
+ switch(acao){
+  case 'responder': return inicio+'Recebemos seu pedido de pré-agendamento. Vamos verificar os horários e te responder. Por enquanto, o horário ainda não está reservado.';
+  case 'propor':
+   if(dataValida(data)&&Number.isFinite(minutos(hora)))return inicio+'Temos uma opção para '+data.split('-').reverse().join('/')+' às '+hora+'. Esse horário funciona para você? Aguarde nossa confirmação para considerar a vaga reservada.';
+   return inicio+'Estamos conferindo a agenda. Qual data e horário funcionam melhor para você?';
+  case 'retorno': return inicio+'Você ainda tem interesse no pré-agendamento? Se quiser, podemos conferir outros horários.';
+  case 'confirmar': return inicio+'Seu atendimento está confirmado'+quando+'. Se precisar ajustar o horário, fale com a gente por aqui.';
+  case 'lembrar': return inicio+'Passando para lembrar do seu atendimento'+quando+'. Se precisar remarcar, fale com a gente por aqui.';
+  case 'atraso': return mensagemAtraso(a,atraso);
+  case 'cancelar': return inicio+'Seu atendimento'+quando+' foi cancelado. Se quiser, podemos combinar outro horário.';
+  case 'remarcar': return inicio+'Podemos combinar um novo horário para o seu atendimento? Conte para a gente qual dia funciona melhor.';
+  default: return '';
+ }
+}
+export function linkWhatsapp(telefone,mensagem='') {
+ const n=telefoneNormalizado(telefone);
+ // Nesta versão o DDD 00 é dado fictício e nunca pode abrir uma conversa.
+ if(!/^55[1-9]\d(?:9\d{8}|[2-5]\d{7})$/.test(n))return '';
+ const u=new URL('https://wa.me/'+n);
+ if(mensagem.trim())u.searchParams.set('text',mensagem.trim());
+ return u.href;
+}

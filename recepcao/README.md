@@ -12,3 +12,5 @@ Roteiro: abra Pré-agendamentos, confirme Podologia do primeiro pedido com a pro
 Nome e WhatsApp são fictícios neste preview. Há previsão local para 24 h e 2 h antes do horário confirmado e um rascunho de atraso para revisar e copiar. Não há envio nem temporizador no navegador.
 
 Para ativar de verdade: usar conta e número autorizados na WhatsApp Business Platform, registrar autorização do cliente, aprovar modelos utilitários, reservar o envio em fila no servidor por atendimento/revisão/antecedência, invalidar ao remarcar ou cancelar, checar o status no envio e registrar sucesso/falha com proteção contra duplicidade. O aviso manual só deve ser enviado após revisão pela recepção. Evitar detalhes de saúde nas mensagens.
+
+O botão WhatsApp nas duas listas oferece ações conforme o status, com texto editável. Abre a conversa em outra aba ou aplicativo, sem enviar. No preview, números fictícios com DDD 00 são bloqueados; para validar a abertura, digite um número próprio autorizado no diálogo de WhatsApp. Esse número alternativo não é salvo.
