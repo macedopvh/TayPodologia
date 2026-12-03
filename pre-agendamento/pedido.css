@@ -20,7 +20,7 @@ legend{padding:0 6px;color:var(--bordo);font-weight:750}
 input[type=checkbox]{margin:0;height:19px;width:19px;flex:none;accent-color:var(--bordo)}
 .preferencias label{font-weight:700;color:var(--bordo);font-size:.9rem}
 .preferencias span{font-weight:400;color:var(--dica)}
-.preferencias input{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;border:1px solid #aa9da2;border-radius:7px;background:#fff;color:var(--texto);padding:8px;font:inherit}
+.preferencias input,.preferencias select{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;border:1px solid #aa9da2;border-radius:7px;background:#fff;color:var(--texto);padding:8px;font:inherit}
 .confirmacao{border-inline-start:4px solid var(--ouro);background:#f4ebe3;border-radius:6px;padding:13px 15px}
 .confirmacao strong{color:var(--bordo)}
 .confirmacao p{margin:.25rem 0 0}

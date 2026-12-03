@@ -41,8 +41,32 @@
         </div>
       </fieldset>
 
+      <fieldset aria-describedby="dica-profissional">
+        <legend>2. Com quem você prefere ser atendido?</legend>
+        <div class="preferencias">
+          <label for="profissional">Profissional de preferência <span>(opcional)</span>
+            <select id="profissional">
+              <option value="">Sem preferência</option>
+              <option>Aline</option>
+              <option>Ana Klara</option>
+              <option>Crisevelyn</option>
+              <option>Fátima</option>
+              <option>Gabriele</option>
+              <option>Letícia</option>
+              <option>Magali</option>
+              <option>Maria Eduarda</option>
+              <option>Marina</option>
+              <option>Rosilene</option>
+              <option>Taynane</option>
+              <option>Yasmim</option>
+            </select>
+          </label>
+        </div>
+        <p class="dica" id="dica-profissional">A recepção confirma se a profissional atende os serviços escolhidos e se tem disponibilidade.</p>
+      </fieldset>
+
       <fieldset aria-describedby="aviso">
-        <legend>2. Quando você prefere vir?</legend>
+        <legend>3. Quando você prefere vir?</legend>
         <div class="preferencias">
           <label for="data">Data de preferência <span>(opcional)</span><input id="data" type="date"></label>
           <label for="hora">Horário de preferência <span>(opcional)</span><input id="hora" type="time"></label>
@@ -52,7 +76,7 @@
 
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
         <strong>Pré-agendamento sujeito à confirmação</strong>
-        <p>A data e o horário informados são apenas uma preferência. Seu agendamento só é garantido após a confirmação da recepção pelo WhatsApp.</p>
+        <p>A profissional, a data e o horário informados são apenas preferências. Seu agendamento só é garantido após a confirmação da recepção pelo WhatsApp.</p>
       </section>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Abrir WhatsApp com meu pedido</button>

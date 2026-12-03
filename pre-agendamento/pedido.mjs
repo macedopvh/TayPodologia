@@ -8,7 +8,7 @@ export function agoraEmPortoVelho(agora = new Date()) {
   return { data: partes.year + '-' + partes.month + '-' + partes.day, hora: partes.hour + ':' + partes.minute };
 }
 
-export function montarPedido({ servicos, data = '', hora = '', agora = agoraEmPortoVelho() }) {
+export function montarPedido({ servicos, profissional = '', data = '', hora = '', agora = agoraEmPortoVelho() }) {
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   if (data && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < agora.data)) {
     throw new Error('Escolha a data de hoje ou uma data futura.');
@@ -23,6 +23,7 @@ export function montarPedido({ servicos, data = '', hora = '', agora = agoraEmPo
     'Serviços de interesse:',
     ...servicos.map((servico) => '• ' + servico),
     '',
+    'Profissional de preferência: ' + (profissional || 'sem preferência'),
     'Data de preferência: ' + dataBR,
     'Horário de preferência (Porto Velho): ' + (hora || 'flexível'),
     '',
@@ -37,6 +38,7 @@ if (typeof document !== 'undefined') {
   const form = document.querySelector('#pedido');
   const data = document.querySelector('#data');
   const hora = document.querySelector('#hora');
+  const profissional = document.querySelector('#profissional');
   const erro = document.querySelector('#erro');
   const opcoes = [...form.querySelectorAll('input[name="servico"]')];
   data.min = agoraEmPortoVelho().data;
@@ -52,7 +54,7 @@ if (typeof document !== 'undefined') {
     event.preventDefault();
     const selecionados = opcoes.filter((opcao) => opcao.checked);
     try {
-      const pedido = montarPedido({ servicos: selecionados.map((opcao) => opcao.value), data: data.value, hora: hora.value });
+      const pedido = montarPedido({ servicos: selecionados.map((opcao) => opcao.value), profissional: profissional.value, data: data.value, hora: hora.value });
       window.location.assign(pedido.url);
     } catch (falha) {
       erro.textContent = falha.message;
