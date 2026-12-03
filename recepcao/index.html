@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <meta name="theme-color" content="#5c1524">
+ <title>Agenda da recepção | Tay Podologia</title>
+ <link rel="stylesheet" href="../pre-agendamento/marca.css">
+ <link rel="stylesheet" href="recepcao.css">
+ <script type="module" src="app.mjs"></script>
+</head>
+<body>
+ <header class="topo"><div class="wrap topo-linha">
+  <div class="tay-wordmark" aria-label="Tay Podologia e Estética">TAY<span>Podologia &amp; Estética</span></div>
+  <span class="area">Área da recepção</span>
+ </div></header>
+ <main class="wrap">
+  <div class="intro">
+   <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Registre aqui os atendimentos já confirmados com o cliente.</p></div>
+   <button class="primario" id="novo" type="button">+ Novo agendamento</button>
+  </div>
+  <p class="aviso"><strong>Dados fictícios.</strong> As alterações ficam neste navegador. Nada é enviado ao WhatsApp ou ao Google Agenda.</p>
+  <section class="agenda" aria-label="Agenda do dia">
+   <div class="filtros">
+    <div class="campo"><label for="dia">Data da agenda</label><div class="controle-dia">
+     <button type="button" id="anterior" title="Dia anterior" aria-label="Dia anterior">‹</button>
+     <input type="date" id="dia" aria-label="Data da agenda" required>
+     <button type="button" id="seguinte" title="Dia seguinte" aria-label="Dia seguinte">›</button>
+     <button type="button" id="hoje">Hoje</button>
+    </div></div>
+    <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div>
+    <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="confirmado">Confirmados</option><option value="todos">Todos</option><option value="cancelado">Cancelados</option></select></div>
+   </div>
+   <div class="lista-topo"><h2 id="titulo-dia"></h2><span id="contagem" aria-live="polite"></span></div>
+   <ul id="lista" class="lista" aria-labelledby="titulo-dia"></ul>
+   <p id="vazio" class="vazio" hidden>Nenhum agendamento para os filtros selecionados.</p>
+  </section>
+  <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+  <noscript><p>Ative o JavaScript para usar esta agenda de teste.</p></noscript>
+ </main>
+
+ <dialog id="editor" aria-labelledby="titulo-editor">
+  <form id="formulario">
+   <div class="modal-topo"><h2 id="titulo-editor">Novo agendamento</h2><button class="icone" id="fechar-editor" type="button" aria-label="Fechar formulário">×</button></div>
+   <div class="form-grade">
+    <div class="campo"><label for="cliente">Cliente de teste</label><select id="cliente" name="cliente" required><option value="">Selecione</option></select></div>
+    <div class="campo"><label for="profissional">Profissional</label><select id="profissional" name="profissional" required><option value="">Selecione</option></select></div>
+    <fieldset class="catalogo"><legend>Serviços</legend><details id="seletor-servicos"><summary id="resumo-servicos">Selecionar serviços</summary><div id="servicos" class="servicos"></div></details></fieldset>
+    <div class="campo"><label for="data">Data</label><input id="data" name="data" type="date" required></div>
+    <div class="campo"><label for="hora">Início</label><input id="hora" name="hora" type="time" required></div>
+    <div class="campo"><label for="duracao">Duração total</label><select id="duracao" name="duracao">
+     <option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="75">1 h 15 min</option><option value="90">1 h 30 min</option><option value="105">1 h 45 min</option><option value="120">2 h</option><option value="150">2 h 30 min</option><option value="180">3 h</option>
+    </select></div>
+    <div class="campo"><span class="legenda">Horário final</span><output id="termino" for="hora duracao">—</output></div>
+   </div>
+   <p class="modal-dica">Se dois serviços forem feitos por profissionais diferentes, registre um horário para cada profissional.</p>
+   <p class="erro" id="erro" role="alert" hidden></p>
+   <div class="acoes"><button type="button" id="voltar-editor">Voltar</button><button class="primario" type="submit" id="salvar">Salvar agendamento</button></div>
+  </form>
+ </dialog>
+
+ <dialog id="cancelamento" aria-labelledby="titulo-cancelar">
+  <form method="dialog" id="form-cancelar">
+   <div class="modal-topo"><h2 id="titulo-cancelar">Cancelar atendimento?</h2></div>
+   <p id="alvo-cancelar"></p><p class="modal-dica">O horário ficará livre. O registro continua disponível em Cancelados.</p>
+   <div class="acoes"><button value="voltar" autofocus>Voltar</button><button class="perigo" value="cancelar">Confirmar cancelamento</button></div>
+  </form>
+ </dialog>
+</body>
+</html>

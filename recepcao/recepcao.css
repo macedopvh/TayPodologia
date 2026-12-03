@@ -1,0 +1,58 @@
+:root{color-scheme:light;--bordo:#5c1524;--texto:#2d2326;--dica:#665259;--fundo:#f8f5f3;--linha:#ded3d0;--ouro:#d4af61;--papel:#fff}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:1rem/1.45 system-ui,sans-serif}
+.wrap{width:min(1040px,calc(100% - 32px));margin:auto}
+.topo{background:var(--bordo);color:white}
+.topo-linha{min-height:68px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.area{font-size:.85rem;color:#ffedcc;font-weight:650}
+main{padding:24px 0 40px}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.selo{margin:0 0 4px;font-size:.72rem;letter-spacing:.1em;font-weight:750;color:var(--bordo)}
+h1,h2,p{margin:0}
+h1{font:700 clamp(1.75rem,6vw,2.55rem)/1.12 Georgia,serif;color:var(--bordo)}
+h2{font-size:1.14rem;line-height:1.24;color:var(--bordo)}
+.sub,.modal-dica,.feedback,.vazio{color:var(--dica)}
+.sub{margin-top:5px}
+.aviso{background:#f2e9df;border-inline-start:3px solid #a98334;border-radius:6px;margin:16px 0;padding:9px 12px;font-size:.9rem}
+.agenda{border:1px solid var(--linha);border-radius:12px;background:var(--papel);padding:14px}
+.filtros{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.8fr);gap:12px;align-items:end}
+.campo{min-width:0}
+.campo label,.legenda,legend{display:block;margin:0 0 3px;color:var(--bordo);font-size:.88rem;font-weight:720}
+button,input,select,summary,output{min-height:44px;border:1px solid #b49fa4;border-radius:7px;background:white;color:var(--texto);font:inherit;padding:7px 10px}
+.campo input,.campo select,output{display:block;width:100%;min-width:0}
+output{background:var(--fundo)}
+.controle-dia{display:grid;grid-template-columns:44px minmax(112px,1fr) 44px auto;gap:4px}
+.controle-dia button{padding-inline:5px}
+.controle-dia button:not(#hoje){font-size:1.35rem}
+button,summary{cursor:pointer}
+button:hover{background:#f7ebee}
+.primario,.perigo{color:white;background:var(--bordo);border-color:var(--bordo);font-weight:700}
+.primario:hover,.perigo:hover{background:#7a2539}
+:focus-visible{outline:2px solid #8c5829;outline-offset:2px}
+.lista-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 5px}
+#contagem{color:var(--dica);font-size:.88rem}
+.lista{list-style:none;margin:0;padding:0}
+.item{display:grid;align-items:center;grid-template-columns:minmax(104px,auto) minmax(0,1fr) auto;gap:12px;border-top:1px solid var(--linha);padding:10px 0}
+.item strong{color:var(--bordo)}
+.item p,.item time{font-size:.9rem}
+.item .secundario{color:var(--dica)}
+.item-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.estado{background:#ebf2e9;color:#27502a;font-size:.77rem;display:inline-block;border-radius:5px;padding:2px 6px;margin-top:4px}
+.estado.cancelado{background:#f6e9eb;color:#76273b}
+.vazio,.feedback{padding:12px 0}
+.feedback:not(:empty){font-weight:650}
+dialog{width:min(540px,calc(100% - 24px));max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--linha);border-radius:12px;padding:15px;color:var(--texto)}
+dialog::backdrop{background:#211017b8}
+.modal-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.icone{font:1.65rem/1 Arial,sans-serif;min-width:44px;padding:4px}
+.form-grade,.servicos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.catalogo{grid-column:1/-1;min-width:0;border:0;padding:0;margin:1px 0}
+.servicos{padding-top:5px}
+.servicos label{display:flex;align-items:center;gap:6px;padding:3px;min-height:44px;font-size:.9rem;cursor:pointer}
+.servicos input{min-height:0;flex:none;width:18px;height:18px;margin:0;accent-color:var(--bordo)}
+summary{font-size:.94rem}
+.modal-dica,.erro{font-size:.88rem;margin:8px 0 0}
+.erro{color:#91203a;font-weight:700}
+.acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:660px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros>.campo:first-child{grid-column:1/-1}.item{grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:6px 8px}.item-acoes{grid-column:1/-1}}
+@media(max-width:330px){.agenda{padding:9px}.controle-dia{grid-template-columns:38px minmax(108px,1fr) 38px auto}.form-grade{grid-template-columns:1fr}}
