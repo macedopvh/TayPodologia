@@ -56,3 +56,28 @@ summary{font-size:.94rem}
 .acoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 @media(max-width:660px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros>.campo:first-child{grid-column:1/-1}.item{grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:6px 8px}.item-acoes{grid-column:1/-1}}
 @media(max-width:330px){.agenda{padding:9px}.controle-dia{grid-template-columns:38px minmax(108px,1fr) 38px auto}.form-grade{grid-template-columns:1fr}}
+
+[hidden]{display:none!important}
+.visoes{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+.visoes button[aria-pressed="true"]{background:var(--bordo);color:white;border-color:var(--bordo);font-weight:700}
+.visoes span:not(:empty){margin-inline-start:3px}
+.pedidos-topo{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#painel-pedidos>.campo{width:min(100%,220px);margin-bottom:12px}
+.pedido-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.pedido-item h3{font-size:1rem;color:var(--bordo);margin:0}
+.resumo-dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0}
+.resumo-dia>div{border:1px solid var(--linha);border-radius:8px;background:var(--fundo);padding:7px;min-width:0}
+.resumo-dia dt{font-size:.82rem;color:var(--dica)}
+.resumo-dia dd{font-size:1.24rem;font-weight:750;color:var(--bordo);margin:0}
+.estado.chegou,.estado.pendente,.estado.parcial,.estado.aguardando{background:#fff0d9;color:#65430e}
+.estado.em_atendimento{background:#e9eef8;color:#283f77}
+.estado.falta,.estado.encerrado{background:#f6e9eb;color:#76273b}
+.item-acoes button{font-size:.87rem}
+#origem-editor,.modal-dica{margin-bottom:8px}
+@media(max-width:660px){.pedido-item{grid-template-columns:1fr}}
+@media(max-width:380px){.resumo-dia{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+textarea{width:100%;resize:vertical;border:1px solid #b49fa4;border-radius:7px;padding:8px;color:var(--texto);font:inherit}
+#avisos h3{color:var(--bordo);font-size:1rem;margin:12px 0 0}
+#avisos .campo{margin-top:8px}
+.lembretes{padding-inline-start:20px;margin:0}

@@ -1,11 +1,14 @@
 # Tay | Recepção em homologação
 
-Protótipo de agenda para validar a operação da recepção. Abrir /recepcao/ na implantação protegida da branch recepcao-homologacao. Não promover esta branch para produção. Não usar dados de clientes reais.
+Abrir /recepcao/ na implantação protegida da branch recepcao-homologacao. Não promover essa branch para produção.
 
-- Agenda por dia (Porto Velho), profissional e situação.
-- Registrar o atendimento após confirmação com o cliente. Escolher um cliente fictício, uma profissional, um ou mais serviços, a data, o início e a duração. Para profissionais diferentes, registrar um horário para cada.
-- Remarcar e cancelar; o horário cancelado é liberado e a linha fica no histórico.
-- Alterações persistem somente no navegador. Sem convites, mensagens, sincronização, finanças ou edição do Google Agenda.
-- O acesso ao preview é pela proteção do Vercel, não é o login por papel de negócio. Antes de um piloto operacional, implementar login Google e autorização no servidor, usar agendas isoladas de teste, validar regras de disponibilidade e concorrência, registrar autor e alterações e só depois discutir dados reais.
+- Registre pedidos do WhatsApp manualmente na fila fictícia. As preferências do pedido não reservam horário. Confirme os serviços em um ou mais horários; o pedido permanece parcial enquanto faltar um serviço.
+- Use Agenda do dia para registrar um atendimento direto, remarcar, cancelar ou acompanhar chegada, início, conclusão e não comparecimento. Cancelar libera o horário e mantém o histórico.
+- O teste usa clientes e profissionais fictícios e persiste só no navegador. Não há mensagens, integração com Google Agenda ou atribuição de papéis por login Google. Antes de uso pela equipe, validar autenticação e permissões no servidor e testar com agendas Google separadas.
 
-Roteiro: em amanhã, tente agendar a profissional A às 09:15 (conflito com o exemplo 09:00–10:00). Registre a partir de 10:00 ou selecione outra profissional; remarque e cancele. Confira Cancelados e tente reutilizar o horário.
+Roteiro: abra Pré-agendamentos, confirme Podologia do primeiro pedido com a profissional A às 10h de amanhã, depois agende Manicure com a profissional B. Veja o estado mudar de parcial para agendado. Em Hoje, use um atendimento fictício para testar chegada, início e conclusão.
+
+## WhatsApp
+Nome e WhatsApp são fictícios neste preview. Há previsão local para 24 h e 2 h antes do horário confirmado e um rascunho de atraso para revisar e copiar. Não há envio nem temporizador no navegador.
+
+Para ativar de verdade: usar conta e número autorizados na WhatsApp Business Platform, registrar autorização do cliente, aprovar modelos utilitários, reservar o envio em fila no servidor por atendimento/revisão/antecedência, invalidar ao remarcar ou cancelar, checar o status no envio e registrar sucesso/falha com proteção contra duplicidade. O aviso manual só deve ser enviado após revisão pela recepção. Evitar detalhes de saúde nas mensagens.

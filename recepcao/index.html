@@ -19,8 +19,17 @@
    <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Registre aqui os atendimentos já confirmados com o cliente.</p></div>
    <button class="primario" id="novo" type="button">+ Novo agendamento</button>
   </div>
-  <p class="aviso"><strong>Dados fictícios.</strong> As alterações ficam neste navegador. Nada é enviado ao WhatsApp ou ao Google Agenda.</p>
-  <section class="agenda" aria-label="Agenda do dia">
+  <p class="aviso"><strong>Use nomes e números fictícios.</strong> As alterações ficam neste navegador. Esta versão não recebe nem envia mensagens no WhatsApp e não altera o Google Agenda.</p>
+  <nav class="visoes" aria-label="Visões da recepção">
+   <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda do dia</button>
+   <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pré-agendamentos <span id="total-pedidos"></span></button>
+  </nav>
+  <section id="painel-pedidos" class="agenda" aria-labelledby="titulo-pedidos" hidden>
+   <div class="pedidos-topo"><div><h2 id="titulo-pedidos">Fila de pré-agendamentos</h2><p class="modal-dica">Registre aqui os pedidos recebidos no WhatsApp. Só confirme na agenda após combinar o horário com o cliente.</p></div><button type="button" class="primario" id="novo-pedido">+ Registrar pedido</button></div>
+   <div class="campo"><label for="filtro-pedidos">Mostrar</label><select id="filtro-pedidos"><option value="abertos">Em aberto</option><option value="todos">Todos os pedidos</option><option value="fechados">Finalizados</option></select></div>
+   <ul class="lista" id="lista-pedidos"></ul><p class="vazio" id="vazio-pedidos" hidden>Nenhum pedido neste filtro.</p>
+  </section>
+  <section id="painel-agenda" class="agenda" aria-label="Agenda do dia">
    <div class="filtros">
     <div class="campo"><label for="dia">Data da agenda</label><div class="controle-dia">
      <button type="button" id="anterior" title="Dia anterior" aria-label="Dia anterior">‹</button>
@@ -29,8 +38,11 @@
      <button type="button" id="hoje">Hoje</button>
     </div></div>
     <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div>
-    <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="confirmado">Confirmados</option><option value="todos">Todos</option><option value="cancelado">Cancelados</option></select></div>
+    <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="todos">Todos</option><option value="confirmado">Aguardando chegada</option><option value="chegou">Na recepção</option><option value="em_atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="falta">Não compareceu</option><option value="cancelado">Cancelados</option></select></div>
    </div>
+   <dl id="resumo-dia" class="resumo-dia">
+    <div><dt>A chegar</dt><dd id="n-confirmado">0</dd></div><div><dt>Na recepção</dt><dd id="n-chegou">0</dd></div><div><dt>Em atendimento</dt><dd id="n-em_atendimento">0</dd></div><div><dt>Concluídos</dt><dd id="n-concluido">0</dd></div>
+   </dl>
    <div class="lista-topo"><h2 id="titulo-dia"></h2><span id="contagem" aria-live="polite"></span></div>
    <ul id="lista" class="lista" aria-labelledby="titulo-dia"></ul>
    <p id="vazio" class="vazio" hidden>Nenhum agendamento para os filtros selecionados.</p>
@@ -42,8 +54,10 @@
  <dialog id="editor" aria-labelledby="titulo-editor">
   <form id="formulario">
    <div class="modal-topo"><h2 id="titulo-editor">Novo agendamento</h2><button class="icone" id="fechar-editor" type="button" aria-label="Fechar formulário">×</button></div>
+   <p id="origem-editor" class="modal-dica" hidden></p>
    <div class="form-grade">
-    <div class="campo"><label for="cliente">Cliente de teste</label><select id="cliente" name="cliente" required><option value="">Selecione</option></select></div>
+    <div class="campo"><label for="cliente">Nome do cliente (teste)</label><input id="cliente" maxlength="80" required autocomplete="off" placeholder="Ex.: Cliente teste 09"></div>
+    <div class="campo"><label for="telefone">WhatsApp de teste (com DDD)</label><input id="telefone" type="tel" inputmode="tel" maxlength="25" required autocomplete="off" placeholder="(00) 90000-0009"></div>
     <div class="campo"><label for="profissional">Profissional</label><select id="profissional" name="profissional" required><option value="">Selecione</option></select></div>
     <fieldset class="catalogo"><legend>Serviços</legend><details id="seletor-servicos"><summary id="resumo-servicos">Selecionar serviços</summary><div id="servicos" class="servicos"></div></details></fieldset>
     <div class="campo"><label for="data">Data</label><input id="data" name="data" type="date" required></div>
@@ -53,18 +67,47 @@
     </select></div>
     <div class="campo"><span class="legenda">Horário final</span><output id="termino" for="hora duracao">—</output></div>
    </div>
-   <p class="modal-dica">Se dois serviços forem feitos por profissionais diferentes, registre um horário para cada profissional.</p>
+   <p class="modal-dica" id="dica-editor">Se dois serviços forem feitos por profissionais diferentes, registre um horário para cada profissional.</p>
    <p class="erro" id="erro" role="alert" hidden></p>
    <div class="acoes"><button type="button" id="voltar-editor">Voltar</button><button class="primario" type="submit" id="salvar">Salvar agendamento</button></div>
   </form>
  </dialog>
 
+ <dialog id="pedido-editor" aria-labelledby="titulo-pedido-editor">
+  <form id="form-pedido">
+   <div class="modal-topo"><h2 id="titulo-pedido-editor">Registrar pré-agendamento</h2><button class="icone" id="fechar-pedido" type="button" aria-label="Fechar pedido">×</button></div>
+   <p class="modal-dica">Anote as preferências do pedido. Nenhum horário fica reservado nesta etapa.</p>
+   <div class="form-grade">
+    <div class="campo"><label for="pedido-cliente">Nome do cliente (teste)</label><input id="pedido-cliente" maxlength="80" required autocomplete="off" placeholder="Ex.: Cliente teste 10"></div>
+    <div class="campo"><label for="pedido-telefone">WhatsApp de teste (com DDD)</label><input id="pedido-telefone" type="tel" inputmode="tel" maxlength="25" required autocomplete="off" placeholder="(00) 90000-0010"></div>
+    <fieldset class="catalogo"><legend>Serviços solicitados</legend><details><summary id="resumo-pedido-servicos">Selecionar serviços</summary><div id="pedido-servicos" class="servicos"></div></details></fieldset>
+    <fieldset class="catalogo"><legend>Profissionais de preferência (opcional)</legend><details><summary id="resumo-pedido-profs">Sem preferência</summary><div id="pedido-profs" class="servicos"></div></details></fieldset>
+    <div class="campo"><label for="pedido-data">Data sugerida (opcional)</label><input id="pedido-data" type="date"></div>
+    <div class="campo"><label for="pedido-hora">Horário sugerido (opcional)</label><input id="pedido-hora" type="time"></div>
+   </div>
+   <p class="erro" id="erro-pedido" role="alert" hidden></p>
+   <div class="acoes"><button class="primario" type="submit">Adicionar à fila</button></div>
+  </form>
+ </dialog>
  <dialog id="cancelamento" aria-labelledby="titulo-cancelar">
   <form method="dialog" id="form-cancelar">
    <div class="modal-topo"><h2 id="titulo-cancelar">Cancelar atendimento?</h2></div>
-   <p id="alvo-cancelar"></p><p class="modal-dica">O horário ficará livre. O registro continua disponível em Cancelados.</p>
-   <div class="acoes"><button value="voltar" autofocus>Voltar</button><button class="perigo" value="cancelar">Confirmar cancelamento</button></div>
+   <p id="alvo-cancelar"></p><p class="modal-dica" id="dica-cancelar"></p>
+   <div class="acoes"><button value="voltar" autofocus>Voltar</button><button class="perigo" id="confirmar-acao" value="confirmar">Confirmar cancelamento</button></div>
   </form>
+ </dialog>
+ <dialog id="avisos" aria-labelledby="titulo-avisos">
+  <div class="modal-topo"><h2 id="titulo-avisos">Avisos de WhatsApp</h2><button class="icone" id="fechar-avisos" type="button" aria-label="Fechar avisos">×</button></div>
+  <p id="contato-avisos"></p>
+  <h3>Lembretes previstos</h3><p class="modal-dica">Simulação. Nenhuma mensagem será enviada.</p>
+  <ul id="lembretes" class="lembretes"></ul>
+  <div id="rascunho-atraso">
+   <h3>Avisar sobre atraso</h3>
+   <div class="campo"><label for="atraso">Atraso estimado</label><select id="atraso"><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option></select></div>
+   <div class="campo"><label for="texto-atraso">Mensagem para revisar</label><textarea id="texto-atraso" rows="4"></textarea></div>
+   <div class="acoes"><button type="button" id="copiar-atraso">Copiar mensagem de atraso</button></div>
+   <p id="aviso-copia" role="status"></p>
+  </div>
  </dialog>
 </body>
 </html>

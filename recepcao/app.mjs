@@ -1,138 +1,273 @@
-import { CLIENTES, PROFISSIONAIS, SERVICOS, agoraEmPortoVelho, dadosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao } from './agenda.mjs';
+import { PROFISSIONAIS, SERVICOS, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, mensagemAtraso } from './agenda.mjs';
 
 const $=id=>document.getElementById(id);
 const chave='tay-recepcao-hml-v1';
 const dia=$('dia'), filtro=$('filtro'), situacao=$('situacao'), lista=$('lista');
-const editor=$('editor'), formulario=$('formulario'), cancelamento=$('cancelamento');
-const erro=$('erro'), feedback=$('feedback');
+const editor=$('editor'), form=$('formulario'), fila=$('lista-pedidos'), formPedido=$('form-pedido');
+const erro=$('erro'), confirmacao=$('cancelamento'), avisos=$('avisos');
 const hoje=()=>agoraEmPortoVelho().data;
-let agenda=dadosFicticios(hoje()), editando=null, alvoCancelar=null;
-let usaArmazenamento=true;
+const comTelefone=a=>({...a,telefone:a.telefone||'550090000'+(a.cliente.match(/\d+$/)?.[0]||'00').padStart(4,'0')});
+let dados={agenda:dadosFicticios(hoje()).map(comTelefone),pedidos:pedidosFicticios(hoje()).map(comTelefone)};
+let usaArmazenamento=true, editando=null, pedidoAtual=null, alvo=null, avisoAtual=null;
+
 function ler() {
- if (!usaArmazenamento) return agenda;
+ if(!usaArmazenamento)return dados;
  try {
   const valor=localStorage.getItem(chave);
-  if (!valor) { localStorage.setItem(chave,JSON.stringify(agenda));return agenda; }
-  const atual=JSON.parse(valor);
-  if (!Array.isArray(atual)) throw new Error();
-  return atual;
+  if(!valor){localStorage.setItem(chave,JSON.stringify(dados));return dados;}
+  const lido=JSON.parse(valor);
+  if(Array.isArray(lido)){
+   dados={agenda:lido.map(comTelefone),pedidos:pedidosFicticios(hoje()).map(comTelefone)};
+   localStorage.setItem(chave,JSON.stringify(dados));return dados;
+  }
+  if(!Array.isArray(lido.agenda)||!Array.isArray(lido.pedidos))throw new Error();
+  return lido;
  } catch {
   usaArmazenamento=false;
-  document.querySelector('.aviso').textContent='Dados fictícios. Seu navegador não permite salvar localmente; as alterações serão perdidas ao recarregar. Nada será enviado.';
-  return agenda;
+  document.querySelector('.aviso').textContent='Use dados fictícios. Seu navegador não está salvando as alterações após recarregar. Nada será enviado.';
+  return dados;
  }
 }
-function salvar(itens) {
- if (usaArmazenamento) {
-  try { localStorage.setItem(chave,JSON.stringify(itens)); }
-  catch { throw new Error('Não foi possível salvar neste navegador. Tente novamente.'); }
- }
- agenda=itens;
+function salvar(novos) {
+ if(usaArmazenamento)try{localStorage.setItem(chave,JSON.stringify(novos));}catch{throw new Error('Não foi possível salvar neste navegador.');}
+ dados=novos;
 }
-function elemento(tag,txt,classe) {
+function el(tag,txt,classe) {
  const e=document.createElement(tag);
- if (txt) e.textContent=txt;
- if (classe) e.className=classe;
+ if(txt)e.textContent=txt;
+ if(classe)e.className=classe;
  return e;
 }
-for (const nome of PROFISSIONAIS) { filtro.add(new Option(nome,nome)); $('profissional').add(new Option(nome,nome)); }
-for (const nome of CLIENTES) $('cliente').add(new Option(nome,nome));
-for (const servico of SERVICOS) {
- const label=elemento('label');
- const box=document.createElement('input');
- box.type='checkbox'; box.name='servico'; box.value=servico;
- label.append(box,elemento('span',servico)); $('servicos').append(label);
+const escolha=(form,n)=>[...form.querySelectorAll('input[name="'+n+'"]:checked')].map(b=>b.value);
+const rascunho=(erro,txt)=>{erro.textContent=txt;erro.hidden=!txt;};
+const notificar=txt=>{$('feedback').textContent=txt;};
+function adicionarOpcoes(destino,nome,opcoes){
+ for(const valor of opcoes){
+  const b=document.createElement('input');b.type='checkbox';b.name=nome;b.value=valor;
+  const l=el('label');l.append(b,el('span',valor));destino.append(l);
+ }
 }
-function textoItem(a) {return a.cliente+' · '+a.profissional+' · '+a.hora;}
-function botao(acao,a) {
- const b=elemento('button',acao);
- b.type='button';b.dataset.acao=acao;b.dataset.id=a.id;
- b.setAttribute('aria-label',acao+' '+a.cliente);
+function botao(acao,texto,item){
+ const b=el('button',texto);
+ b.type='button';b.dataset.acao=acao;b.dataset.id=item.id;
+ b.setAttribute('aria-label',texto+' '+item.cliente);
  return b;
 }
-function render() {
- agenda=ler();
- $('titulo-dia').textContent=rotuloData(dia.value);
- const visiveis=agenda.filter(a=>a.data===dia.value&&(!filtro.value||a.profissional===filtro.value)&&(situacao.value==='todos'||a.estado===situacao.value)).sort((a,b)=>a.hora.localeCompare(b.hora)||a.profissional.localeCompare(b.profissional));
- $('contagem').textContent=visiveis.length + (visiveis.length===1?' agendamento':' agendamentos');
- $('vazio').hidden=Boolean(visiveis.length);
- const cards=visiveis.map(a=>{
-  const li=elemento('li',null,'item'), hora=elemento('div'), sobre=elemento('div'), acoes=elemento('div',null,'item-acoes');
-  hora.append(elemento('time',a.hora+' – '+exibirHora(minutos(a.hora)+a.duracao)));
-  sobre.append(elemento('strong',a.cliente),elemento('p',a.profissional+' · '+a.servicos.join(', '),'secundario'),elemento('span',a.estado==='cancelado'?'Cancelado':'Confirmado','estado '+a.estado));
-  if (a.estado!=='cancelado') acoes.append(botao('Remarcar',a),botao('Cancelar',a));
-  li.append(hora,sobre,acoes);return li;
- });
- lista.replaceChildren(...cards);
+function formatarTel(t){
+ const n=telefoneNormalizado(t);
+ if(!n)return 'WhatsApp não registrado';
+ return '+55 ('+n.slice(2,4)+') '+n.slice(4,-4)+'-'+n.slice(-4);
 }
-function selecionarDia(data) { if (!dataValida(data)) return; dia.value=data; render(); }
-function notificar(txt) {feedback.textContent=txt;}
+for(const n of PROFISSIONAIS){filtro.add(new Option(n,n));$('profissional').add(new Option(n,n));}
+adicionarOpcoes($('servicos'),'servico',SERVICOS);
+adicionarOpcoes($('pedido-servicos'),'servico',SERVICOS);
+adicionarOpcoes($('pedido-profs'),'preferencia',PROFISSIONAIS);
+
+function visao(nome){
+ for(const n of ['agenda','pedidos']){
+  $('painel-'+n).hidden=n!==nome;$('ver-'+n).setAttribute('aria-pressed',String(n===nome));
+ }
+}
+const ROTULO={pendente:'Pendente',aguardando:'Aguardando retorno',parcial:'Parcial',agendado:'Agendado',encerrado:'Encerrado'};
+function render(){
+ dados=ler();
+ const agora=agoraEmPortoVelho();
+ const doDia=dados.agenda.filter(a=>a.data===dia.value&&(!filtro.value||a.profissional===filtro.value));
+ for(const s of ['confirmado','chegou','em_atendimento','concluido'])$('n-'+s).textContent=doDia.filter(a=>a.estado===s).length;
+ $('titulo-dia').textContent=rotuloData(dia.value);
+ const itens=doDia.filter(a=>situacao.value==='todos'||a.estado===situacao.value).sort((a,b)=>a.hora.localeCompare(b.hora)||a.profissional.localeCompare(b.profissional));
+ $('contagem').textContent=itens.length+(itens.length===1?' agendamento':' agendamentos');
+ $('vazio').hidden=Boolean(itens.length);
+ lista.replaceChildren(...itens.map(a=>{
+  const li=el('li',null,'item'), h=el('div'), sobre=el('div'), ac=el('div',null,'item-acoes');
+  h.append(el('time',a.hora+' – '+exibirHora(minutos(a.hora)+a.duracao)));
+  sobre.append(el('strong',a.cliente),el('p',a.profissional+' · '+a.servicos.join(', '),'secundario'),el('span',ESTADOS[a.estado]||a.estado,'estado '+a.estado));
+  for(const [s,txt] of [['chegou','Registrar chegada'],['em_atendimento','Iniciar'],['concluido','Concluir'],['falta','Não compareceu'],['cancelado','Cancelar']]){
+   if(podeAvancar(a,s,agora))ac.append(botao(s,txt,a));
+  }
+  if(a.estado==='confirmado')ac.append(botao('remarcar','Remarcar',a));
+  ac.append(botao('avisos','Avisos',a));
+  li.append(h,sobre,ac);return li;
+ }));
+ const consultados=dados.pedidos.map(p=>({p,...consultarPedido(p,dados.agenda)}));
+ $('total-pedidos').textContent='('+consultados.filter(x=>ABERTOS.includes(x.estado)).length+')';
+ const tipo=$('filtro-pedidos').value;
+ const ps=consultados.filter(x=>tipo==='todos'||ABERTOS.includes(x.estado)===(tipo==='abertos'));
+ $('vazio-pedidos').hidden=Boolean(ps.length);
+ fila.replaceChildren(...ps.map(({p,estado,faltam})=>{
+  const li=el('li',null,'item pedido-item'), sobre=el('div'), ac=el('div',null,'item-acoes');
+  sobre.append(el('h3',p.cliente),el('p',formatarTel(p.telefone),'secundario'),el('p','Pedido: '+p.servicos.join(', ')));
+  const pref=[p.data?rotuloData(p.data):'data flexível',p.hora||'horário flexível',(p.preferencias||[]).join(', ')||'sem preferência de profissional'].join(' · ');
+  sobre.append(el('p',pref,'secundario'),el('span',ROTULO[estado],'estado '+estado));
+  if(estado==='parcial')sobre.append(el('p','Falta agendar: '+faltam.join(', '),'secundario'));
+  if(ABERTOS.includes(estado)){
+   ac.append(botao('confirmar-pedido','Confirmar horário',p));
+   if(estado!=='parcial')ac.append(botao(estado==='aguardando'?'retomar':'aguardar',estado==='aguardando'?'Retomar pedido':'Aguardar retorno',p));
+   ac.append(botao('encerrar','Encerrar pedido',p));
+  }
+  li.append(sobre,ac);return li;
+ }));
+}
+function selecionarDia(d){if(!dataValida(d))return;dia.value=d;render();}
 selecionarDia(hoje());
-dia.addEventListener('change',()=>{if(dataValida(dia.value))render();else selecionarDia(hoje());});
-filtro.addEventListener('change',render);situacao.addEventListener('change',render);
+dia.addEventListener('change',()=>dataValida(dia.value)?render():selecionarDia(hoje()));
+for(const x of [filtro,situacao,$('filtro-pedidos')])x.addEventListener('change',render);
+for(const n of ['agenda','pedidos'])$('ver-'+n).addEventListener('click',()=>{visao(n);render();});
 $('anterior').addEventListener('click',()=>selecionarDia(mudarDia(dia.value||hoje(),-1)));
 $('seguinte').addEventListener('click',()=>selecionarDia(mudarDia(dia.value||hoje(),1)));
 $('hoje').addEventListener('click',()=>selecionarDia(hoje()));
 window.addEventListener('storage',e=>{if(e.key===chave)render();});
 
-function servicosMarcados() {return [...formulario.querySelectorAll('[name="servico"]:checked')].map(b=>b.value);}
-function atualizarEditor() {
- const total=servicosMarcados().length;
- $('resumo-servicos').textContent=total ? total+(total===1?' serviço selecionado':' serviços selecionados') : 'Selecionar serviços';
+function atualizarEditor(){
+ const n=escolha(form,'servico').length;
+ $('resumo-servicos').textContent=n?n+(n===1?' serviço selecionado':' serviços selecionados'):'Selecionar serviços';
  $('termino').textContent=exibirHora(minutos($('hora').value)+Number($('duracao').value));
- erro.hidden=true;erro.textContent='';
+ rascunho(erro,'');
 }
-function abrirEditor(a) {
- editando=a;
- formulario.reset(); $('seletor-servicos').open=false;
- $('titulo-editor').textContent=a?'Remarcar atendimento':'Novo agendamento';
- $('salvar').textContent=a?'Salvar remarcação':'Salvar agendamento';
- $('cliente').value=a?.cliente||'';
- $('profissional').value=a?.profissional||filtro.value;
+function abrirEditor(a=null,p=null,faltam=[]){
+ editando=a;pedidoAtual=p;form.reset();
+ $('seletor-servicos').open=Boolean(p);
+ $('titulo-editor').textContent=a?'Remarcar atendimento':p?'Confirmar horário do pedido':'Novo agendamento';
+ $('salvar').textContent=a?'Salvar remarcação':p?'Confirmar na agenda':'Salvar agendamento';
+ $('cliente').value=a?.cliente||p?.cliente||'';
+ $('telefone').value=(a||p)?formatarTel((a||p).telefone):'';
+ for(const id of ['cliente','telefone'])$(id).readOnly=Boolean(p||a?.pedidoId);
+ $('profissional').value=a?.profissional||(p ? (p.preferencias.length===1?p.preferencias[0]:'') : filtro.value);
  $('data').min=hoje();
- $('data').value=a?.data||(dia.value>=hoje()?dia.value:hoje());
- $('hora').value=a?.hora||'';
+ $('data').value=a?.data||(p?.data>=hoje()?p.data:dia.value>=hoje()?dia.value:hoje());
+ $('hora').value=a?.hora||p?.hora||'';
  $('duracao').value=a?.duracao||'30';
- for (const box of formulario.querySelectorAll('[name="servico"]')) box.checked=a?.servicos.includes(box.value)||false;
- atualizarEditor(); editor.showModal(); $('cliente').focus();
+ $('origem-editor').hidden=!p;
+ $('origem-editor').textContent=p?'Pedido de '+p.cliente+'. Confirme somente os serviços que cabem neste horário.':'';
+ for(const b of form.querySelectorAll('[name="servico"]')){
+  b.disabled=Boolean(p&&!faltam.includes(b.value)||a?.pedidoId);b.closest('label').hidden=Boolean(p&&!faltam.includes(b.value));
+  b.checked=a?a.servicos.includes(b.value):faltam.includes(b.value);
+ }
+ atualizarEditor();editor.showModal();(p||a?.pedidoId?$('profissional'):$('cliente')).focus();
 }
-$('novo').addEventListener('click',()=>abrirEditor(null));
-for(const n of ['fechar-editor','voltar-editor']) $(n).addEventListener('click',()=>editor.close());
-formulario.addEventListener('input',atualizarEditor);
-formulario.addEventListener('submit',event=>{
+$('novo').addEventListener('click',()=>abrirEditor());
+for(const id of ['fechar-editor','voltar-editor'])$(id).addEventListener('click',()=>editor.close());
+form.addEventListener('input',atualizarEditor);
+form.addEventListener('submit',event=>{
  event.preventDefault();
- const atual=ler();
- if (editando&&!atual.some(x=>x.id===editando.id&&x.estado!=='cancelado'&&(x.revisao||0)===(editando.revisao||0))) {
-  erro.textContent='O atendimento foi alterado em outra aba. Feche e abra o registro novamente.';erro.hidden=false;return;
+ const atual=ler(), origem=pedidoAtual;
+ const a={id:editando?.id||crypto.randomUUID(),revisao:(editando?.revisao||0)+1,cliente:$('cliente').value.trim(),telefone:telefoneNormalizado($('telefone').value),profissional:$('profissional').value,servicos:escolha(form,'servico'),data:$('data').value,hora:$('hora').value,duracao:Number($('duracao').value),estado:'confirmado',pedidoId:origem?.id||editando?.pedidoId||null};
+ try{
+  if(editando&&!atual.agenda.some(x=>x.id===editando.id&&x.estado==='confirmado'&&(x.revisao||0)===(editando.revisao||0)))throw new Error('O atendimento mudou. Feche e abra o registro novamente.');
+  if(origem){
+   const atualPedido=atual.pedidos.find(p=>p.id===origem.id);
+   const s=atualPedido&&consultarPedido(atualPedido,atual.agenda);
+   if(!s||!ABERTOS.includes(s.estado)||a.servicos.some(x=>!s.faltam.includes(x)))throw new Error('O pedido mudou. Feche e abra o registro novamente.');
+  }
+  validarMarcacao(a,atual.agenda);
+  salvar({...atual,agenda:editando?atual.agenda.map(o=>o.id===a.id?a:o):[...atual.agenda,a]});
+  editor.close();situacao.value='todos';if(filtro.value&&filtro.value!==a.profissional)filtro.value='';
+  selecionarDia(a.data);
+  if(origem){
+   const s=consultarPedido(origem,dados.agenda);
+   notificar(s.faltam.length?'Horário confirmado. Ainda falta agendar: '+s.faltam.join(', ')+'.':'Todos os serviços desse pedido foram agendados.');
+   $('ver-pedidos').focus({preventScroll:true});
+  }else{
+   visao('agenda');notificar(editando?'Atendimento remarcado.':'Agendamento registrado.');$('novo').focus({preventScroll:true});
+  }
+ }catch(e){
+  rascunho(erro,e.message);
+  if(!a.servicos.length){$('seletor-servicos').open=true;$('servicos').querySelector('input:not(:disabled)')?.focus();}
  }
- const a={id:editando?.id||crypto.randomUUID(),revisao:(editando?.revisao||0)+1,cliente:$('cliente').value,profissional:$('profissional').value,servicos:servicosMarcados(),data:$('data').value,hora:$('hora').value,duracao:Number($('duracao').value),estado:'confirmado'};
- try {
-  validarMarcacao(a,atual);
-  salvar(editando?atual.map(o=>o.id===a.id?a:o):[...atual,a]);
-  editor.close();situacao.value='confirmado';if(filtro.value&&filtro.value!==a.profissional)filtro.value='';
-  selecionarDia(a.data);notificar(editando?'Atendimento remarcado.':'Agendamento registrado.');
-  $('novo').focus({preventScroll:true});
- } catch(e) {
-  erro.textContent=e.message;erro.hidden=false;
-  if (!a.servicos.length) { $('seletor-servicos').open=true;$('servicos').querySelector('input').focus(); }
- }
+});
+
+function atualizarPedido(){
+ const ss=escolha(formPedido,'servico'), ps=escolha(formPedido,'preferencia');
+ $('resumo-pedido-servicos').textContent=ss.length?ss.length+' selecionado(s)':'Selecionar serviços';
+ $('resumo-pedido-profs').textContent=ps.length?ps.join(', '):'Sem preferência';
+ rascunho($('erro-pedido'),'');
+}
+$('novo-pedido').addEventListener('click',()=>{
+ formPedido.reset();formPedido.querySelectorAll('details').forEach(d=>d.open=false);atualizarPedido();$('pedido-editor').showModal();$('pedido-cliente').focus();
+});
+$('fechar-pedido').addEventListener('click',()=>$('pedido-editor').close());
+formPedido.addEventListener('input',atualizarPedido);
+formPedido.addEventListener('submit',event=>{
+ event.preventDefault();
+ const p={id:crypto.randomUUID(),cliente:$('pedido-cliente').value.trim(),telefone:telefoneNormalizado($('pedido-telefone').value),servicos:escolha(formPedido,'servico'),preferencias:escolha(formPedido,'preferencia'),data:$('pedido-data').value,hora:$('pedido-hora').value,triagem:'pendente'};
+ try{
+  validarContato(p.cliente,p.telefone);
+  if(!p.servicos.length)throw new Error('Selecione pelo menos um serviço.');
+  if(p.data&&!dataValida(p.data))throw new Error('Informe uma data válida.');
+  const atual=ler();salvar({...atual,pedidos:[p,...atual.pedidos]});
+  $('pedido-editor').close();$('filtro-pedidos').value='abertos';render();notificar('Pedido registrado. Nenhum horário foi reservado.');
+ }catch(e){rascunho($('erro-pedido'),e.message);}
+});
+function pedirConfirmacao(tipo,item){
+ alvo={tipo,item};
+ const cancelar=tipo==='cancelado', falta=tipo==='falta';
+ $('titulo-cancelar').textContent=cancelar?'Cancelar atendimento?':falta?'Registrar não comparecimento?':'Encerrar pedido?';
+ $('alvo-cancelar').textContent=item.cliente+(item.hora?' · '+item.hora:'');
+ $('dica-cancelar').textContent=cancelar?'O horário ficará livre e o registro ficará no histórico.':falta?'O histórico registrará que o cliente não compareceu.':'O pedido sairá da fila. Horários já confirmados não serão cancelados.';
+ $('confirmar-acao').textContent=cancelar?'Confirmar cancelamento':falta?'Confirmar ausência':'Confirmar encerramento';
+ confirmacao.returnValue='';confirmacao.showModal();
+}
+function transicionar(a,destino){
+ const atual=ler(), x=atual.agenda.find(i=>i.id===a.id);
+ if(!x||!podeAvancar(x,destino)||(x.revisao||0)!==(a.revisao||0))throw new Error('O horário ou status mudou. Confira a agenda.');
+ salvar({...atual,agenda:atual.agenda.map(i=>i.id===x.id?{...x,estado:destino,revisao:(x.revisao||0)+1}:i)});
+ render();notificar(destino==='cancelado'?'Atendimento cancelado. O horário foi liberado.':'Atendimento atualizado: '+ESTADOS[destino]+'.');$('ver-agenda').focus({preventScroll:true});
+}
+confirmacao.addEventListener('close',()=>{
+ if(confirmacao.returnValue!=='confirmar'||!alvo){alvo=null;return;}
+ const {tipo,item}=alvo;alvo=null;
+ try{
+  if(tipo!=='encerrar')transicionar(item,tipo);
+  else {
+   const atual=ler(), p=atual.pedidos.find(i=>i.id===item.id);
+   if(!p||!ABERTOS.includes(consultarPedido(p,atual.agenda).estado))throw new Error('O pedido mudou. Confira a fila.');
+   salvar({...atual,pedidos:atual.pedidos.map(i=>i.id===p.id?{...p,triagem:'encerrado'}:i)});
+   render();notificar('Pedido encerrado sem cancelar horários já confirmados.');$('ver-pedidos').focus();
+  }
+ }catch(e){notificar(e.message);render();}
+});
+fila.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-id]');if(!b)return;
+ const atual=ler(), p=atual.pedidos.find(x=>x.id===b.dataset.id);
+ if(!p){render();return;}
+ const {estado,faltam}=consultarPedido(p,atual.agenda);
+ if(!ABERTOS.includes(estado)){render();return;}
+ try{
+  if(b.dataset.acao==='confirmar-pedido')abrirEditor(null,p,faltam);
+  else if(b.dataset.acao==='encerrar')pedirConfirmacao('encerrar',p);
+  else{
+   const triagem=b.dataset.acao==='aguardar'?'aguardando':'pendente';
+   salvar({...atual,pedidos:atual.pedidos.map(x=>x.id===p.id?{...x,triagem}:x)});
+   render();notificar('Pedido atualizado: '+ROTULO[triagem]+'.');$('ver-pedidos').focus();
+  }
+ }catch(e){notificar(e.message);}
 });
 lista.addEventListener('click',e=>{
- const b=e.target.closest('button[data-id]');
- if (!b) return;
- const a=ler().find(x=>x.id===b.dataset.id&&x.estado==='confirmado');
- if(!a){render();return;}
- if(b.dataset.acao==='Remarcar') abrirEditor(a);
- else {alvoCancelar=a;$('alvo-cancelar').textContent=textoItem(a);cancelamento.returnValue='';cancelamento.showModal();}
+ const b=e.target.closest('button[data-id]');if(!b)return;
+ const a=ler().agenda.find(x=>x.id===b.dataset.id);if(!a){render();return;}
+ try{
+  const ac=b.dataset.acao;
+  if(ac==='avisos')abrirAvisos(a);
+  else if(ac==='remarcar'&&a.estado==='confirmado')abrirEditor(a);
+  else if(['cancelado','falta'].includes(ac)&&podeAvancar(a,ac))pedirConfirmacao(ac,a);
+  else transicionar(a,ac);
+ }catch(e){notificar(e.message);render();}
 });
-cancelamento.addEventListener('close',()=>{
- if(cancelamento.returnValue==='cancelar'&&alvoCancelar){
-  try {
-   const atual=ler();
-   if(!atual.some(a=>a.id===alvoCancelar.id&&a.estado==='confirmado'&&(a.revisao||0)===(alvoCancelar.revisao||0))) throw new Error('O atendimento foi alterado. Confira a agenda antes de cancelar.');
-   salvar(atual.map(a=>a.id===alvoCancelar.id?{...a,estado:'cancelado',revisao:(a.revisao||0)+1}:a));
-   render();notificar('Atendimento cancelado. O horário foi liberado.');$('novo').focus({preventScroll:true});
-  } catch(e) {notificar(e.message);}
- }
- alvoCancelar=null;
+
+function preencherAtraso(){
+ if(avisoAtual)$('texto-atraso').value=mensagemAtraso(avisoAtual,Number($('atraso').value));
+ $('aviso-copia').textContent='';
+}
+function abrirAvisos(a){
+ avisoAtual=a;$('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
+ $('lembretes').replaceChildren(...calcularLembretes(a).map(x=>el('li',x.horas+' h antes: '+x.rotulo+' · '+x.estado)));
+ $('rascunho-atraso').hidden=!['confirmado','chegou','em_atendimento'].includes(a.estado);
+ $('atraso').value='10';preencherAtraso();avisos.showModal();
+}
+$('fechar-avisos').addEventListener('click',()=>avisos.close());
+$('atraso').addEventListener('change',preencherAtraso);
+$('copiar-atraso').addEventListener('click',async()=>{
+ const campo=$('texto-atraso');
+ try {await navigator.clipboard.writeText(campo.value);$('aviso-copia').textContent='Mensagem copiada. Nada foi enviado.';}
+ catch {campo.select();$('aviso-copia').textContent='Texto selecionado. Copie manualmente. Nada foi enviado.';}
 });

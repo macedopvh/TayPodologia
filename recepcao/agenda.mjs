@@ -24,7 +24,7 @@ export function exibirHora(n) {
  return Number.isInteger(n)&&n>=0&&n<1440 ? String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0') : '—';
 }
 export function validarMarcacao(item, agenda, agora=agoraEmPortoVelho()) {
- if (!CLIENTES.includes(item.cliente)) throw new Error('Selecione um cliente de teste.');
+ validarContato(item.cliente,item.telefone);
  if (!PROFISSIONAIS.includes(item.profissional)) throw new Error('Selecione uma profissional.');
  if (!Array.isArray(item.servicos)||!item.servicos.length||item.servicos.some(s=>!SERVICOS.includes(s))) throw new Error('Selecione pelo menos um serviço do catálogo.');
  if (!dataValida(item.data)) throw new Error('Selecione uma data válida.');
@@ -33,7 +33,7 @@ export function validarMarcacao(item, agenda, agora=agoraEmPortoVelho()) {
  if (!Number.isFinite(inicio)) throw new Error('Informe um horário válido.');
  if (fim>=1440) throw new Error('O atendimento precisa terminar no mesmo dia.');
  if (item.data < agora.data || (item.data===agora.data && item.hora < agora.hora)) throw new Error('Escolha uma data e um horário que ainda não passaram em Porto Velho.');
- const conflito=agenda.find(o=>o.id!==item.id&&o.estado!=='cancelado'&&o.profissional===item.profissional&&o.data===item.data&&inicio<minutos(o.hora)+o.duracao&&fim>minutos(o.hora));
+ const conflito=agenda.find(o=>o.id!==item.id&&o.estado!=='cancelado'&&o.estado!=='falta'&&o.profissional===item.profissional&&o.data===item.data&&inicio<minutos(o.hora)+o.duracao&&fim>minutos(o.hora));
  if (conflito) throw new Error('Já existe atendimento para esta profissional entre '+conflito.hora+' e '+exibirHora(minutos(conflito.hora)+conflito.duracao)+'. Escolha outro horário.');
 }
 export function dadosFicticios(hoje) {
@@ -47,4 +47,53 @@ export function dadosFicticios(hoje) {
   criar('demo-e',4,0,'Podologia',amanha,'09:00',60),
   criar('demo-f',5,2,'Blindagem em gel',amanha,'11:00',60)
  ];
+}
+
+export const ESTADOS = Object.freeze({
+ confirmado:'Aguardando chegada', chegou:'Na recepção', em_atendimento:'Em atendimento',
+ concluido:'Concluído', falta:'Não compareceu',cancelado:'Cancelado'
+});
+export const ABERTOS = Object.freeze(['pendente','aguardando','parcial']);
+const TRANSICOES={confirmado:['chegou','falta','cancelado'],chegou:['em_atendimento','cancelado'],em_atendimento:['concluido']};
+export function podeAvancar(item, destino, agora=agoraEmPortoVelho()) {
+ return Boolean(TRANSICOES[item.estado]?.includes(destino)) &&
+  (destino==='cancelado'||item.data<=agora.data) &&
+  (destino!=='falta'||item.data<agora.data||item.hora<=agora.hora);
+}
+export function pedidosFicticios(hoje) {
+ return [
+  {id:'pedido-demo-a',cliente:CLIENTES[6],servicos:['Podologia','Manicure'],preferencias:[PROFISSIONAIS[0],PROFISSIONAIS[1]],data:mudarDia(hoje,1),hora:'10:00',triagem:'pendente'},
+  {id:'pedido-demo-b',cliente:CLIENTES[7],servicos:['Spa dos pés'],preferencias:[],data:'',hora:'',triagem:'aguardando'}
+ ];
+}
+export function consultarPedido(p, agenda) {
+ const agendados=new Set(agenda.filter(a=>a.pedidoId===p.id&&a.estado!=='cancelado').flatMap(a=>a.servicos));
+ const faltam=p.servicos.filter(s=>!agendados.has(s));
+ const estado=p.triagem==='encerrado'?'encerrado':!faltam.length?'agendado':faltam.length<p.servicos.length?'parcial':p.triagem;
+ return {faltam,estado};
+}
+
+export function telefoneNormalizado(telefone) {
+ const t=String(telefone||'').trim();
+ if (!/^\+?[\d\s().-]+$/.test(t)) return '';
+ const d=t.replace(/\D/g,'');
+ if (d.length===10||d.length===11) return '55'+d;
+ return (d.length===12||d.length===13)&&d.startsWith('55')?d:'';
+}
+export function validarContato(nome, telefone) {
+ const n=String(nome||'').trim();
+ if(n.length<2||n.length>80)throw new Error('Informe o nome fictício do cliente.');
+ if(!telefoneNormalizado(telefone))throw new Error('Informe um WhatsApp de teste com DDD.');
+}
+const fmtAviso=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Porto_Velho'});
+export function calcularLembretes(a, agora = new Date()) {
+ const inicio=Date.parse(a.data+'T'+a.hora+':00-04:00');
+ return [24,2].map(horas=>{
+  const data=new Date(inicio-horas*3600000);
+  const estado=a.estado!=='confirmado'?'Não previsto para este status':data<=agora?'Prazo já passou':'Previsto em teste';
+  return {horas,data,estado,rotulo:Number.isFinite(+data)?fmtAviso.format(data):'Data inválida'};
+ });
+}
+export function mensagemAtraso(a, minutos) {
+ return 'Olá, '+a.cliente+'! Aqui é da recepção da Tay. Seu atendimento das '+a.hora+' está com cerca de '+minutos+' min de atraso. Pedimos desculpas pela espera. Se precisar remarcar, fale com a gente por aqui.';
 }
