@@ -32,13 +32,42 @@
         <legend>Serviços</legend>
         <details id="seletor-servicos">
           <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
-          <p class="dica" id="dica-servicos">Marque um ou mais serviços.</p>
-          <div class="servicos" role="group" aria-label="Serviços disponíveis" aria-describedby="dica-servicos">
-            <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> Podologia</label>
-            <label><input type="checkbox" name="servico" value="Manicure"> Manicure</label>
-            <label><input type="checkbox" name="servico" value="Pedicure"> Pedicure</label>
-            <label><input type="checkbox" name="servico" value="Blindagem"> Blindagem</label>
-            <label><input type="checkbox" name="servico" value="Unhas em gel"> Unhas em gel</label>
+          <p class="dica" id="dica-servicos">Marque um ou mais serviços. A recepção confirma os valores.</p>
+          <div class="catalogo-grupo" aria-labelledby="grupo-podologia">
+            <p class="grupo-titulo" id="grupo-podologia">Podologia</p>
+            <div class="servicos">
+              <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia" aria-label="Podologia, atendimento geral"> <span>Podologia</span></label>
+            </div>
+            <details class="subcatalogo" id="podologia-detalhes">
+              <summary>Ver cuidados específicos <span id="resumo-podologia"></span></summary>
+              <div class="servicos">
+                <label><input type="checkbox" name="servico" value="Tratamento de calos e calosidades" data-podologia> <span>Tratamento de calos e calosidades</span></label>
+                <label><input type="checkbox" name="servico" value="Tratamento de rachaduras nos pés" data-podologia> <span>Tratamento de rachaduras nos pés</span></label>
+                <label><input type="checkbox" name="servico" value="Corte técnico de unhas" data-podologia> <span>Corte técnico de unhas</span></label>
+                <label><input type="checkbox" name="servico" value="Tratamento de unhas encravadas" data-podologia> <span>Tratamento de unhas encravadas</span></label>
+                <label><input type="checkbox" name="servico" value="Hidratação e esfoliação profunda dos pés" data-podologia> <span>Hidratação e esfoliação profunda dos pés</span></label>
+                <label><input type="checkbox" name="servico" value="Cuidados para micoses e fungos" data-podologia> <span>Cuidados para micoses e fungos</span></label>
+                <label><input type="checkbox" name="servico" value="Reflexologia podal" data-podologia> <span>Reflexologia podal</span></label>
+                <label><input type="checkbox" name="servico" value="Órteses para correção ungueal" data-podologia> <span>Órteses para correção ungueal</span></label>
+                <label><input type="checkbox" name="servico" value="Avaliação podológica" data-podologia> <span>Avaliação podológica</span></label>
+              </div>
+            </details>
+          </div>
+          <div class="catalogo-grupo" aria-labelledby="grupo-maos">
+            <p class="grupo-titulo" id="grupo-maos">Mãos e pés</p>
+            <div class="servicos">
+              <label><input type="checkbox" name="servico" value="Manicure"> <span>Manicure</span></label>
+              <label><input type="checkbox" name="servico" value="Pedicure" data-pedicure> <span>Pedicure</span></label>
+              <label><input type="checkbox" name="servico" value="Manicure e pedicure" data-pedicure> <span>Manicure e pedicure</span></label>
+              <label><input type="checkbox" name="servico" value="Spa dos pés"> <span>Spa dos pés</span></label>
+              <label><input type="checkbox" name="servico" value="Esmaltação simples"> <span>Esmaltação simples</span></label>
+              <label><input type="checkbox" name="servico" value="Esmaltação em gel nas mãos"> <span>Esmaltação em gel nas mãos</span></label>
+              <label><input type="checkbox" name="servico" value="Esmaltação em gel nos pés"> <span>Esmaltação em gel nos pés</span></label>
+              <label><input type="checkbox" name="servico" value="Blindagem em gel"> <span>Blindagem em gel</span></label>
+              <label><input type="checkbox" name="servico" value="Alongamento de unhas"> <span>Alongamento de unhas</span></label>
+              <label><input type="checkbox" name="servico" value="Manutenção de alongamento"> <span>Manutenção de alongamento</span></label>
+              <label><input type="checkbox" name="servico" value="Remoção de gel"> <span>Remoção de gel</span></label>
+            </div>
           </div>
           <button type="button" id="fechar-servicos" class="fechar-servicos" hidden>Concluir seleção</button>
         </details>
@@ -47,29 +76,35 @@
       <fieldset>
         <legend>Preferências <span>(opcional)</span></legend>
         <div class="preferencias">
-          <label class="profissional" for="profissional">Profissional
-            <select id="profissional">
-              <option value="">Sem preferência</option>
-              <option>Aline</option>
-              <option>Ana Klara</option>
-              <option>Crisevelyn</option>
-              <option>Fátima</option>
-              <option>Gabriele</option>
-              <option>Letícia</option>
-              <option>Magali</option>
-              <option>Maria Eduarda</option>
-              <option>Marina</option>
-              <option>Rosilene</option>
-              <option>Taynane</option>
-              <option>Yasmim</option>
-            </select>
-          </label>
+          <div class="profissional">
+            <p class="campo-titulo" id="rotulo-profissionais">Profissionais de preferência</p>
+            <details id="seletor-profissionais" aria-labelledby="rotulo-profissionais" aria-describedby="dica-profissionais">
+              <summary><span id="resumo-profissionais">Sem preferência</span></summary>
+              <p class="dica" id="dica-profissionais">Marque uma ou mais profissionais ou deixe em branco.</p>
+              <div class="servicos">
+                <label><input type="checkbox" name="profissional" value="Aline"> <span>Aline</span></label>
+                <label><input type="checkbox" name="profissional" value="Ana Klara"> <span>Ana Klara</span></label>
+                <label><input type="checkbox" name="profissional" value="Crisevelyn"> <span>Crisevelyn</span></label>
+                <label><input type="checkbox" name="profissional" value="Fátima"> <span>Fátima</span></label>
+                <label><input type="checkbox" name="profissional" value="Gabriele"> <span>Gabriele</span></label>
+                <label><input type="checkbox" name="profissional" value="Letícia"> <span>Letícia</span></label>
+                <label><input type="checkbox" name="profissional" value="Magali"> <span>Magali</span></label>
+                <label><input type="checkbox" name="profissional" value="Maria Eduarda"> <span>Maria Eduarda</span></label>
+                <label><input type="checkbox" name="profissional" value="Marina"> <span>Marina</span></label>
+                <label><input type="checkbox" name="profissional" value="Rosilene"> <span>Rosilene</span></label>
+                <label><input type="checkbox" name="profissional" value="Taynane"> <span>Taynane</span></label>
+                <label><input type="checkbox" name="profissional" value="Yasmim"> <span>Yasmim</span></label>
+              </div>
+              <button type="button" id="fechar-profissionais" class="fechar-servicos" hidden>Concluir seleção de profissionais</button>
+            </details>
+          </div>
           <label for="data">Data<input id="data" type="date"></label>
           <label for="hora">Horário<input id="hora" type="time"></label>
         </div>
+        <p class="dica nota-pedicure" id="nota-pedicure" hidden>Taynane não faz pedicure tradicional. A recepção pode indicar outra profissional para esse serviço.</p>
       </fieldset>
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
-        <p><strong>Este pedido não reserva vaga.</strong> A recepção confirma a profissional, a data e o horário pelo WhatsApp.</p>
+        <p><strong>Este pedido não reserva vaga.</strong> A recepção confirma quem atende cada serviço, além da data e dos horários, pelo WhatsApp.</p>
       </section>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Abrir WhatsApp com meu pedido</button>

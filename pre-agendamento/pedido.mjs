@@ -8,7 +8,7 @@ export function agoraEmPortoVelho(agora = new Date()) {
   return { data: partes.year + '-' + partes.month + '-' + partes.day, hora: partes.hour + ':' + partes.minute };
 }
 
-export function montarPedido({ servicos, profissional = '', data = '', hora = '', agora = agoraEmPortoVelho() }) {
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', agora = agoraEmPortoVelho() }) {
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   if (data && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < agora.data)) {
     throw new Error('Escolha a data de hoje ou uma data futura.');
@@ -23,11 +23,11 @@ export function montarPedido({ servicos, profissional = '', data = '', hora = ''
     'Serviços de interesse:',
     ...servicos.map((servico) => '• ' + servico),
     '',
-    'Profissional de preferência: ' + (profissional || 'sem preferência'),
+    profissionais.length > 1 ? 'Profissionais de preferência: ' + profissionais.join(', ') : 'Profissional de preferência: ' + (profissionais[0] || 'sem preferência'),
     'Data de preferência: ' + dataBR,
     'Horário de preferência (Porto Velho): ' + (hora || 'flexível'),
     '',
-    'Podem verificar a disponibilidade? Aguardo a confirmação da recepção.',
+    'Podem confirmar quem atende cada serviço e os horários disponíveis? Aguardo a confirmação da recepção.',
   ].join('\n');
   const link = new URL('https://wa.me/' + RECEPCAO);
   link.searchParams.set('text', mensagem);
@@ -38,7 +38,13 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   const form = raiz.querySelector('#pedido');
   const data = raiz.querySelector('#data');
   const hora = raiz.querySelector('#hora');
-  const profissional = raiz.querySelector('#profissional');
+  const caixaProfissionais = raiz.querySelector('#seletor-profissionais');
+  const resumoProfissionais = raiz.querySelector('#resumo-profissionais');
+  const fecharProfissionais = raiz.querySelector('#fechar-profissionais');
+  const notaPedicure = raiz.querySelector('#nota-pedicure');
+  const resumoPodologia = raiz.querySelector('#resumo-podologia');
+  const opcoesProfissionais = [...form.querySelectorAll('input[name="profissional"]')];
+  const profissionaisMarcadas = () => opcoesProfissionais.filter((opcao) => opcao.checked).map((opcao) => opcao.value);
   const erro = raiz.querySelector('#erro');
   const seletor = raiz.querySelector('#seletor-servicos');
   const resumo = raiz.querySelector('#resumo-servicos');
@@ -49,33 +55,53 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   const atualizarResumo = () => {
     const quantidade = selecionados().length;
     resumo.textContent = quantidade === 1 ? '1 serviço selecionado' : quantidade > 1 ? quantidade + ' serviços selecionados' : 'Selecionar serviços';
+    const especificos = selecionados().filter((opcao) => opcao.hasAttribute('data-podologia')).length;
+    resumoPodologia.textContent = especificos ? ' (' + especificos + ')' : '';
+    const profissionais = profissionaisMarcadas();
+    resumoProfissionais.textContent = profissionais.length > 1 ? profissionais.length + ' profissionais selecionadas' : profissionais[0] || 'Sem preferência';
+    notaPedicure.hidden = !profissionais.includes('Taynane') || !selecionados().some((opcao) => opcao.hasAttribute('data-pedicure'));
   };
   const limparErro = (campo) => { campo.hidden = true; campo.textContent = ''; };
   data.min = agoraEmPortoVelho().data;
-  fechar.hidden = false;
-  fechar.addEventListener('click', () => {
-    seletor.open = false;
-    seletor.querySelector('summary').focus();
-  });
+  for (const [botao, caixa] of [[fechar, seletor], [fecharProfissionais, caixaProfissionais]]) {
+    botao.hidden = false;
+    botao.addEventListener('click', () => {
+      caixa.open = false;
+      caixa.querySelector('summary').focus();
+    });
+  }
+  // Abre apenas um seletor grande por vez, sem apagar as escolhas.
+  for (const [caixa, outra] of [[seletor, caixaProfissionais], [caixaProfissionais, seletor]]) {
+    caixa.addEventListener('toggle', () => { if (caixa.open) outra.open = false; });
+  }
 
   const parametros = new URLSearchParams(busca);
   const escolha = parametros.get('servico');
-  const nome = parametros.get('profissional');
-  if ([...profissional.options].some((opcao) => opcao.value === nome)) profissional.value = nome;
+  const nomes = new Set(parametros.getAll('profissional'));
+  for (const opcao of opcoesProfissionais) if (nomes.has(opcao.value)) opcao.checked = true;
   const inicial = opcoes.find((opcao) => opcao.dataset.chave === escolha);
   if (inicial) inicial.checked = true;
   if (escolha === 'maos-e-pes') seletor.open = true;
   atualizarResumo();
 
 
-  form.addEventListener('change', () => {
+  form.addEventListener('change', (evento) => {
+    const opcao = evento.target;
+    if (opcao.checked && opcao.name === 'servico') {
+      const geral = opcoes.find((item) => item.dataset.chave === 'podologia');
+      if (opcao === geral) {
+        for (const item of opcoes) if (item.hasAttribute('data-podologia')) item.checked = false;
+      } else if (opcao.hasAttribute('data-podologia')) {
+        geral.checked = false;
+      }
+    }
     atualizarResumo();
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const servicos = selecionados().map((opcao) => opcao.value);
+    const servicos = selecionados().map((opcao) => (opcao.hasAttribute('data-podologia') ? 'Podologia: ' : '') + opcao.value);
     if (!servicos.length) {
       seletor.open = true;
       erroServicos.hidden = false;
@@ -84,7 +110,7 @@ export function iniciarPedido(raiz, busca = window.location.search) {
       return;
     }
     try {
-      const pedido = montarPedido({ servicos, profissional: profissional.value, data: data.value, hora: hora.value });
+      const pedido = montarPedido({ servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value });
       window.location.assign(pedido.url);
     } catch (falha) {
       erro.hidden = false;
