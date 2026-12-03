@@ -1,0 +1,8 @@
+@import url("./marca.css");
+html.tay-pedido-aberto{overflow:hidden}
+#tay-pedido-modal{position:fixed;inset:0;margin:auto;padding:0;width:min(94vw,620px);max-width:calc(100vw - 16px);max-height:90vh;max-height:90dvh;border:0;border-radius:14px;background:#faf7f5;color:#35262a;box-shadow:0 18px 60px #28131d66;overflow:auto;overscroll-behavior:contain}
+#tay-pedido-modal::backdrop{background:#211017b8}
+#tay-pedido-modal .tay-lightbox-topo{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#5c1524;color:white;padding:7px 14px 9px}
+#tay-pedido-modal .tay-lightbox-fechar{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #ffffff80;border-radius:9px;background:transparent;color:#fff;font:400 1.65rem/1 Arial,sans-serif;cursor:pointer}
+#tay-pedido-modal .tay-lightbox-fechar:hover{background:#ffffff22}
+#tay-pedido-modal .tay-lightbox-fechar:focus-visible{outline:2px solid #efd6a8;outline-offset:2px}

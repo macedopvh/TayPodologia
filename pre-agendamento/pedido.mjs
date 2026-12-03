@@ -34,16 +34,16 @@ export function montarPedido({ servicos, profissional = '', data = '', hora = ''
   return { mensagem, url: link.toString() };
 }
 
-if (typeof document !== 'undefined') {
-  const form = document.querySelector('#pedido');
-  const data = document.querySelector('#data');
-  const hora = document.querySelector('#hora');
-  const profissional = document.querySelector('#profissional');
-  const erro = document.querySelector('#erro');
-  const seletor = document.querySelector('#seletor-servicos');
-  const resumo = document.querySelector('#resumo-servicos');
-  const fechar = document.querySelector('#fechar-servicos');
-  const erroServicos = document.querySelector('#erro-servicos');
+export function iniciarPedido(raiz, busca = window.location.search) {
+  const form = raiz.querySelector('#pedido');
+  const data = raiz.querySelector('#data');
+  const hora = raiz.querySelector('#hora');
+  const profissional = raiz.querySelector('#profissional');
+  const erro = raiz.querySelector('#erro');
+  const seletor = raiz.querySelector('#seletor-servicos');
+  const resumo = raiz.querySelector('#resumo-servicos');
+  const fechar = raiz.querySelector('#fechar-servicos');
+  const erroServicos = raiz.querySelector('#erro-servicos');
   const opcoes = [...form.querySelectorAll('input[name="servico"]')];
   const selecionados = () => opcoes.filter((opcao) => opcao.checked);
   const atualizarResumo = () => {
@@ -58,12 +58,15 @@ if (typeof document !== 'undefined') {
     seletor.querySelector('summary').focus();
   });
 
-  const escolha = new URLSearchParams(window.location.search).get('servico');
+  const parametros = new URLSearchParams(busca);
+  const escolha = parametros.get('servico');
+  const nome = parametros.get('profissional');
+  if ([...profissional.options].some((opcao) => opcao.value === nome)) profissional.value = nome;
   const inicial = opcoes.find((opcao) => opcao.dataset.chave === escolha);
   if (inicial) inicial.checked = true;
   if (escolha === 'maos-e-pes') seletor.open = true;
   atualizarResumo();
-  window.addEventListener('pageshow', atualizarResumo);
+
 
   form.addEventListener('change', () => {
     atualizarResumo();
@@ -89,4 +92,5 @@ if (typeof document !== 'undefined') {
       (data.value === agoraEmPortoVelho().data && hora.value ? hora : data).focus();
     }
   });
+  return atualizarResumo;
 }

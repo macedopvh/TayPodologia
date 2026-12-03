@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tay-podologia-v1';
+const CACHE_NAME = 'tay-podologia-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -16,7 +16,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('tay-podologia-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     )
   );
@@ -37,7 +37,9 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => cached);
-      return cached || fetchPromise;
+      const url = new URL(event.request.url);
+      const formulario = url.origin === self.location.origin && url.pathname.startsWith('/pre-agendamento/');
+      return event.request.mode === 'navigate' || formulario ? fetchPromise : cached || fetchPromise;
     })
   );
 });
