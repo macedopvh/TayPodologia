@@ -42,7 +42,6 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   const resumoProfissionais = raiz.querySelector('#resumo-profissionais');
   const fecharProfissionais = raiz.querySelector('#fechar-profissionais');
   const notaPedicure = raiz.querySelector('#nota-pedicure');
-  const resumoPodologia = raiz.querySelector('#resumo-podologia');
   const opcoesProfissionais = [...form.querySelectorAll('input[name="profissional"]')];
   const profissionaisMarcadas = () => opcoesProfissionais.filter((opcao) => opcao.checked).map((opcao) => opcao.value);
   const erro = raiz.querySelector('#erro');
@@ -55,8 +54,6 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   const atualizarResumo = () => {
     const quantidade = selecionados().length;
     resumo.textContent = quantidade === 1 ? '1 serviço selecionado' : quantidade > 1 ? quantidade + ' serviços selecionados' : 'Selecionar serviços';
-    const especificos = selecionados().filter((opcao) => opcao.hasAttribute('data-podologia')).length;
-    resumoPodologia.textContent = especificos ? ' (' + especificos + ')' : '';
     const profissionais = profissionaisMarcadas();
     resumoProfissionais.textContent = profissionais.length > 1 ? profissionais.length + ' profissionais selecionadas' : profissionais[0] || 'Sem preferência';
     notaPedicure.hidden = !profissionais.includes('Taynane') || !selecionados().some((opcao) => opcao.hasAttribute('data-pedicure'));
@@ -85,23 +82,14 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   atualizarResumo();
 
 
-  form.addEventListener('change', (evento) => {
-    const opcao = evento.target;
-    if (opcao.checked && opcao.name === 'servico') {
-      const geral = opcoes.find((item) => item.dataset.chave === 'podologia');
-      if (opcao === geral) {
-        for (const item of opcoes) if (item.hasAttribute('data-podologia')) item.checked = false;
-      } else if (opcao.hasAttribute('data-podologia')) {
-        geral.checked = false;
-      }
-    }
+  form.addEventListener('change', () => {
     atualizarResumo();
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const servicos = selecionados().map((opcao) => (opcao.hasAttribute('data-podologia') ? 'Podologia: ' : '') + opcao.value);
+    const servicos = selecionados().map((opcao) => opcao.value);
     if (!servicos.length) {
       seletor.open = true;
       erroServicos.hidden = false;

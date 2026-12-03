@@ -44,8 +44,6 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .preferencias .servicos input[type=checkbox]{display:inline-block;width:18px;height:18px;min-height:0;margin:0;padding:0}
 .preferencias .servicos label{color:var(--texto);font-weight:400;font-size:.95rem}
 .grupo-titulo{margin:6px 0 1px;color:var(--bordo);font-size:.82rem;font-weight:800}
-.catalogo-grupo+.catalogo-grupo{border-top:1px solid var(--recoreco);margin-top:6px;padding-top:3px}
-.subcatalogo>summary{border:0;padding:10px 4px;font-size:.88rem;background:var(--gelo)}
-.subcatalogo>.servicos{padding-inline-start:5px}
+.servico-podologia+.catalogo-grupo{border-top:1px solid var(--recoreco);margin-top:6px;padding-top:3px}
 .nota-pedicure{margin-top:8px}
 @media(max-width:300px){.preferencias{grid-template-columns:minmax(0,1fr)}}
