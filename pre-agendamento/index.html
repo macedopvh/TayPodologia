@@ -19,32 +19,31 @@
   </header>
   <main class="wrap">
     <header class="introducao">
-      <p class="rotulo">ATENDIMENTO PELA RECEPÇÃO</p>
       <h1>Pré-agendamento</h1>
-      <p>Escolha os serviços e informe sua preferência. Vamos montar uma mensagem para você revisar e enviar à nossa recepção.</p>
+      <p>Podologia, mãos e pés</p>
     </header>
 
     <form id="pedido">
-      <fieldset>
-        <legend>1. Quais serviços você quer?</legend>
-        <p class="dica" id="dica-servicos">Você pode escolher mais de um.</p>
-        <div class="servicos" id="servicos">
-          <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> Podologia</label>
-          <label><input type="checkbox" name="servico" value="Manicure" data-maos> Manicure</label>
-          <label><input type="checkbox" name="servico" value="Pedicure" data-maos> Pedicure</label>
-          <label><input type="checkbox" name="servico" value="Blindagem" data-maos> Blindagem</label>
-          <label><input type="checkbox" name="servico" value="Unhas em gel" data-maos> Unhas em gel</label>
-          <label><input type="checkbox" name="servico" value="Estética" data-chave="estetica"> Estética</label>
-          <label><input type="checkbox" name="servico" value="Cílios e sobrancelhas" data-chave="cilios-e-sobrancelhas"> Cílios e sobrancelhas</label>
-          <label><input type="checkbox" name="servico" value="Cabelos" data-chave="cabelos"> Cabelos</label>
-          <label><input type="checkbox" name="servico" value="Maquiagem" data-chave="maquiagem"> Maquiagem</label>
-        </div>
+      <fieldset class="servicos-campo">
+        <legend>Serviços</legend>
+        <details id="seletor-servicos">
+          <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
+          <p class="dica" id="dica-servicos">Marque um ou mais serviços.</p>
+          <div class="servicos" role="group" aria-label="Serviços disponíveis" aria-describedby="dica-servicos">
+            <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> Podologia</label>
+            <label><input type="checkbox" name="servico" value="Manicure"> Manicure</label>
+            <label><input type="checkbox" name="servico" value="Pedicure"> Pedicure</label>
+            <label><input type="checkbox" name="servico" value="Blindagem"> Blindagem</label>
+            <label><input type="checkbox" name="servico" value="Unhas em gel"> Unhas em gel</label>
+          </div>
+          <button type="button" id="fechar-servicos" class="fechar-servicos" hidden>Concluir seleção</button>
+        </details>
+        <p class="erro" id="erro-servicos" role="alert" hidden></p>
       </fieldset>
-
-      <fieldset aria-describedby="dica-profissional">
-        <legend>2. Com quem você prefere ser atendido?</legend>
+      <fieldset>
+        <legend>Preferências <span>(opcional)</span></legend>
         <div class="preferencias">
-          <label for="profissional">Profissional de preferência <span>(opcional)</span>
+          <label class="profissional" for="profissional">Profissional
             <select id="profissional">
               <option value="">Sem preferência</option>
               <option>Aline</option>
@@ -61,28 +60,18 @@
               <option>Yasmim</option>
             </select>
           </label>
+          <label for="data">Data<input id="data" type="date"></label>
+          <label for="hora">Horário<input id="hora" type="time"></label>
         </div>
-        <p class="dica" id="dica-profissional">A recepção confirma se a profissional atende os serviços escolhidos e se tem disponibilidade.</p>
       </fieldset>
-
-      <fieldset aria-describedby="aviso">
-        <legend>3. Quando você prefere vir?</legend>
-        <div class="preferencias">
-          <label for="data">Data de preferência <span>(opcional)</span><input id="data" type="date"></label>
-          <label for="hora">Horário de preferência <span>(opcional)</span><input id="hora" type="time"></label>
-        </div>
-        <p class="dica">Se tiver flexibilidade, deixe em branco. Horário de Porto Velho.</p>
-      </fieldset>
-
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
-        <strong>Pré-agendamento sujeito à confirmação</strong>
-        <p>A profissional, a data e o horário informados são apenas preferências. Seu agendamento só é garantido após a confirmação da recepção pelo WhatsApp.</p>
+        <p><strong>Este pedido não reserva vaga.</strong> A recepção confirma a profissional, a data e o horário pelo WhatsApp.</p>
       </section>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Abrir WhatsApp com meu pedido</button>
-      <p class="dica">A mensagem só será enviada quando você tocar em Enviar no WhatsApp.</p>
+      <p class="dica nota-envio">Revise e toque em Enviar no WhatsApp.</p>
     </form>
-    <noscript><p>Para montar a mensagem neste site, ative o JavaScript. Você também pode <a href="https://wa.me/556999993889">falar diretamente com a recepção</a>.</p></noscript>
+    <noscript><p>Para montar a mensagem neste site, ative o JavaScript. Você também pode <a href="https://wa.me/5569999993889">falar diretamente com a recepção</a>.</p></noscript>
   </main>
 </body>
 </html>

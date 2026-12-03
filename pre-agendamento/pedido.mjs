@@ -1,4 +1,4 @@
-const RECEPCAO = '556999993889';
+const RECEPCAO = '5569999993889';
 
 export function agoraEmPortoVelho(agora = new Date()) {
   const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -40,26 +40,53 @@ if (typeof document !== 'undefined') {
   const hora = document.querySelector('#hora');
   const profissional = document.querySelector('#profissional');
   const erro = document.querySelector('#erro');
+  const seletor = document.querySelector('#seletor-servicos');
+  const resumo = document.querySelector('#resumo-servicos');
+  const fechar = document.querySelector('#fechar-servicos');
+  const erroServicos = document.querySelector('#erro-servicos');
   const opcoes = [...form.querySelectorAll('input[name="servico"]')];
+  const selecionados = () => opcoes.filter((opcao) => opcao.checked);
+  const atualizarResumo = () => {
+    const quantidade = selecionados().length;
+    resumo.textContent = quantidade === 1 ? '1 serviço selecionado' : quantidade > 1 ? quantidade + ' serviços selecionados' : 'Selecionar serviços';
+  };
+  const limparErro = (campo) => { campo.hidden = true; campo.textContent = ''; };
   data.min = agoraEmPortoVelho().data;
+  fechar.hidden = false;
+  fechar.addEventListener('click', () => {
+    seletor.open = false;
+    seletor.querySelector('summary').focus();
+  });
 
   const escolha = new URLSearchParams(window.location.search).get('servico');
   const inicial = opcoes.find((opcao) => opcao.dataset.chave === escolha);
   if (inicial) inicial.checked = true;
-  if (escolha === 'maos-e-pes') {
-    document.querySelector('#dica-servicos').textContent = 'Escolha os cuidados de mãos e pés que deseja. Você também pode combinar com outros serviços.';
-  }
-  form.addEventListener('change', () => { erro.hidden = true; erro.textContent = ''; });
+  if (escolha === 'maos-e-pes') seletor.open = true;
+  atualizarResumo();
+  window.addEventListener('pageshow', atualizarResumo);
+
+  form.addEventListener('change', () => {
+    atualizarResumo();
+    if (selecionados().length) limparErro(erroServicos);
+    limparErro(erro);
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const selecionados = opcoes.filter((opcao) => opcao.checked);
+    const servicos = selecionados().map((opcao) => opcao.value);
+    if (!servicos.length) {
+      seletor.open = true;
+      erroServicos.hidden = false;
+      erroServicos.textContent = 'Escolha pelo menos um serviço.';
+      opcoes[0].focus();
+      return;
+    }
     try {
-      const pedido = montarPedido({ servicos: selecionados.map((opcao) => opcao.value), profissional: profissional.value, data: data.value, hora: hora.value });
+      const pedido = montarPedido({ servicos, profissional: profissional.value, data: data.value, hora: hora.value });
       window.location.assign(pedido.url);
     } catch (falha) {
-      erro.textContent = falha.message;
       erro.hidden = false;
-      (selecionados.length ? data.value === agoraEmPortoVelho().data && hora.value ? hora : data : opcoes[0]).focus();
+      erro.textContent = falha.message;
+      (data.value === agoraEmPortoVelho().data && hora.value ? hora : data).focus();
     }
   });
 }
