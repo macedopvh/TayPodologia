@@ -1,4 +1,4 @@
-import { PROFISSIONAIS, SERVICOS, DURACOES, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp, buscaCombina, semanaDe, horariosLivres, resumoRealizados, csvRealizados } from './agenda.mjs';
+import { PROFISSIONAIS, SERVICOS, DURACOES, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, validarMesmoPedido, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp, buscaCombina, semanaDe, horariosLivres, resumoRealizados, csvRealizados } from './agenda.mjs';
 import { instalarBuscador, rotuloVaga, textoProposta } from './vagas.mjs';
 
 const $=id=>document.getElementById(id);
@@ -241,6 +241,7 @@ const abrirBusca=instalarBuscador({
   const atual=ler(), p=atual.pedidos.find(x=>x.id===req.id), s=p&&consultarPedido(p,atual.agenda);
   if(!s||!ABERTOS.includes(s.estado)||option.parts.some(slot=>slot.services.some(x=>!s.faltam.includes(x))))throw Error('O pedido mudou. Atualize a fila e refaça a busca.');
   if(option.parts.some(v=>!horariosLivres({data:option.day,profissional:v.person,duracao:v.duration},atual.agenda).includes(v.time)))throw Error('Uma vaga mudou. Busque horários novamente.');
+  for(const v of option.parts)validarMesmoPedido({pedidoId:p.id,data:option.day,hora:v.time,profissional:v.person,servicos:v.services,duracao:v.duration},atual.agenda);
   salvar({...atual,pedidos:atual.pedidos.map(x=>x.id===req.id?{...p,proposta:{day:option.day,parts:option.parts}}:x)});
   render();notificar('Proposta guardada. Revise a mensagem no WhatsApp. Nenhum horário foi reservado.');
  }
@@ -260,6 +261,7 @@ form.addEventListener('submit',event=>{
    if(!s||!ABERTOS.includes(s.estado)||a.servicos.some(x=>!s.faltam.includes(x)))throw new Error('O pedido mudou. Feche e abra o registro novamente.');
   }
   validarMarcacao(a,atual.agenda);
+  validarMesmoPedido(a,atual.agenda);
   if(vagaInicial&&!horariosLivres(a,atual.agenda).includes(a.hora))throw new Error('A vaga não está mais disponível. Volte à busca e escolha outro horário.');
   salvar({...atual,agenda:editando?atual.agenda.map(o=>o.id===a.id?a:o):[...atual.agenda,a]});
   editor.close();$('busca-agenda').value='';situacao.value='todos';if(filtro.value&&filtro.value!==a.profissional)filtro.value='';

@@ -140,16 +140,31 @@ function searchAvailability_(c,a){
   return [{person,services,duration,times:openTimes_(c,person,day,duration,cal,null,events)}];
  }))}));
 }
+function paralelo_(a,b){
+ const ss=[...a.services,...b.services];
+ return a.time===b.time&&a.person!==b.person&&a.services.length===1&&b.services.length===1&&ss.includes('Manicure')&&ss.includes('Pedicure');
+}
+function overlapPedido_(c,state,a,id){
+ if(!a.requestId)return;
+ const t=time_(a.time), end=t+duration_(c,a);
+ for(const b of state.records.values()){
+  if(b.id===id||b.requestId!==a.requestId||b.day!==a.day||['cancelado','falta'].includes(b.status))continue;
+  const bt=time_(b.time);
+  if(t<bt+duration_(c,b)&&bt<end&&!paralelo_(a,b))fail_('CONFLICT');
+ }
+}
 function proposed_(c,state,id,a){
  const old=state.requests.get(id);
  if(!old||old.status==='encerrado'||!a.option||!Array.isArray(a.option.parts)||!a.option.parts.length||a.option.parts.length>3)fail_('INVALID');
  const day=a.option.day;day_(day);
  const booked=new Set([...state.records.values()].filter(x=>x.requestId===id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
  const seen=new Set();let end=null;
+ const parallel=a.option.parts.length===2&&a.option.parts.every(p=>p&&Array.isArray(p.services))&&paralelo_(...a.option.parts);
  const parts=a.option.parts.map(x=>{
   const person=x.person,time=x.time,start=time_(time),services=services_(c,x.services),duration=duration_(c,{services});
-  if((end!==null&&(start<end||start-end>30))||services.some(s=>!old.services.includes(s)||booked.has(s)||seen.has(s)))fail_('CONFLICT');
+  if((end!==null&&(start<end||start-end>30)&&!parallel)||services.some(s=>!old.services.includes(s)||booked.has(s)||seen.has(s)))fail_('CONFLICT');
   if(!eligible_(person_(c,person),services)||!openTimes_(c,person,day,duration,calendar_(c,person)).includes(time))fail_('CONFLICT');
+  overlapPedido_(c,state,{person,time,services,day,requestId:id},null);
   end=start+duration;services.forEach(s=>seen.add(s));return {person,time,services,duration};
  });
  return {...old,proposal:{day,parts}};
@@ -248,6 +263,7 @@ function dispatch_(c,p,actor,a){
  const cal=calendar_(c,a.person), duration=duration_(c,{services:ss});
  const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
  if(!eligible_(person_(c,a.person),ss)||!suggested.includes(a.time))fail_('CONFLICT');
+ overlapPedido_(c,state,{person:a.person,time:a.time,services:ss,day:a.day,requestId},id);
  const start=dateTime_(a.day,a.time),end=new Date(+start+duration*60000);
  const ev=old?cal.getEventById(old.eventId):null;
  if(old&&(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)))fail_('CONFLICT');

@@ -185,3 +185,20 @@ export function csvRealizados(linhas) {
  const celula=v=>{const s=String(v);return '"'+(/^[\s]*[=+\-@\t\r]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';};
  return '\ufeff'+[['Profissional','Serviço','Quantidade concluída'],...linhas.flatMap(l=>l.servicos.map(([s,n])=>[l.profissional,s,n]))].map(colunas=>colunas.map(celula).join(';')).join('\r\n');
 }
+
+export function podeEmParalelo(a,b){
+ const intercalar=[...a,...b];
+ return a.length===1&&b.length===1&&intercalar.includes('Manicure')&&intercalar.includes('Pedicure');
+}
+
+export function validarMesmoPedido(item,agenda){
+ if(!item.pedidoId)return;
+ const inicio=minutos(item.hora),fim=inicio+item.duracao;
+ const conflito=agenda.some(x=>{
+  if(x.pedidoId!==item.pedidoId||x.id===item.id||x.data!==item.data||['cancelado','falta'].includes(x.estado))return false;
+  const outro=minutos(x.hora);
+  return outro<fim&&inicio<outro+x.duracao&&
+   !(outro===inicio&&item.profissional!==x.profissional&&podeEmParalelo(item.servicos,x.servicos));
+ });
+ if(conflito)throw new Error('Esses serviços do pedido não podem acontecer no mesmo horário. Escolha outra vaga.');
+}

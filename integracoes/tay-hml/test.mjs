@@ -63,7 +63,7 @@ function harness(){
   };
  };
  const calendarA=makeCal('TAY HML | A'),calendarB=makeCal('TAY HML | B');
- const c={sheet:'mock',people:{a:{calendar:'a',name:'A',hours:{}},b:{calendar:'b',name:'B',hours:{}}},services:{Podologia:45,Manicure:30}};
+ const c={sheet:'mock',people:{a:{calendar:'a',name:'A',hours:{}},b:{calendar:'b',name:'B',hours:{}}},services:{Podologia:45,Manicure:30,Pedicure:45}};
  for(let d=0;d<7;d++)for(const person of Object.values(c.people))person.hours[d]=[['08:00','12:00'],['13:00','17:00']];
  const tab={getLastRow:()=>rows.length,getRange:(row,col,n)=>row==='A1'?{getValue:()=>rows[0]}:n===undefined?{setValue:v=>rows[row-1]=v}:{getValues:()=>rows.slice(row-1,row-1+n).map(x=>[x])}};
  const v=vm.createContext({CalendarApp:{getCalendarById:id=>({a:calendarA,b:calendarB})[id]},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:()=>tab}),flush(){}},Utilities:{formatDate:()=>day}});
@@ -131,5 +131,20 @@ test('busca em lote e proposta preservam disponibilidade; confirmar checa confli
  calendarA.createEvent('bloqueio',new Date(day+'T09:00:00-04:00'),new Date(day+'T09:45:00-04:00'));
  assert.throws(()=>run({action:'new',op:toId(3),...draft,requestId:request}),/CONFLICT/);
  run({action:'new',op:toId(4),...draft,requestId:request,person:'b',time:'09:45',services:['Manicure']});
+ assert.deepEqual(run({action:'queue'})[0].remaining,['Podologia']);
+});
+test('proposta e confirmação aceitam mãos e pés simultâneos, sem reservar na proposta',()=>{
+ const {run,draft,toId,day,logs}=harness();
+ const id=run({action:'request',op:toId(1),...draft,services:['Manicure','Pedicure','Podologia']}).id;
+ const a={person:'a',time:'09:00',services:['Manicure']}, b={person:'b',time:'09:00',services:['Pedicure']};
+ assert.throws(()=>run({action:'proposal',op:toId(2),id,option:{day,parts:[a,{...b,person:'a'}]}}),/CONFLICT/);
+ assert.throws(()=>run({action:'proposal',op:toId(3),id,option:{day,parts:[a,{...b,services:['Podologia']}]}}),/CONFLICT/);
+ run({action:'proposal',op:toId(4),id,option:{day,parts:[a,b]}});
+ assert.equal(logs.length,0);
+ run({action:'new',op:toId(5),...draft,...a,requestId:id});
+ assert.throws(()=>run({action:'new',op:toId(6),...draft,...b,services:['Podologia'],requestId:id}),/CONFLICT/);
+ run({action:'new',op:toId(7),...draft,...b,requestId:id});
+ const rows=run({action:'day',day}).rows;
+ assert.equal(rows.length,2);assert.equal(rows[0].time,rows[1].time);assert.notEqual(rows[0].person,rows[1].person);
  assert.deepEqual(run({action:'queue'})[0].remaining,['Podologia']);
 });

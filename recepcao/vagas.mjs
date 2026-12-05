@@ -1,3 +1,4 @@
+import { podeEmParalelo } from './agenda.mjs';
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 const labelDay=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 const ord=(a,b)=>a<b?-1:a>b?1:0;
@@ -6,7 +7,7 @@ export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6
  for(const data of blocos){
   const grupos=data.slots, all=grupos.filter(s=>s.services.length===servicos.length);
   const whole=all.flatMap(s=>s.times.map(time=>[{person:s.person,services:s.services,time,duration:s.duration}]));
-  const split=[];
+  const split=[],parallel=[];
   if(permitirDividir&&servicos.length>1&&servicos.length<=3){
    const single=servicos.map(name=>grupos.filter(x=>x.services.length===1&&x.services[0]===name)
     .flatMap(s=>s.times.map(time=>({person:s.person,services:s.services,time,duration:s.duration})))
@@ -26,19 +27,27 @@ export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6
     }
    };
    search([],new Set());
+   if(servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]])){
+    const mesmoHorario=new Map();
+    for(const s of single[1]){
+     if(!mesmoHorario.has(s.time))mesmoHorario.set(s.time,[]);
+     mesmoHorario.get(s.time).push(s);
+    }
+    for(const a of single[0])for(const b of mesmoHorario.get(a.time)||[])if(a.person!==b.person)parallel.push([a,b]);
+   }
   }
-  for(const parts of [...whole,...split]){
-   const start=mins(parts[0].time),end=mins(parts.at(-1).time)+parts.at(-1).duration;
-   const gap=end-start-parts.reduce((n,p)=>n+p.duration,0);
+  for(const [mode,group] of [['whole',whole],['split',split],['parallel',parallel]])for(const parts of group){
+   const start=mins(parts[0].time),end=Math.max(...parts.map(p=>mins(p.time)+p.duration));
+   const gap=mode==='parallel'?0:end-start-parts.reduce((n,p)=>n+p.duration,0);
    const mismatch=parts.filter(p=>pv.size&&!pv.has(p.person)).length;
-   matches.push({day:data.day,parts,start,end,gap,mismatch,dist:hora?Math.abs(start-mins(hora)):start});
+   matches.push({day:data.day,parts,mode,start,end,gap,mismatch,dist:hora?Math.abs(start-mins(hora)):start});
   }
  }
- const sorter=(a,b)=>a.mismatch-b.mismatch||(hora?a.dist-b.dist:0)||a.parts.length-b.parts.length||a.gap-b.gap||a.start-b.start||ord(a.parts[0].person,b.parts[0].person);
+ const sorter=(a,b)=>a.mismatch-b.mismatch||(hora?a.dist-b.dist:0)||Number(b.mode==='parallel')-Number(a.mode==='parallel')||a.parts.length-b.parts.length||a.gap-b.gap||a.start-b.start||ord(a.parts[0].person,b.parts[0].person);
  const selecao=(opts)=>{
   const sorted=opts.sort(sorter);
-  const one=sorted.find(x=>x.parts.length===1),split=sorted.find(x=>x.parts.length>1), alt=sorted.find(x=>x.mismatch>0);
-  const result=new Set([sorted[0],one,split,alt].filter(Boolean));
+  const one=sorted.find(x=>x.mode==='whole'), split=sorted.find(x=>x.mode==='split'), simultaneous=sorted.find(x=>x.mode==='parallel'),alt=sorted.find(x=>x.mismatch>0);
+  const result=new Set([sorted[0],simultaneous,one,split,alt].filter(Boolean));
   for(const x of sorted)if(result.size<max)result.add(x);
   return [...result].sort(sorter).slice(0,max);
  };
@@ -50,7 +59,8 @@ export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6
 export const rotuloVaga=(day,s,name)=>labelDay(day)+' · '+s.time+' · '+name(s.person)+' · '+s.services.join(' + ')+' ('+s.duration+' min)';
 export function textoProposta(nome,option,nomePessoa){
  const horario=option.parts.map(slot=>rotuloVaga(option.day,slot,nomePessoa)).join('\n');
- return 'Olá, '+nome+'! Aqui é da recepção da Tay. Encontramos esta opção:\n'+horario+'\nFunciona para você? A vaga só fica reservada após nossa confirmação.';
+ const juntos=option.parts.length===2&&option.parts[0].time===option.parts[1].time&&podeEmParalelo(option.parts[0].services,option.parts[1].services);
+ return 'Olá, '+nome+'! Aqui é da recepção da Tay. '+(juntos?'Podemos fazer mãos e pés ao mesmo tempo, com duas profissionais:':'Encontramos esta opção:')+'\n'+horario+'\nFunciona para você? A vaga só fica reservada após nossa confirmação.';
 }
 const el=(tag,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;x.className=cls;return x;};
 function button(text,fn,cls=''){
@@ -89,8 +99,9 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   const section=el('section','','vagas-grupo');section.append(el('h3',heading));
   for(const option of opts){
    const card=el('div','','vaga-opcao');
-   const meta=option.parts.length>1?'Atendimentos em sequência':names(option.parts[0].person);
+   const meta=option.mode==='parallel'?'Atendimentos simultâneos':option.parts.length>1?'Atendimentos em sequência':names(option.parts[0].person);
    card.append(el('strong',meta));
+   if(option.mode==='parallel')card.append(el('p','Mesmo horário, duas profissionais · '+(option.end-option.start)+' min no total'));
    if(option.mismatch)card.append(el('span','Outra profissional disponível','vaga-extra'));
    for(const v of option.parts)card.append(el('p',rotuloVaga(option.day,v,names)));
    const actions=el('div','','item-acoes');

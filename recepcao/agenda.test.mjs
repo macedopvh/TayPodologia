@@ -48,3 +48,12 @@ test('relatório filtra período, status e profissional; CSV não inclui nome ou
  assert.match(csvRealizados([{profissional:'=2+2',atendimentos:1,servicos:[['Podologia',1]]}]),/'=2\+2/);
  assert.throws(()=>resumoRealizados([], '2026-12-05','2026-12-04'));
 });
+
+import { validarMesmoPedido } from './agenda.mjs';
+test('aceita simultâneo no mesmo pedido somente para Manicure e Pedicure com profissionais distintas',()=>{
+ const a={...item,pedidoId:'p',servicos:['Manicure']},b={...a,id:'b',profissional:outra,servicos:['Pedicure']};
+ assert.doesNotThrow(()=>validarMesmoPedido(b,[a]));
+ assert.throws(()=>validarMesmoPedido({...b,profissional:a.profissional},[a]),/não podem/);
+ assert.throws(()=>validarMesmoPedido({...b,hora:'09:15'},[a]),/não podem/);
+ assert.throws(()=>validarMesmoPedido({...b,servicos:['Podologia']},[a]),/não podem/);
+});

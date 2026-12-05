@@ -23,3 +23,14 @@ test('agenda direta não mostra opção dividida sem ação disponível',()=>{
  const r=montarOpcoes([{day:a,slots:[row('A',['Podologia'],45,['10:00']),row('B',['Manicure'],30,['10:45'])]},{day:b,slots:[row('A',['Podologia','Manicure'],75,['09:00'])]}],{dia:a,servicos:['Podologia','Manicure'],permitirDividir:false});
  assert.equal(r.sameDay.length,0);assert.equal(r.next,b);
 });
+test('sugere mãos e pés juntos só quando há duas profissionais livres no mesmo horário',()=>{
+ const r=montarOpcoes([{day:a,slots:[
+  row('A',['Manicure'],30,['10:00']),row('A',['Pedicure'],45,['10:00']),
+  row('B',['Pedicure'],45,['10:00','10:30']),row('B',['Podologia'],45,['10:00']),
+ ]}],{dia:a,servicos:['Manicure','Pedicure']});
+ const simultaneo=r.sameDay.filter(x=>x.mode==='parallel');
+ assert.equal(simultaneo.length,1);assert.deepEqual(simultaneo[0].parts.map(x=>x.person),['A','B']);
+ assert.equal(simultaneo[0].end-simultaneo[0].start,45);
+ assert.ok(r.sameDay.some(x=>x.mode==='split'));
+ assert.match(textoProposta('Cliente teste',simultaneo[0],id=>id),/mãos e pés ao mesmo tempo/);
+});
