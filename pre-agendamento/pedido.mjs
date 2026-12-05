@@ -21,6 +21,8 @@ export function limparServicos(servicos, ultimaEscolha){
 export function montarPedido({ servicos, profissionais = [], data = '', hora = '', agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
+  profissionais=[...new Set(profissionais.filter(Boolean))];
+  if(servicos.length===1&&profissionais.length>1)throw new Error('Para um serviço, indique só uma profissional.');
   if (data && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < agora.data)) {
     throw new Error('Escolha a data de hoje ou uma data futura.');
   }
@@ -53,6 +55,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const resumoProfissionais = raiz.querySelector('#resumo-profissionais');
   const fecharProfissionais = raiz.querySelector('#fechar-profissionais');
   const notaPedicure = raiz.querySelector('#nota-pedicure');
+  const dicaProfissionais = raiz.querySelector('#dica-profissionais');
   const opcoesProfissionais = [...form.querySelectorAll('input[name="profissional"]')];
   const profissionaisMarcadas = () => opcoesProfissionais.filter((opcao) => opcao.checked).map((opcao) => opcao.value);
   const erro = raiz.querySelector('#erro');
@@ -67,9 +70,17 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
     const corrigidos=new Set(limparServicos(selecionados().map(x=>x.value),ultimaEscolha));
     for(const x of opcoes)x.checked=corrigidos.has(x.value);
   };
-  const atualizarResumo = () => {
+  const limitarProfissionais=(ultima)=>{
+    if(selecionados().length>=2)return false;
+    const marcadas=opcoesProfissionais.filter(x=>x.checked);
+    if(marcadas.length<=1)return false;
+    for(const x of marcadas)x.checked=x===ultima;
+    return !ultima;
+  };
+  const atualizarResumo = (preferenciaLimpa=false) => {
     resumo.textContent = resumir(selecionados().map(x=>x.value),'Selecionar serviços');
     const profissionais = profissionaisMarcadas();
+    dicaProfissionais.textContent=selecionados().length>=2?'Pode indicar mais de uma profissional ou deixar sem preferência.':preferenciaLimpa===true?'Agora há só um serviço. Escolha uma profissional ou deixe sem preferência.':'Para um serviço, escolha só uma profissional ou deixe sem preferência.';
     resumoProfissionais.textContent = resumir(profissionais,'Sem preferência');
     notaPedicure.hidden = !profissionais.includes('Taynane') || !selecionados().some((opcao) => opcao.hasAttribute('data-pedicure'));
   };
@@ -101,13 +112,13 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   }
   if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;
   sincronizarServicos();
-  atualizarResumo();
+  atualizarResumo(limitarProfissionais());
 
 
   form.addEventListener('change', (event) => {
     const opcao=event.target;
     if(opcao.name==='servico'&&opcao.checked)sincronizarServicos(opcao.value);
-    atualizarResumo();
+    atualizarResumo(limitarProfissionais(opcao.name==='profissional'&&opcao.checked?opcao:null));
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
   });
@@ -119,6 +130,12 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       erroServicos.hidden = false;
       erroServicos.textContent = 'Escolha pelo menos um serviço.';
       opcoes[0].focus();
+      return;
+    }
+    if(servicos.length===1&&profissionaisMarcadas().length>1){
+      caixaProfissionais.open=true;
+      erro.hidden=false;erro.textContent='Para um serviço, indique só uma profissional.';
+      (opcoesProfissionais.find(x=>x.checked)||opcoesProfissionais[0]).focus();
       return;
     }
     try {

@@ -32,7 +32,7 @@
         <legend>O que você precisa?</legend>
         <details id="seletor-servicos">
           <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
-          <p class="dica" id="dica-servicos">Marque um ou mais serviços. Escolha o combo ou os serviços avulsos.</p>
+          <p class="dica" id="dica-servicos">Marque um ou mais serviços. Para fazer mãos e pés, selecione Manicure e Pedicure.</p>
           <div class="servicos servico-podologia">
             <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> <span>Podologia</span></label>
           </div>
@@ -41,7 +41,6 @@
             <div class="servicos">
               <label><input type="checkbox" name="servico" value="Manicure"> <span>Manicure</span></label>
               <label><input type="checkbox" name="servico" value="Pedicure" data-pedicure> <span>Pedicure</span></label>
-              <label><input type="checkbox" name="servico" value="Manicure e pedicure" data-pedicure> <span>Manicure e pedicure</span></label>
               <label><input type="checkbox" name="servico" value="Spa dos pés"> <span>Spa dos pés</span></label>
               <label><input type="checkbox" name="servico" value="Esmaltação simples"> <span>Esmaltação simples</span></label>
               <label><input type="checkbox" name="servico" value="Esmaltação em gel nas mãos"> <span>Esmaltação em gel nas mãos</span></label>
@@ -63,7 +62,7 @@
             <p class="campo-titulo" id="rotulo-profissionais">Profissionais de preferência</p>
             <details id="seletor-profissionais" aria-labelledby="rotulo-profissionais" aria-describedby="dica-profissionais">
               <summary><span id="resumo-profissionais">Sem preferência</span></summary>
-              <p class="dica" id="dica-profissionais">Marque uma ou mais profissionais ou deixe em branco.</p>
+              <p class="dica" id="dica-profissionais" aria-live="polite">Para um serviço, escolha só uma profissional ou deixe sem preferência.</p>
               <div class="servicos">
                 <label><input type="checkbox" name="profissional" value="Aline"> <span>Aline</span></label>
                 <label><input type="checkbox" name="profissional" value="Ana Klara"> <span>Ana Klara</span></label>

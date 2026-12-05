@@ -9,9 +9,21 @@ test('combo e serviços avulsos são mutuamente exclusivos, preservando outros s
 });
 test('pedido do WhatsApp não duplica o combo nem vira confirmação',()=>{
  const agora={data:'2026-12-05',hora:'08:00'};
- const {mensagem,url}=montarPedido({servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim','Aline'],agora});
+ const {mensagem,url}=montarPedido({servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim'],agora});
  assert.deepEqual(mensagem.split('\n').filter(x=>x.startsWith('• ')),[ '• '+combo ]);
- assert.match(mensagem,/Yasmim, Aline/);
+ assert.match(mensagem,/Profissional de preferência: Yasmim/);
  assert.match(mensagem,/Aguardo a confirmação da recepção/);
  assert.equal(new URL(url).searchParams.get('text'),mensagem);
+});
+
+test('pedido de Podologia aceita uma profissional opcional, nunca duas',()=>{
+ const agora={data:'2026-12-05',hora:'08:00'};
+ const base={agora,servicos:['Podologia']};
+ assert.throws(()=>montarPedido({...base,profissionais:['Aline','Letícia']}),/só uma profissional/);
+ assert.match(montarPedido({...base,profissionais:['Letícia']}).mensagem,/Profissional de preferência: Letícia/);
+ assert.match(montarPedido(base).mensagem,/sem preferência/);
+});
+test('com vários serviços, o pedido pode indicar várias profissionais',()=>{
+ const req=montarPedido({servicos:['Podologia','Manicure'],profissionais:['Aline','Letícia']});
+ assert.match(req.mensagem,/Profissionais de preferência: Aline, Letícia/);
 });
