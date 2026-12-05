@@ -63,7 +63,10 @@ summary{font-size:.94rem}
 .visoes span:not(:empty){margin-inline-start:3px}
 .pedidos-topo{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 #painel-pedidos>.campo{width:min(100%,220px);margin-bottom:12px}
-.pedido-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.pedido-item{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.pedido-item>div{min-width:0;overflow-wrap:anywhere}
+.pedido-item>.item-acoes{grid-column:1;justify-content:flex-start}
+.pedido-item>.item-acoes button{max-width:100%;white-space:normal}
 .pedido-item h3{font-size:1rem;color:var(--bordo);margin:0}
 .resumo-dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0}
 .resumo-dia>div{border:1px solid var(--linha);border-radius:8px;background:var(--fundo);padding:7px;min-width:0}
@@ -74,7 +77,6 @@ summary{font-size:.94rem}
 .estado.falta,.estado.encerrado{background:#f6e9eb;color:#76273b}
 .item-acoes button{font-size:.87rem}
 #origem-editor,.modal-dica{margin-bottom:8px}
-@media(max-width:660px){.pedido-item{grid-template-columns:1fr}}
 @media(max-width:380px){.resumo-dia{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 textarea{width:100%;resize:vertical;border:1px solid #b49fa4;border-radius:7px;padding:8px;color:var(--texto);font:inherit}
