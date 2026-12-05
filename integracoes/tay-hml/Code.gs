@@ -64,7 +64,8 @@ function snapshot_(tab){
   if(x.phase==='pending')state.pending.set(x.op,x);
   if(x.phase==='done'){
    state.pending.delete(x.op);
-   (x.type==='request'?state.requests:state.records).set(x.id,x.item);
+   if(x.type==='parallel'){for(const item of x.items)state.records.set(item.id,item);}
+   else (x.type==='request'?state.requests:state.records).set(x.id,x.item);
   }
  }
  return state;
@@ -218,8 +219,39 @@ function dispatch_(c,p,actor,a){
   return {id:oldOp.id};
  }
  if(state.pending.size)fail_('PENDING');
- const id=a.action==='new'||a.action==='request'?a.op:STR(a.id);
+ const id=['new','request','parallel'].includes(a.action)?a.op:STR(a.id);
  if(!UUID.test(id))fail_('INVALID');
+ if(a.action==='parallel'){
+  const client=contact_(a);
+  day_(a.day);
+  if(!Array.isArray(a.parts)||a.parts.length!==2||a.parts.some(x=>!x||!Array.isArray(x.services))||!paralelo_(...a.parts))fail_('INVALID');
+  if(person_(c,a.parts[0].person).calendar===person_(c,a.parts[1].person).calendar)fail_('INVALID');
+  const items=a.parts.map((x,i)=>{
+   const services=services_(c,x.services),duration=duration_(c,{services});
+   const cal=calendar_(c,x.person);
+   if(!eligible_(person_(c,x.person),services)||!openTimes_(c,x.person,a.day,duration,cal).includes(x.time))fail_('CONFLICT');
+   const item={id:i===0?id:Utilities.getUuid(),groupId:id,requestId:null,...client,person:x.person,services,day:a.day,time:x.time,status:'confirmado',rev:1};
+   const start=dateTime_(a.day,x.time),end=new Date(+start+duration*60000);
+   return {cal,item,start,end};
+  });
+  // Validate both availability windows before either calendar is touched.
+  const journal={actor,op:a.op,id,action:'parallel',type:'parallel',items:items.map(x=>x.item)};
+  log_(tab,{...journal,phase:'pending'});
+  const created=[];
+  try{
+   for(const {cal,item,start,end} of items){
+    const event=cal.createEvent('TAY HML | '+item.id,start,end);
+    created.push(event);
+    event.setTag('tayHmlId',item.id);item.eventId=event.getId();
+   }
+  }catch{
+   for(const event of created){try{event.deleteEvent();}catch{}}
+   // A remote failure may have happened after a write. The pending log blocks confirmation until checked.
+   fail_('PENDING');
+  }
+  log_(tab,{...journal,phase:'done'});
+  return {id};
+ }
  if(a.action==='request'){
   const item={id,...contact_(a),services:services_(c,a.services),status:'pendente'};
   if(a.day){day_(a.day);item.day=a.day;}if(a.time){time_(a.time);item.time=a.time;}

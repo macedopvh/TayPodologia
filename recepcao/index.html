@@ -94,7 +94,7 @@
  <dialog id="pedido-editor" aria-labelledby="titulo-pedido-editor">
   <form id="form-pedido">
    <div class="modal-topo"><h2 id="titulo-pedido-editor">Registrar pré-agendamento</h2><button class="icone" id="fechar-pedido" type="button" aria-label="Fechar pedido">×</button></div>
-   <p class="modal-dica">Anote as preferências do pedido. Nenhum horário fica reservado nesta etapa.</p>
+   <p class="modal-dica" id="dica-pedido-editor">Anote as preferências do pedido. Nenhum horário fica reservado nesta etapa.</p>
    <div id="pedido-paralelo" class="proposta-salva" hidden></div>
    <div class="form-grade">
     <div class="campo"><label for="pedido-cliente">Nome do cliente (teste)</label><input id="pedido-cliente" maxlength="80" required autocomplete="off" placeholder="Ex.: Cliente teste 10"></div>
@@ -105,7 +105,7 @@
     <div class="campo"><label for="pedido-hora">Horário sugerido (opcional)</label><input id="pedido-hora" type="time"></div>
    </div>
    <p class="erro" id="erro-pedido" role="alert" hidden></p>
-   <div class="acoes"><button class="primario" type="submit">Adicionar à fila</button></div>
+   <div class="acoes"><button class="primario" id="salvar-pedido" type="submit">Adicionar à fila</button></div>
   </form>
  </dialog>
  <dialog id="cancelamento" aria-labelledby="titulo-cancelar">

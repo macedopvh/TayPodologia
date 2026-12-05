@@ -66,7 +66,7 @@ function harness(){
  const c={sheet:'mock',people:{a:{calendar:'a',name:'A',hours:{}},b:{calendar:'b',name:'B',hours:{}}},services:{Podologia:45,Manicure:30,Pedicure:45}};
  for(let d=0;d<7;d++)for(const person of Object.values(c.people))person.hours[d]=[['08:00','12:00'],['13:00','17:00']];
  const tab={getLastRow:()=>rows.length,getRange:(row,col,n)=>row==='A1'?{getValue:()=>rows[0]}:n===undefined?{setValue:v=>rows[row-1]=v}:{getValues:()=>rows.slice(row-1,row-1+n).map(x=>[x])}};
- const v=vm.createContext({CalendarApp:{getCalendarById:id=>({a:calendarA,b:calendarB})[id]},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:()=>tab}),flush(){}},Utilities:{formatDate:()=>day}});
+ const v=vm.createContext({CalendarApp:{getCalendarById:id=>({a:calendarA,b:calendarB})[id]},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:()=>tab}),flush(){}},Utilities:{formatDate:()=>day,getUuid:()=>toId(999)}});
  vm.runInContext(readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),v);
  const run=(a,role='recepcao',person='a')=>JSON.parse(JSON.stringify(v.dispatch_(c,{role,person},'mock@example.com',a)));
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
@@ -147,4 +147,38 @@ test('proposta e confirmação aceitam mãos e pés simultâneos, sem reservar n
  const rows=run({action:'day',day}).rows;
  assert.equal(rows.length,2);assert.equal(rows[0].time,rows[1].time);assert.notEqual(rows[0].person,rows[1].person);
  assert.deepEqual(run({action:'queue'})[0].remaining,['Podologia']);
+});
+
+function pair(draft,toId){
+ return {action:'parallel',...draft,op:toId(1),parts:[
+  {person:'a',time:'10:00',services:['Manicure']},
+  {person:'b',time:'10:00',services:['Pedicure']}
+ ]};
+}
+test('agenda confirma as duas vagas juntas, sem adicionar à fila; repetição não duplica',()=>{
+ const {run,draft,toId,day,logs}=harness(), a=pair(draft,toId);
+ assert.throws(()=>run(a,'profissional','a'),/DENIED/);
+ const out=run(a);
+ assert.deepEqual(run(a),out);
+ const result=run({action:'day',day});
+ assert.equal(result.divergence,false);assert.equal(result.pending,false);
+ assert.deepEqual(result.rows.map(r=>[r.person,r.time,r.requestId]),[['a','10:00',null],['b','10:00',null]]);
+ assert.equal(result.rows[0].groupId,result.rows[1].groupId);
+ assert.equal(logs.length,2);assert.deepEqual(run({action:'queue'}),[]);
+});
+test('se uma vaga mudou, nenhum dos dois atendimentos é gravado',()=>{
+ const {run,draft,toId,day,calendarB,logs}=harness(), a=pair(draft,toId);
+ calendarB.createEvent('Ocupado',new Date(day+'T10:30:00-04:00'),new Date(day+'T11:00:00-04:00'));
+ assert.throws(()=>run(a),/CONFLICT/);
+ assert.equal(logs.length,1);
+ assert.deepEqual(run({action:'day',day}).rows,[]);
+ assert.deepEqual(run({action:'queue'}),[]);
+});
+test('falha durante gravação do segundo evento não confirma parcialmente no painel',()=>{
+ const {run,draft,toId,day,calendarA,calendarB}=harness(), a=pair(draft,toId);
+ calendarB.createEvent=()=>{throw Error('Falha externa');};
+ assert.throws(()=>run(a),/PENDING/);
+ const data=run({action:'day',day});
+ assert.equal(data.pending,true);assert.deepEqual(data.rows,[]);
+ assert.deepEqual(calendarA.getEvents(new Date(day+'T00:00:00-04:00'),new Date(day+'T23:59:00-04:00')),[]);
 });

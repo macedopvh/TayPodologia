@@ -123,7 +123,7 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
      await onProposal(context.request,option,textoProposta(context.request.customer,option,names));dialog.close();
     }),'primario'));
    }else if(option.mode==='parallel'&&onParallel){
-    actions.append(button('Preparar agendamento',()=>{
+    actions.append(button('Usar horário simultâneo',()=>{
      dialog.close();onParallel(option);
     },'primario'));
    }else if(option.parts.length===1){

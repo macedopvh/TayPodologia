@@ -113,7 +113,7 @@ const abrirBusca=instalarBuscador({
  warning:'A busca consulta as agendas de teste, sem reservar vagas. A confirmação revalida a disponibilidade.',
  load:a=>api({...a,action:'availability-search'}),
  onChoose:(_,day,slot)=>open('new',null,false,{...slot,day}),
- onParallel:option=>open('request',null,false,null,option),
+ onParallel:option=>open('parallel',null,false,null,option),
  onProposal:async(req,option)=>{
   await api({action:'proposal',op:crypto.randomUUID(),id:req.id,option:{day:option.day,parts:option.parts}});
   await refresh();message('Proposta preparada. Copie para o WhatsApp. Nenhuma vaga foi reservada.');
@@ -130,16 +130,16 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  const chosen=parallel?.parts||[];
  const nota=$('paralelo');nota.hidden=!parallel;nota.replaceChildren();
  if(parallel)nota.append(node('strong','Mesmo horário, duas profissionais'),...chosen.map(v=>node('p',rotuloVaga(parallel.day,v,person))));
- $('titulo').textContent=parallel?'Preparar atendimento simultâneo':req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
+ $('titulo').textContent=parallel?'Confirmar atendimento simultâneo':req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
  $('cliente').value=x?.customer||'';$('fone').value=x?.phone||'';
  $('cliente').readOnly=Boolean(x);$('fone').readOnly=Boolean(x);
- $('campo-prof').hidden=req;$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
+ $('campo-prof').hidden=req||Boolean(parallel);$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
  $('prof').disabled=req||move;$('prof').value=vaga?.person||x?.person||'';
  $('data').disabled=$('hora').disabled=$('pref').disabled=Boolean(parallel);
  $('hora').value=chosen[0]?.time||'';
  for(const o of $('pref').options)o.selected=chosen.some(v=>v.person===o.value);
  $('data').value=parallel?.day||vaga?.day||x?.day||(req?'':$('dia').value);$('data').required=!req;
- $('disponibilidade').hidden=req;$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
+ $('disponibilidade').hidden=req||Boolean(parallel);$('salvar').textContent=parallel?'Confirmar os dois serviços':'Salvar';$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
  $('servicos').replaceChildren(...(move?x.services:linked?x.remaining:profile.services).map(s=>{
   const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move||Boolean(vaga?.services.includes(s))||chosen.some(v=>v.services.includes(s));b.disabled=move||Boolean(parallel);l.append(b,node('span',s));return l;
  }));
@@ -163,23 +163,20 @@ form.addEventListener('submit',async e=>{
  const {mode,x,linked,op,parallel}=ctx,ss=services();
  if(!ss.length){$('erro').textContent='Selecione o serviço.';return;}
  const a={action:mode,op,customer:$('cliente').value,phone:$('fone').value,day:$('data').value,services:ss};
- if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
+ if(parallel){a.parts=parallel.parts.map(v=>({person:v.person,time:v.time,services:v.services}));}
+ else if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
  else{a.person=$('prof').value;a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
  form.dataset.busy='1';$('salvar').disabled=true;$('fechar').disabled=true;
  try{
-  const saved=await api(a);
-  let result=mode==='request'?'Pedido recebido. Nenhum horário foi reservado.':'Horário gravado na agenda de teste.';
+  await api(a);
+  dialog.close();
   if(parallel){
-   try{
-    await api({action:'proposal',op:crypto.randomUUID(),id:saved.id,option:{day:parallel.day,parts:parallel.parts}});
-    result='Proposta guardada na fila. Nenhum horário foi reservado.';
-   }catch{
-    result='Pedido registrado, mas não foi possível guardar a proposta. Busque os horários novamente na fila.';
-   }
+   $('dia').value=parallel.day;$('filtro').value='';
+   await tab('agenda');message('Os dois serviços foram confirmados no mesmo horário nas agendas de teste.');
+  }else{
+   if(mode!=='request'&&!linked)$('dia').value=a.day;
+   await refresh();message(mode==='request'?'Pedido recebido. Nenhum horário foi reservado.':'Horário gravado na agenda de teste.');
   }
-  dialog.close();if(mode!=='request'&&!linked)$('dia').value=a.day;
-  if(parallel)await tab('fila');else await refresh();
-  message(result);
  }catch(e){$('erro').textContent=e.message;}
  finally{form.dataset.busy='';$('salvar').disabled=false;$('fechar').disabled=false;}
 });
