@@ -1,0 +1,7 @@
+{
+ "timeZone":"America/Porto_Velho",
+ "runtimeVersion":"V8",
+ "exceptionLogging":"NONE",
+ "oauthScopes":["https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/spreadsheets"],
+ "webapp":{"access":"ANYONE_ANONYMOUS","executeAs":"USER_DEPLOYING"}
+}

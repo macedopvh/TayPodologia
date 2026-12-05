@@ -1,0 +1,222 @@
+/* Apps Script standalone. Deploy exclusively against synthetic resources. */
+const TZ='America/Porto_Velho';
+const STATES=['confirmado','chegou','em_atendimento','concluido','falta','cancelado'];
+const MOVE={confirmado:['chegou','falta','cancelado'],chegou:['em_atendimento','cancelado'],em_atendimento:['concluido']};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const own_=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
+const STR=v=>typeof v==='string'?v.trim():'';
+function fail_(code){throw new Error(code);}
+function out_(data){return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);}
+function eq_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
+function config_(){
+ const p=PropertiesService.getScriptProperties();
+ const key=p.getProperty('TAY_HML_BRIDGE_SECRET');
+ if(p.getProperty('TAY_HML_MODE')!=='synthetic'||!key||key.length<32)fail_('UNAVAILABLE');
+ return {key, sheet:p.getProperty('TAY_HML_SHEET'), people:JSON.parse(p.getProperty('TAY_HML_PEOPLE')||'{}'), profiles:JSON.parse(p.getProperty('TAY_HML_PROFILES')||'{}'), services:JSON.parse(p.getProperty('TAY_HML_SERVICES')||'{}')};
+}
+function doPost(e){
+ let lock;
+ try{
+  const c=config_(),raw=e?.postData?.contents;
+  if(typeof raw!=='string'||raw.length>14000)fail_('DENIED');
+  const {p,sig}=JSON.parse(raw);
+  if(typeof p!=='string'||!/^[-\w]+$/.test(p))fail_('DENIED');
+  const expected=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p,c.key)).replace(/=+$/,'');
+  if(!eq_(sig,expected))fail_('DENIED');
+  const {actor,ts,nonce,input}=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p)).getDataAsString());
+  if(!Number.isFinite(ts)||Math.abs(Date.now()-ts)>90000||!/^[\w-]{32}$/.test(nonce))fail_('DENIED');
+  const profile=own_(c.profiles,actor)?c.profiles[actor]:null;
+  if(!profile||!['admin','recepcao','profissional','financeiro'].includes(profile.role))fail_('DENIED');
+  if(profile.role==='profissional'&&!own_(c.people,profile.person))fail_('DENIED');
+  lock=LockService.getScriptLock();
+  if(!lock.tryLock(3500))fail_('UNAVAILABLE');
+  const cache=CacheService.getScriptCache();
+  if(cache.get('nonce:'+nonce))fail_('DENIED');
+  cache.put('nonce:'+nonce,'1',180);
+  return out_({ok:true,data:dispatch_(c,profile,actor,input)});
+ }catch(e){
+  const code=['DENIED','INVALID','UNAVAILABLE','CONFLICT','PENDING'].includes(e.message)?e.message:'UNAVAILABLE';
+  return out_({ok:false,code});
+ }finally{if(lock?.hasLock())lock.releaseLock();}
+}
+function synthetic_(name){return typeof name==='string'&&name.startsWith('TAY HML | ');}
+function tab_(c){
+ const s=SpreadsheetApp.openById(c.sheet);
+ if(!synthetic_(s.getName()))fail_('UNAVAILABLE');
+ const tab=s.getSheetByName('Operacoes');
+ if(!tab||tab.getRange('A1').getValue()!=='tay-hml-v1')fail_('UNAVAILABLE');
+ return tab;
+}
+function log_(tab,t){
+ const last=tab.getLastRow();
+ tab.getRange(last+1,1).setValue(JSON.stringify({...t,at:new Date().toISOString()}));
+ SpreadsheetApp.flush();
+}
+function snapshot_(tab){
+ const last=tab.getLastRow(),state={records:new Map(),requests:new Map(),ops:new Map(),pending:new Map()};
+ if(last<2)return state;
+ if(last>10001)fail_('UNAVAILABLE');
+ for(const [raw] of tab.getRange(2,1,last-1,1).getValues()){
+  if(!raw)continue;
+  const x=JSON.parse(raw);
+  if(!x.op||!x.id)fail_('UNAVAILABLE');
+  state.ops.set(x.op,x);
+  if(x.phase==='pending')state.pending.set(x.op,x);
+  if(x.phase==='done'){
+   state.pending.delete(x.op);
+   (x.type==='request'?state.requests:state.records).set(x.id,x.item);
+  }
+ }
+ return state;
+}
+function person_(c,id){
+ if(!own_(c.people,id))fail_('INVALID');
+ return c.people[id];
+}
+function calendar_(c,id){
+ const cal=CalendarApp.getCalendarById(person_(c,id).calendar);
+ if(!cal||!synthetic_(cal.getName())||cal.getTimeZone()!==TZ)fail_('UNAVAILABLE');
+ return cal;
+}
+function day_(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))fail_('INVALID');
+ const d=new Date(s+'T00:00:00Z');
+ if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)fail_('INVALID');
+ return d;
+}
+function time_(s){if(typeof s!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))fail_('INVALID');const [h,m]=s.split(':').map(Number);return h*60+m;}
+function hr_(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function dateTime_(d,t){return new Date(d+'T'+t+':00-04:00');}
+function services_(c,ss){
+ if(!Array.isArray(ss)||ss.length<1||ss.length>8||new Set(ss).size!==ss.length||ss.some(s=>typeof s!=='string'||!own_(c.services,s)||!Number.isInteger(c.services[s])||c.services[s]<5||c.services[s]>180))fail_('INVALID');
+ return ss;
+}
+function contact_(a){
+ const customer=STR(a.customer),phone=STR(a.phone).replace(/\D/g,'');
+ if(!/^Cliente teste [\p{L}\d -]{1,45}$/u.test(customer)||! /^(?:55)?009\d{8}$/.test(phone))fail_('INVALID');
+ return {customer,phone:phone.length===11?'55'+phone:phone};
+}
+function visible_(p,a){
+ if(p.role==='financeiro')return {person:a.person,day:a.day,services:a.services,status:a.status};
+ if(p.role==='profissional'){const {phone,requestId,eventId,...own}=a;return own;}
+ const {eventId,...a2}=a;return a2;
+}
+function duration_(c,a){
+ const n=services_(c,a.services).reduce((total,s)=>total+c.services[s],0);
+ if(n>240)fail_('INVALID');
+ return n;
+}
+function ranges_(c,person,day){
+ const w=day_(day).getUTCDay(), info=person_(c,person);
+ return (info.hours?.[w]||[]).map(([from,to])=>[time_(from),time_(to)]);
+}
+function openTimes_(c,person,day,duration,cal,except){
+ const lim=new Date(Date.now()+91*86400000);
+ if(day_(day)>lim)fail_('INVALID');
+ const rs=ranges_(c,person,day),start=dateTime_(day,'00:00'),end=new Date(+start+86400000);
+ const events=cal.getEvents(start,end).filter(e=>e.getId()!==except).map(e=>[+e.getStartTime(),+e.getEndTime()]);
+ const now=Date.now(),list=[];
+ for(const [from,to] of rs) for(let m=from;m+duration<=to&&m+duration<1440;m+=15){
+  const d=+dateTime_(day,hr_(m));
+  if(d>now&&!events.some(([s,e])=>s<d+duration*60000&&e>d))list.push(hr_(m));
+ }
+ return [...new Set(list)].sort();
+}
+function dispatch_(c,p,actor,a){
+ if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
+ const reception=['admin','recepcao'].includes(p.role);
+ if(a.action==='profile')return {role:p.role,services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
+ const tab=tab_(c), state=snapshot_(tab);
+ if(a.action==='day'){
+  day_(a.day);
+  const rows=[...state.records.values()].filter(x=>x.day===a.day&&(p.role!=='profissional'||x.person===p.person)&&(p.role!=='financeiro'||x.status==='concluido'));
+  let divergence=false;
+  if(p.role!=='financeiro'){
+   const calendars=new Map();
+   for(const x of rows.filter(x=>x.status==='confirmado')){
+    if(!calendars.has(x.person))calendars.set(x.person,calendar_(c,x.person));
+    const ev=calendars.get(x.person).getEventById(x.eventId);
+    if(!ev||ev.getTag('tayHmlId')!==x.id||+ev.getStartTime()!==+dateTime_(x.day,x.time)||+ev.getEndTime()!==+dateTime_(x.day,x.time)+duration_(c,x)*60000){divergence=true;break;}
+   }
+  }
+  return {rows:rows.map(x=>visible_(p,x)),pending:reception&&state.pending.size>0,divergence};
+ }
+ if(a.action==='report'){
+  if(!reception&&p.role!=='financeiro')fail_('DENIED');
+  const first=day_(a.from),last=day_(a.to);
+  if(last<first||+last-+first>366*86400000)fail_('INVALID');
+  const counts={};
+  for(const x of state.records.values())if(x.status==='concluido'&&x.day>=a.from&&x.day<=a.to)for(const s of x.services){
+   const key=JSON.stringify([x.person,s]);counts[key]=(counts[key]||0)+1;
+  }
+  return Object.entries(counts).map(([key,total])=>({person:JSON.parse(key)[0],service:JSON.parse(key)[1],total}));
+ }
+ if(!reception)fail_('DENIED');
+ if(a.action==='queue')return [...state.requests.values()].map(r=>{
+  const reserved=new Set([...state.records.values()].filter(x=>x.requestId===r.id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
+  return {...r,remaining:r.services.filter(s=>!reserved.has(s))};
+ });
+ if(a.action==='availability'){
+  if(state.pending.size)fail_('PENDING');
+  const old=state.records.get(a.id), except=old?.person===a.person?old?.eventId:null;
+  return openTimes_(c,a.person,a.day,duration_(c,a),calendar_(c,a.person),except);
+ }
+ if(!UUID.test(a.op||''))fail_('INVALID');
+ const oldOp=state.ops.get(a.op);
+ if(oldOp){
+  if(oldOp.actor!==actor)fail_('DENIED');
+  if(oldOp.phase!=='done')fail_('PENDING');
+  return {id:oldOp.id};
+ }
+ if(state.pending.size)fail_('PENDING');
+ const id=a.action==='new'||a.action==='request'?a.op:STR(a.id);
+ if(!UUID.test(id))fail_('INVALID');
+ if(a.action==='request'){
+  const item={id,...contact_(a),services:services_(c,a.services),status:'pendente'};
+  if(a.day){day_(a.day);item.day=a.day;}if(a.time){time_(a.time);item.time=a.time;}
+  if(a.people!==undefined){if(!Array.isArray(a.people)||a.people.length>12||new Set(a.people).size!==a.people.length)fail_('INVALID');for(const id of a.people)person_(c,id);item.people=a.people;}
+  log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
+ }
+ if(a.action==='queue-status'){
+  const prior=state.requests.get(id);
+  if(!prior||!['pendente','aguardando','encerrado'].includes(a.status))fail_('INVALID');
+  log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item:{...prior,status:a.status}});return {id};
+ }
+ const old=state.records.get(id);
+ if(a.action==='status'){
+  if(!old||a.rev!==old.rev||!MOVE[old.status]?.includes(a.status))fail_('CONFLICT');
+  const now=Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd');
+  if(a.status!=='cancelado'&&old.day>now)fail_('INVALID');
+  if(a.status==='falta'&&dateTime_(old.day,old.time)>new Date())fail_('INVALID');
+  const item={...old,status:a.status,rev:old.rev+1};
+  if(a.status==='cancelado'){
+   const ev=calendar_(c,old.person).getEventById(old.eventId);
+   if(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time))fail_('CONFLICT');
+   log_(tab,{actor,op:a.op,id,action:'cancelado',phase:'pending',type:'appointment',item});ev.deleteEvent();
+  }
+  log_(tab,{actor,op:a.op,id,phase:'done',type:'appointment',item});return {id};
+ }
+ if(!['new','move'].includes(a.action))fail_('INVALID');
+ if(a.action==='move'&&(!old||old.status!=='confirmado'||a.rev!==old.rev||old.person!==a.person))fail_('CONFLICT');
+ const requestId=old?.requestId||STR(a.requestId)||null;
+ const request=requestId?state.requests.get(requestId):null;
+ if(requestId&&(!request||request.status==='encerrado'&&!old))fail_('INVALID');
+ const ss=old?.services||services_(c,a.services);
+ if(request&&!old){
+  const booked=new Set([...state.records.values()].filter(x=>x.requestId===requestId&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
+  if(ss.some(s=>!request.services.includes(s)||booked.has(s)))fail_('CONFLICT');
+ }
+ const client=old||request||contact_(a);
+ const cal=calendar_(c,a.person), duration=duration_(c,{services:ss});
+ const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
+ if(!suggested.includes(a.time))fail_('CONFLICT');
+ const start=dateTime_(a.day,a.time),end=new Date(+start+duration*60000);
+ const ev=old?cal.getEventById(old.eventId):null;
+ if(old&&(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)))fail_('CONFLICT');
+ const item={id,requestId,customer:client.customer,phone:client.phone,person:a.person,services:ss,day:a.day,time:a.time,status:'confirmado',rev:(old?.rev||0)+1};
+ log_(tab,{actor,op:a.op,id,phase:'pending',action:a.action,type:'appointment',item});
+ if(ev){ev.setTime(start,end);item.eventId=ev.getId();}
+ else {const n=cal.createEvent('TAY HML | '+id,start,end);n.setTag('tayHmlId',id);item.eventId=n.getId();}
+ log_(tab,{actor,op:a.op,id,phase:'done',type:'appointment',item});
+ return {id};
+}

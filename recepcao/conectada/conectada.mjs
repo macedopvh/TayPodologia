@@ -1,0 +1,161 @@
+const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
+const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
+const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendimento:'Em atendimento',concluido:'Concluído',falta:'Não compareceu',cancelado:'Cancelado',aguardando:'Aguardando retorno',pendente:'Pendente',encerrado:'Encerrado'};
+let profile=null,ctx=null,view='agenda',requestSeq=0,slotSeq=0,mutating=false,pauseActions=false;
+function node(tag,s){const n=document.createElement(tag);n.textContent=s;return n;}
+async function api(data={},op=''){
+ const r=await fetch('/api/tay-hml'+(op?'?op='+op:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const j=await r.json().catch(()=>null);
+ if(!r.ok){const e=new Error(j?.error||'Integração indisponível. Não confirme pelo painel.');e.status=r.status;throw e;}
+ return j.data;
+}
+function person(id){return profile.people.find(x=>x.id===id)?.name||'Profissional';}
+function message(s){msg.textContent=s;}
+function showRows(el,rows,render,empty){
+ el.replaceChildren(...(rows.length?rows.map(render):[node('li',empty)]));
+}
+function line(title,details,actions=[]){
+ const li=node('li',''), info=node('div',''), a=node('div','');
+ li.className='item pedido-item';a.className='item-acoes';info.append(node('h3',title));
+ for(const d of details.filter(Boolean))info.append(node('p',d));
+ for(const [text,fn] of actions){const b=node('button',text);b.type='button';b.addEventListener('click',fn);a.append(b);}
+ li.append(info,a);return li;
+}
+const recepcao=()=>['recepcao','admin'].includes(profile.role);
+async function operation(data,text){
+ if(mutating)return;
+ mutating=true;
+ try{await api({...data,op:crypto.randomUUID()});await refresh();message(text);}
+ catch(e){message(e.message);}
+ finally{mutating=false;}
+}
+async function copy(s){
+ try{await navigator.clipboard.writeText(s);message('Rascunho copiado. Nada foi enviado.');}
+ catch{message('Não deu para copiar neste navegador.');}
+}
+function summary(items,day){
+ const box=$('turno');box.hidden=!recepcao()||day!==today;
+ if(box.hidden)return;
+ const em=items.filter(x=>x.status==='em_atendimento').length, chegou=items.filter(x=>x.status==='chegou').length;
+ const hour=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'America/Porto_Velho',hourCycle:'h23'}).format();
+ const confirmados=items.filter(x=>x.status==='confirmado');
+ const proximo=confirmados.find(x=>x.time>=hour);
+ const conferir=confirmados.filter(x=>x.time<hour).length;
+ box.replaceChildren(node('strong','Resumo do dia'),node('p',
+   chegou+' na recepção · '+em+' em atendimento · '+conferir+' com horário passado para conferir.'+
+   (proximo?' Próximo horário confirmado às '+proximo.time+'.':'')));
+}
+function listDay(x){
+ const actions=[];
+ if(recepcao()&&!pauseActions){
+  if(x.status==='confirmado')actions.push(['Copiar confirmação',()=>copy('Olá, '+x.customer+'! Seu horário na Tay está confirmado para '+x.day.split('-').reverse().join('/')+' às '+x.time+'.')]);
+  if(['confirmado','chegou'].includes(x.status))actions.push(['Copiar aviso de atraso',()=>copy('Olá, '+x.customer+'! Aqui é da recepção da Tay. Seu atendimento das '+x.time+' sofreu um atraso. Pedimos desculpas e vamos te atualizar por aqui.')]);
+  if(x.status==='confirmado')actions.push(['Remarcar',()=>open('move',x)],['Registrar chegada',()=>operation({action:'status',id:x.id,rev:x.rev,status:'chegou'},'Chegada registrada.')],['Não compareceu',()=>{if(confirm('Registrar ausência?'))operation({action:'status',id:x.id,rev:x.rev,status:'falta'},'Ausência registrada.');}]);
+  if(['confirmado','chegou'].includes(x.status))actions.push(['Cancelar',()=>{if(confirm('Cancelar e liberar o horário de teste?'))operation({action:'status',id:x.id,rev:x.rev,status:'cancelado'},'Atendimento cancelado.');}]);
+  if(['chegou','em_atendimento'].includes(x.status)){
+   const next=x.status==='chegou'?'em_atendimento':'concluido';
+   actions.push([next==='concluido'?'Concluir':'Iniciar',()=>operation({action:'status',id:x.id,rev:x.rev,status:next},'Atendimento atualizado.')]);
+  }
+ }
+ return line(x.time+' · '+x.customer,[person(x.person)+' · '+x.services.join(', '),labels[x.status]],actions);
+}
+function listQueue(x){
+ const done=x.status==='encerrado'||!x.remaining.length;
+ const a=done?[]:[['Confirmar horário',()=>open('new',x,true)],['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
+ if(x.status==='encerrado')a.push(['Reabrir pedido',()=>operation({action:'queue-status',id:x.id,status:'pendente'},'Pedido reaberto.')]);
+ if(!done)a.push(['Copiar resposta',()=>copy('Olá, '+x.customer+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
+ const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':labels[x.status];
+ return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):''],a);
+}
+async function refresh(){
+ const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';
+ $(key).replaceChildren(node('li','Consultando…'));
+ try{
+  if(target==='agenda'){
+   const d=await api({action:'day',day:$('dia').value});
+   if(seq!==requestSeq)return;
+   pauseActions=d.pending||d.divergence;
+   $('criar').disabled=pauseActions;
+   message(d.divergence?'A agenda foi alterada fora do painel. Confira a agenda de teste antes de confirmar.':d.pending?'Há uma operação pendente. Confira a agenda de teste antes de confirmar outro horário.':'Conectado às agendas de teste.');
+   const rs=d.rows.filter(x=>!$('filtro').value||$('filtro').value===x.person).sort((a,b)=>a.time.localeCompare(b.time));
+   summary(rs,$('dia').value);
+   showRows($(key),rs,listDay,'Nenhum registro do painel nesta data.');
+  }else if(target==='fila'){
+   const rs=await api({action:'queue'});
+   if(seq!==requestSeq)return;
+   showRows($(key),rs,listQueue,'Nenhum pedido registrado.');message('Fila compartilhada de homologação.');
+  }else{
+   const rs=await api({action:'report',from:$('de').value,to:$('ate').value});
+   if(seq!==requestSeq)return;
+   showRows($(key),rs,x=>line(person(x.person),[x.service+' · '+x.total]),'Nenhum serviço concluído neste período.');
+   message('Relatório de homologação.');
+  }
+ }catch(e){if(seq===requestSeq){$(key).replaceChildren();$('turno').hidden=true;message(e.message);}}
+}
+function tab(name){
+ view=name;
+ for(const n of document.querySelectorAll('[data-tab]')){const is=n.dataset.tab===name;n.setAttribute('aria-pressed',String(is));$('tab-'+n.dataset.tab).hidden=!is;}
+ refresh();
+}
+for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>tab(b.dataset.tab));
+for(const id of ['dia','filtro'])$(id).addEventListener('change',refresh);
+$('relatorio').addEventListener('click',refresh);
+$('fechar').addEventListener('click',()=>{dialog.close();slotSeq++;});
+dialog.addEventListener('close',()=>{slotSeq++;ctx=null;});
+$('criar').addEventListener('click',()=>open('new'));
+$('pedido').addEventListener('click',()=>open('request'));
+$('sair').addEventListener('click',async()=>{try{await api({},'logout');location.replace(location.pathname);}catch(e){message(e.message);}});
+function services(){return [...$('servicos').querySelectorAll('input:checked')].map(x=>x.value);}
+function resetSlot(){slotSeq++;$('vaga').replaceChildren(new Option('Consulte a disponibilidade',''));$('vaga').disabled=true;}
+function open(mode,x=null,linked=false){
+ form.reset();ctx={mode,x,linked,op:crypto.randomUUID()};
+ const req=mode==='request', move=mode==='move';
+ $('titulo').textContent=req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
+ $('cliente').value=x?.customer||'';$('fone').value=x?.phone||'';
+ $('cliente').readOnly=Boolean(x);$('fone').readOnly=Boolean(x);
+ $('campo-prof').hidden=req;$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
+ $('prof').disabled=req||move;$('prof').value=x?.person||'';
+ $('data').value=x?.day||(req?'':$('dia').value);$('data').required=!req;
+ $('disponibilidade').hidden=req;$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
+ $('servicos').replaceChildren(...(move?x.services:linked?x.remaining:profile.services).map(s=>{
+  const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move;b.disabled=move;l.append(b,node('span',s));return l;
+ }));
+ resetSlot();dialog.showModal();
+}
+for(const id of ['prof','data','servicos'])$(id).addEventListener('change',resetSlot);
+$('buscar').addEventListener('click',async()=>{
+ const seq=++slotSeq;
+ $('vaga').disabled=true;$('erro').textContent='Consultando…';
+ try{
+  const r=await api({action:'availability',person:$('prof').value,day:$('data').value,services:services(),id:ctx?.mode==='move'?ctx.x.id:null});
+  if(seq!==slotSeq)return;
+  $('vaga').replaceChildren(new Option(r.length?'Selecione um horário':'Sem horário livre',''),...r.map(s=>new Option(s,s)));
+  $('vaga').disabled=!r.length;$('erro').textContent='';
+ }catch(e){if(seq===slotSeq)$('erro').textContent=e.message;}
+});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(!ctx||form.dataset.busy)return;
+ const {mode,x,linked,op}=ctx,ss=services();
+ if(!ss.length){$('erro').textContent='Selecione o serviço.';return;}
+ const a={action:mode,op,customer:$('cliente').value,phone:$('fone').value,day:$('data').value,services:ss};
+ if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
+ else{a.person=$('prof').value;a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
+ form.dataset.busy='1';$('salvar').disabled=true;$('fechar').disabled=true;
+ try{
+  await api(a);dialog.close();if(mode!=='request'&&!linked)$('dia').value=a.day;
+  await refresh();message(mode==='request'?'Pedido recebido. Nenhum horário foi reservado.':'Horário gravado na agenda de teste.');
+ }catch(e){$('erro').textContent=e.message;}
+ finally{form.dataset.busy='';$('salvar').disabled=false;$('fechar').disabled=false;}
+});
+dialog.addEventListener('cancel',e=>{if(form.dataset.busy)e.preventDefault();});
+for(const id of ['dia','de','ate'])$(id).value=today;
+try{
+ profile=await api({action:'profile'});
+ const opts=profile.people;
+ for(const id of ['filtro','prof','pref'])$(id).append(...opts.map(x=>new Option(x.name,x.id)));
+ $('filtro').prepend(new Option('Todas as permitidas','',true,true));
+ $('prof').prepend(new Option('Selecione','',true,true));
+ for(const n of document.querySelectorAll('[data-tab]'))n.hidden=profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
+ $('criar').hidden=!recepcao();$('sessao').hidden=false;$('sair').hidden=false;
+ tab(profile.role==='financeiro'?'relatorio':'agenda');
+}catch(e){message(e.status===401&&new URLSearchParams(location.search).get('login')?'Não foi possível autorizar esta conta Google.':e.message);$('entrada').hidden=false;if(e.status===503)$('entrada').querySelector('a').hidden=true;if(e.status===403)$('sair').hidden=false;}

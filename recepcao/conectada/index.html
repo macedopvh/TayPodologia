@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Agenda conectada | Tay HML</title>
+<link rel="stylesheet" href="../../pre-agendamento/marca.css"><link rel="stylesheet" href="../recepcao.css"><link rel="stylesheet" href="conectada.css">
+<script type="module" src="conectada.mjs"></script>
+</head>
+<body>
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Recepção · Homologação</strong></div></header>
+<main class="wrap">
+<div class="intro"><div><p class="selo">GOOGLE AGENDA + FILA COMPARTILHADA</p><h1>Agenda conectada</h1><p class="sub">Use somente nomes e contatos fictícios.</p></div><button id="sair" hidden>Sair</button></div>
+<p id="msg" class="aviso" role="status" aria-live="polite">Verificando conexão…</p>
+<p id="entrada" hidden><a class="primario abrir-whatsapp" href="/api/tay-hml?op=login">Entrar com Google</a> <a class="abrir-whatsapp" href="../">Abrir demonstração local</a></p>
+<div id="sessao" hidden>
+<nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda do dia</button><button data-tab="fila" aria-pressed="false">Fila compartilhada</button><button data-tab="relatorio" aria-pressed="false">Serviços realizados</button></nav>
+<section class="agenda" id="tab-agenda" aria-label="Agenda">
+ <div class="filtros"><div class="campo"><label for="dia">Data em Porto Velho</label><input id="dia" type="date"></div><div class="campo"><label for="filtro">Profissional</label><select id="filtro"></select></div><button id="criar" class="primario">Novo agendamento</button></div>
+ <aside id="turno" class="aviso" hidden aria-label="Resumo do dia"></aside>
+ <p class="modal-dica" id="agenda-dica">Exibe os registros deste painel. Os horários livres também consideram bloqueios e eventos existentes na agenda Google de teste.</p>
+ <ul id="agenda" class="lista"></ul>
+</section>
+<section class="agenda" id="tab-fila" aria-label="Fila" hidden>
+ <div class="pedidos-topo"><div><h2>Pré-agendamentos</h2><p class="modal-dica">Registre o pedido recebido. Nenhum horário fica reservado até confirmar.</p></div><button id="pedido" class="primario">Registrar pedido</button></div>
+ <ul id="fila" class="lista"></ul>
+</section>
+<section class="agenda" id="tab-relatorio" aria-label="Serviços realizados" hidden>
+ <h2>Serviços realizados</h2><p class="modal-dica">Apenas contagens. Não gera repasses.</p>
+ <div class="filtros"><div class="campo"><label for="de">De</label><input id="de" type="date"></div><div class="campo"><label for="ate">Até</label><input id="ate" type="date"></div><button id="relatorio">Consultar</button></div>
+ <ul id="contagens" class="lista"></ul>
+</section>
+</div>
+</main>
+<dialog id="editor">
+ <form id="form">
+ <div class="modal-topo"><h2 id="titulo"></h2><button type="button" id="fechar" aria-label="Fechar formulário">×</button></div>
+ <div class="form-grade">
+ <div class="campo"><label for="cliente">Nome fictício</label><input id="cliente" maxlength="60" placeholder="Cliente teste Ana" autocomplete="off" required></div>
+ <div class="campo"><label for="fone">WhatsApp fictício</label><input id="fone" type="tel" maxlength="25" placeholder="(00) 90000-1234" required></div>
+ <div class="campo" id="campo-prof"><label for="prof">Profissional</label><select id="prof"></select></div>
+ <div class="campo" id="campo-pref" hidden><label for="pref">Preferências (opcional)</label><select id="pref" multiple size="3"></select></div>
+ <div class="campo"><label for="data">Data</label><input id="data" type="date"></div>
+ <div class="campo" id="campo-hora"><label for="hora">Horário sugerido (opcional)</label><input id="hora" type="time"></div>
+ <fieldset class="catalogo"><legend>Serviços</legend><div id="servicos" class="servicos"></div></fieldset>
+ </div>
+ <div class="campo" id="disponibilidade">
+ <button type="button" id="buscar">Consultar horários no Google</button>
+ <label for="vaga">Horário confirmado com o cliente</label><select id="vaga" disabled><option value="">Consulte a disponibilidade</option></select>
+ </div>
+ <p id="erro" role="alert" class="erro"></p><div class="acoes"><button class="primario" id="salvar" type="submit">Salvar</button></div>
+ </form>
+</dialog>
+</body>
+</html>
