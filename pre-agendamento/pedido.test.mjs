@@ -12,6 +12,7 @@ test('pedido do WhatsApp não duplica o combo nem vira confirmação',()=>{
  const {mensagem,url}=montarPedido({servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim'],agora});
  assert.deepEqual(mensagem.split('\n').filter(x=>x.startsWith('• ')),[ '• '+combo ]);
  assert.match(mensagem,/Profissional de preferência: Yasmim/);
+ assert.match(mensagem,/este pedido não reserva horário/);
  assert.match(mensagem,/Aguardo a confirmação da recepção/);
  assert.equal(new URL(url).searchParams.get('text'),mensagem);
 });

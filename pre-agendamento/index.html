@@ -29,7 +29,7 @@
 
     <form id="pedido">
       <fieldset class="servicos-campo">
-        <legend>O que você precisa?</legend>
+        <legend>1. O que você precisa?</legend>
         <details id="seletor-servicos">
           <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
           <p class="dica" id="dica-servicos">Marque um ou mais serviços. Para fazer mãos e pés, selecione Manicure e Pedicure.</p>
@@ -56,11 +56,18 @@
         <p class="erro" id="erro-servicos" role="alert" hidden></p>
       </fieldset>
       <fieldset>
-        <legend>Tem alguma preferência? <span>(opcional)</span></legend>
+        <legend>2. Data e horário <span>(opcional)</span></legend>
+        <div class="preferencias">
+          <label for="data">Data desejada<input id="data" type="date"></label>
+          <label for="hora">Horário desejado<input id="hora" type="time"></label>
+        </div>
+        <p class="dica">Sem preferência de horário? Deixe em branco e combine com a recepção.</p>
+      </fieldset>
+      <fieldset>
+        <legend>3. Profissional <span>(opcional)</span></legend>
         <div class="preferencias">
           <div class="profissional">
-            <p class="campo-titulo" id="rotulo-profissionais">Profissionais de preferência</p>
-            <details id="seletor-profissionais" aria-labelledby="rotulo-profissionais" aria-describedby="dica-profissionais">
+            <details id="seletor-profissionais" aria-describedby="dica-profissionais disponibilidade-profissionais">
               <summary><span id="resumo-profissionais">Sem preferência</span></summary>
               <p class="dica" id="dica-profissionais" aria-live="polite">Para um serviço, escolha só uma profissional ou deixe sem preferência.</p>
               <div class="servicos">
@@ -80,13 +87,12 @@
               <button type="button" id="fechar-profissionais" class="fechar-servicos" hidden>Concluir seleção de profissionais</button>
             </details>
           </div>
-          <label for="data">Data desejada<input id="data" type="date"></label>
-          <label for="hora">Horário desejado<input id="hora" type="time"></label>
         </div>
+        <p class="dica" id="disponibilidade-profissionais">Os nomes indicam preferência, não disponibilidade. A recepção confere a agenda.</p>
         <p class="dica nota-pedicure" id="nota-pedicure" hidden>Taynane não faz pedicure tradicional. A recepção pode indicar outra profissional para esse serviço.</p>
       </fieldset>
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
-        <p>Toque em <strong>Enviar</strong> no WhatsApp. Seu horário só fica reservado após a confirmação da recepção.</p>
+        <p><strong>O pedido não reserva horário.</strong> Envie pelo WhatsApp e aguarde a confirmação da recepção.</p>
       </section>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Continuar no WhatsApp</button>

@@ -40,7 +40,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
     'Data de preferência: ' + dataBR,
     'Horário de preferência (Porto Velho): ' + (hora || 'flexível'),
     '',
-    'Podem confirmar quem atende cada serviço e os horários disponíveis? Aguardo a confirmação da recepção.',
+    'Podem conferir a disponibilidade? Sei que este pedido não reserva horário. Aguardo a confirmação da recepção.',
   ].join('\n');
   const link = new URL('https://wa.me/' + RECEPCAO);
   link.searchParams.set('text', mensagem);
