@@ -202,3 +202,23 @@ export function validarMesmoPedido(item,agenda){
  });
  if(conflito)throw new Error('Esses serviços do pedido não podem acontecer no mesmo horário. Escolha outra vaga.');
 }
+
+export function agruparAtendimentos(itens, normalizar){
+ const grupos=new Map(), linhas=[], indices=[];
+ for(const item of itens){
+  const x=normalizar(item), pares=x.grupo||x.pedido;
+  const chave=pares&&!['cancelado','falta'].includes(x.estado)
+   ?JSON.stringify([x.grupo?'direto':'pedido',pares,x.dia,x.hora]):null;
+  if(!chave){indices.push([item]);continue;}
+  if(!grupos.has(chave)){grupos.set(chave,[]);indices.push(grupos.get(chave));}
+  grupos.get(chave).push(item);
+ }
+ for(const itens of indices){
+  if(itens.length===2){
+   const [a,b]=itens.map(normalizar);
+   if(a.profissional!==b.profissional&&podeEmParalelo(a.servicos,b.servicos)){linhas.push(itens);continue;}
+  }
+  for(const item of itens)linhas.push([item]);
+ }
+ return linhas;
+}

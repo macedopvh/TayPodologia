@@ -8,7 +8,18 @@ export function agoraEmPortoVelho(agora = new Date()) {
   return { data: partes.year + '-' + partes.month + '-' + partes.day, hora: partes.hour + ':' + partes.minute };
 }
 
+const combo='Manicure e pedicure';
+const avulsos=['Manicure','Pedicure'];
+export function limparServicos(servicos, ultimaEscolha){
+  const lista=[...new Set(servicos)];
+  if(!lista.includes(combo))return lista;
+  return avulsos.includes(ultimaEscolha)
+    ? lista.filter(servico=>servico!==combo)
+    : lista.filter(servico=>!avulsos.includes(servico));
+}
+
 export function montarPedido({ servicos, profissionais = [], data = '', hora = '', agora = agoraEmPortoVelho() }) {
+  servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   if (data && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < agora.data)) {
     throw new Error('Escolha a data de hoje ou uma data futura.');
@@ -34,7 +45,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   return { mensagem, url: link.toString() };
 }
 
-export function iniciarPedido(raiz, busca = window.location.search) {
+export function iniciarPedido(raiz, busca = window.location.search, rascunho = null) {
   const form = raiz.querySelector('#pedido');
   const data = raiz.querySelector('#data');
   const hora = raiz.querySelector('#hora');
@@ -51,11 +62,15 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   const erroServicos = raiz.querySelector('#erro-servicos');
   const opcoes = [...form.querySelectorAll('input[name="servico"]')];
   const selecionados = () => opcoes.filter((opcao) => opcao.checked);
+  const resumir=(lista,vazio)=>!lista.length?vazio:lista.length<=2?lista.join(' + '):lista.slice(0,2).join(' + ')+' e mais '+(lista.length-2);
+  const sincronizarServicos=(ultimaEscolha)=>{
+    const corrigidos=new Set(limparServicos(selecionados().map(x=>x.value),ultimaEscolha));
+    for(const x of opcoes)x.checked=corrigidos.has(x.value);
+  };
   const atualizarResumo = () => {
-    const quantidade = selecionados().length;
-    resumo.textContent = quantidade === 1 ? '1 serviço selecionado' : quantidade > 1 ? quantidade + ' serviços selecionados' : 'Selecionar serviços';
+    resumo.textContent = resumir(selecionados().map(x=>x.value),'Selecionar serviços');
     const profissionais = profissionaisMarcadas();
-    resumoProfissionais.textContent = profissionais.length > 1 ? profissionais.length + ' profissionais selecionadas' : profissionais[0] || 'Sem preferência';
+    resumoProfissionais.textContent = resumir(profissionais,'Sem preferência');
     notaPedicure.hidden = !profissionais.includes('Taynane') || !selecionados().some((opcao) => opcao.hasAttribute('data-pedicure'));
   };
   const limparErro = (campo) => { campo.hidden = true; campo.textContent = ''; };
@@ -78,11 +93,20 @@ export function iniciarPedido(raiz, busca = window.location.search) {
   for (const opcao of opcoesProfissionais) if (nomes.has(opcao.value)) opcao.checked = true;
   const inicial = opcoes.find((opcao) => opcao.dataset.chave === escolha);
   if (inicial) inicial.checked = true;
-  if (escolha === 'maos-e-pes') seletor.open = true;
+  if(rascunho){
+    for(const opcao of opcoes)opcao.checked=rascunho.servicos.includes(opcao.value);
+    for(const opcao of opcoesProfissionais)opcao.checked=rascunho.profissionais.includes(opcao.value);
+    data.value=rascunho.data>=data.min?rascunho.data:'';
+    hora.value=rascunho.data&&!data.value?'':rascunho.hora;
+  }
+  if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;
+  sincronizarServicos();
   atualizarResumo();
 
 
-  form.addEventListener('change', () => {
+  form.addEventListener('change', (event) => {
+    const opcao=event.target;
+    if(opcao.name==='servico'&&opcao.checked)sincronizarServicos(opcao.value);
     atualizarResumo();
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
@@ -106,5 +130,7 @@ export function iniciarPedido(raiz, busca = window.location.search) {
       (data.value === agoraEmPortoVelho().data && hora.value ? hora : data).focus();
     }
   });
-  return atualizarResumo;
+  return { atualizarResumo, rascunho:()=>({
+    servicos:selecionados().map(x=>x.value),profissionais:profissionaisMarcadas(),data:data.value,hora:hora.value
+  }) };
 }

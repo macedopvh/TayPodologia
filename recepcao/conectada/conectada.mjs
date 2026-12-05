@@ -1,3 +1,4 @@
+import { agruparAtendimentos } from '../agenda.mjs';
 import { instalarBuscador, rotuloVaga, textoProposta } from '../vagas.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
 const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
@@ -15,11 +16,16 @@ function message(s){msg.textContent=s;}
 function showRows(el,rows,render,empty){
  el.replaceChildren(...(rows.length?rows.map(render):[node('li',empty)]));
 }
-function line(title,details,actions=[]){
+function line(title,details,actions=[],extras=[]){
  const li=node('li',''), info=node('div',''), a=node('div','');
  li.className='item pedido-item';a.className='item-acoes';info.append(node('h3',title));
  for(const d of details.filter(Boolean))info.append(node('p',d));
- for(const [text,fn] of actions){const b=node('button',text);b.type='button';b.addEventListener('click',fn);a.append(b);}
+ const botao=([text,fn])=>{const b=node('button',text);b.type='button';b.addEventListener('click',fn);return b;};
+ a.append(...actions.map(botao));
+ if(extras.length){
+  const menu=node('details',''), b=node('div','');menu.className='mais-acoes';b.className='item-acoes';
+  b.append(...extras.map(botao));menu.append(node('summary','Mais opções'),b);a.append(menu);
+ }
  li.append(info,a);return li;
 }
 const recepcao=()=>['recepcao','admin'].includes(profile.role);
@@ -37,16 +43,14 @@ async function copy(s){
 function summary(items,day){
  const box=$('turno');box.hidden=!recepcao()||day!==today;
  if(box.hidden)return;
- const em=items.filter(x=>x.status==='em_atendimento').length, chegou=items.filter(x=>x.status==='chegou').length;
  const hour=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'America/Porto_Velho',hourCycle:'h23'}).format();
  const confirmados=items.filter(x=>x.status==='confirmado');
- const proximo=confirmados.find(x=>x.time>=hour);
- const conferir=confirmados.filter(x=>x.time<hour).length;
- box.replaceChildren(node('strong','Resumo do dia'),node('p',
-   chegou+' na recepção · '+em+' em atendimento · '+conferir+' com horário passado para conferir.'+
-   (proximo?' Próximo horário confirmado às '+proximo.time+'.':'')));
+ const proximos=agrupar(confirmados.filter(x=>x.time>=hour)).slice(0,2).map(g=>node('li',g[0].time+' · '+g[0].customer+' · '+g.flatMap(x=>x.services).join(' + ')));
+ const lista=node('ul','');lista.append(...(proximos.length?proximos:[node('li','Nenhum horário futuro confirmado para hoje.')]));
+ box.replaceChildren(node('h2','Próximos atendimentos'),lista);
 }
-function listDay(x){
+const agrupar=itens=>agruparAtendimentos(itens,x=>({grupo:x.groupId,pedido:x.requestId,estado:x.status,dia:x.day,hora:x.time,profissional:x.person,servicos:x.services}));
+function listDay(x,agrupado=false){
  const actions=[];
  if(recepcao()&&!pauseActions){
   if(x.status==='confirmado')actions.push(['Copiar confirmação',()=>copy('Olá, '+x.customer+'! Seu horário na Tay está confirmado para '+x.day.split('-').reverse().join('/')+' às '+x.time+'.')]);
@@ -58,20 +62,30 @@ function listDay(x){
    actions.push([next==='concluido'?'Concluir':'Iniciar',()=>operation({action:'status',id:x.id,rev:x.rev,status:next},'Atendimento atualizado.')]);
   }
  }
- return line(x.time+' · '+x.customer,[person(x.person)+' · '+x.services.join(', '),labels[x.status]],actions);
+ return line(agrupado?person(x.person):x.time+' · '+x.customer,[agrupado?x.services.join(', '):person(x.person)+' · '+x.services.join(', '),labels[x.status]],actions);
+}
+function listGroup(group){
+ if(group.length===1)return listDay(group[0]);
+ const bloco=node('li',''), filhos=node('ul',''), selo=node('span','Atendimento simultâneo');
+ bloco.className='atendimento-simultaneo';filhos.className='lista';selo.className='selo-simultaneo';
+ filhos.append(...group.map(x=>listDay(x,true)));
+ bloco.append(node('strong',group[0].time+' · '+group[0].customer),selo,filhos);return bloco;
 }
 function listQueue(x){
  const done=x.status==='encerrado'||!x.remaining.length;
- const a=done?[]:[['Buscar horários para este pedido',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})],['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
+ const buscar=['Buscar horários para este pedido',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})];
+ const a=[], extras=done?[]:[['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
  if(x.status==='encerrado')a.push(['Reabrir pedido',()=>operation({action:'queue-status',id:x.id,status:'pendente'},'Pedido reaberto.')]);
  const parts=x.proposal?.parts.filter(slot=>slot.services.every(s=>x.remaining.includes(s)))||[];
  if(!done&&parts.length){
+  extras.unshift(buscar);
   a.push(['Copiar proposta para WhatsApp',()=>copy(textoProposta(x.customer,{day:x.proposal.day,parts},person))]);
   for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
  }
- if(!done)a.push(['Copiar resposta',()=>copy('Olá, '+x.customer+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
+ if(!done&&!parts.length)a.push(buscar);
+ if(!done)extras.push(['Copiar resposta',()=>copy('Olá, '+x.customer+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
  const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':labels[x.status];
- return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada · sem reserva',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a);
+ return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada · sem reserva',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras);
 }
 async function refresh(){
  const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';
@@ -84,8 +98,9 @@ async function refresh(){
    $('criar').disabled=pauseActions;
    message(d.divergence?'A agenda foi alterada fora do painel. Confira a agenda de teste antes de confirmar.':d.pending?'Há uma operação pendente. Confira a agenda de teste antes de confirmar outro horário.':'Conectado às agendas de teste.');
    const rs=d.rows.filter(x=>!$('filtro').value||$('filtro').value===x.person).sort((a,b)=>a.time.localeCompare(b.time));
+   $('filtro-conectado-ativo').textContent=$('filtro').value?'· '+person($('filtro').value):'';
    summary(rs,$('dia').value);
-   showRows($(key),rs,listDay,'Nenhum registro do painel nesta data.');
+   showRows($(key),agrupar(rs),listGroup,'Nenhum registro do painel nesta data.');
   }else if(target==='fila'){
    const rs=await api({action:'queue'});
    if(seq!==requestSeq)return;

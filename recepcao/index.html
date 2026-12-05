@@ -19,7 +19,7 @@
    <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Consulte vagas antes de cadastrar o atendimento ou busque a partir da fila.</p></div>
    <button class="primario" id="novo" type="button">Encontrar horário</button>
   </div>
-  <p class="aviso"><strong>Use nomes fictícios e só abra conversas com um número de teste sob seu controle.</strong> Os dados ficam neste navegador e não são compartilhados entre aparelhos. Não há envio automático nem integração com o Google Agenda.</p>
+  <p class="aviso"><strong>Modo de teste.</strong> Use dados fictícios. Os registros ficam neste navegador e não vão para o Google Agenda.</p>
   <nav class="visoes" aria-label="Visões da recepção">
    <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda do dia</button>
    <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pré-agendamentos <span id="total-pedidos"></span></button>
@@ -31,19 +31,24 @@
    <ul class="lista" id="lista-pedidos"></ul><p class="vazio" id="vazio-pedidos" hidden>Nenhum pedido neste filtro.</p>
   </section>
   <section id="painel-agenda" class="agenda" aria-label="Agenda do dia">
-   <div class="filtros">
+   <div id="proximos" class="proximos" aria-labelledby="proximos-titulo" hidden><h2 id="proximos-titulo">Próximos atendimentos</h2><ul id="lista-proximos"></ul></div>
+   <div class="seletor-dia">
     <div class="campo"><label for="dia">Data da agenda</label><div class="controle-dia">
      <button type="button" id="anterior" title="Dia anterior" aria-label="Dia anterior">‹</button>
      <input type="date" id="dia" aria-label="Data da agenda" required>
      <button type="button" id="seguinte" title="Dia seguinte" aria-label="Dia seguinte">›</button>
      <button type="button" id="hoje">Hoje</button>
     </div></div>
+   </div>
+   <details class="filtros-agenda" id="filtros-agenda"><summary>Filtros e visão da semana <span id="filtros-ativos"></span></summary>
+   <div class="filtros filtros-secundarios">
     <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div>
     <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="todos">Todos</option><option value="confirmado">Aguardando chegada</option><option value="chegou">Na recepção</option><option value="em_atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="falta">Não compareceu</option><option value="cancelado">Cancelados</option></select></div>
    </div>
    <div class="semana-topo"><div><h2>Semana</h2><p class="modal-dica">Toque em um dia para abrir a agenda.</p></div><div><button type="button" id="semana-anterior" aria-label="Semana anterior">‹ semana</button> <button type="button" id="semana-seguinte" aria-label="Próxima semana">semana ›</button></div></div>
    <div class="semana" id="semana" aria-label="Dias da semana"></div>
    <div class="campo busca-agenda"><label for="busca-agenda">Buscar atendimento neste dia</label><input id="busca-agenda" type="search" placeholder="Nome, WhatsApp ou serviço" autocomplete="off"></div>
+   </details>
    <dl id="resumo-dia" class="resumo-dia">
     <div><dt>A chegar</dt><dd id="n-confirmado">0</dd></div><div><dt>Na recepção</dt><dd id="n-chegou">0</dd></div><div><dt>Em atendimento</dt><dd id="n-em_atendimento">0</dd></div><div><dt>Concluídos</dt><dd id="n-concluido">0</dd></div>
    </dl>

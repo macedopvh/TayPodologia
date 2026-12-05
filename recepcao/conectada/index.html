@@ -15,9 +15,10 @@
 <div id="sessao" hidden>
 <nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda do dia</button><button data-tab="fila" aria-pressed="false">Fila compartilhada</button><button data-tab="relatorio" aria-pressed="false">Serviços realizados</button></nav>
 <section class="agenda" id="tab-agenda" aria-label="Agenda">
- <div class="filtros"><div class="campo"><label for="dia">Data em Porto Velho</label><input id="dia" type="date"></div><div class="campo"><label for="filtro">Profissional</label><select id="filtro"></select></div><button id="criar" class="primario">Encontrar horário</button></div>
- <aside id="turno" class="aviso" hidden aria-label="Resumo do dia"></aside>
- <p class="modal-dica" id="agenda-dica">Exibe os registros deste painel. Os horários livres também consideram bloqueios e eventos existentes na agenda Google de teste.</p>
+ <div class="pedidos-topo"><h2>Agenda do dia</h2><button id="criar" class="primario">Encontrar horário</button></div>
+ <aside id="turno" class="proximos" hidden aria-label="Próximos atendimentos"></aside>
+ <div class="seletor-dia"><div class="campo"><label for="dia">Data em Porto Velho</label><input id="dia" type="date"></div></div>
+ <details class="filtros-agenda"><summary>Filtrar por profissional <span id="filtro-conectado-ativo"></span></summary><div class="campo"><label for="filtro">Profissional</label><select id="filtro"></select></div><p class="modal-dica">A busca considera bloqueios e eventos existentes na agenda Google de teste.</p></details>
  <ul id="agenda" class="lista"></ul>
 </section>
 <section class="agenda" id="tab-fila" aria-label="Fila" hidden>

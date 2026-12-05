@@ -16,7 +16,8 @@ if (typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototy
   const conteudo = modal.querySelector('.tay-lightbox-conteudo').attachShadow({ mode: 'open' });
   let gatilho;
   let carregando = false;
-  let modelo;
+  let modelo, controle, chaveAtiva;
+  const rascunhos=new Map();
 
   function carregarFormulario() {
     if (!modelo) {
@@ -47,6 +48,8 @@ if (typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototy
   });
   modal.addEventListener('close', () => {
     document.documentElement.classList.remove('tay-pedido-aberto');
+    if(controle)rascunhos.set(chaveAtiva,controle.rascunho());
+    controle=undefined;
     gatilho?.focus({ preventScroll: true });
     gatilho = undefined;
   });
@@ -71,7 +74,9 @@ if (typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototy
       });
       conteudo.replaceChildren(folha, main);
       await visual;
-      iniciarPedido(conteudo, destino.search);
+      const parametros=new URLSearchParams(destino.search);
+      chaveAtiva=JSON.stringify([parametros.get('servico')||'',parametros.getAll('profissional').sort()]);
+      controle=iniciarPedido(conteudo,destino.search,rascunhos.get(chaveAtiva));
       gatilho = link;
       modal.showModal();
       document.documentElement.classList.add('tay-pedido-aberto');
