@@ -19,14 +19,15 @@
    <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Registre aqui os atendimentos já confirmados com o cliente.</p></div>
    <button class="primario" id="novo" type="button">+ Novo agendamento</button>
   </div>
-  <p class="aviso"><strong>Use nomes fictícios e só abra conversas com um número de teste sob seu controle.</strong> Os dados ficam neste navegador. Não há envio automático nem integração com o Google Agenda.</p>
+  <p class="aviso"><strong>Use nomes fictícios e só abra conversas com um número de teste sob seu controle.</strong> Os dados ficam neste navegador e não são compartilhados entre aparelhos. Não há envio automático nem integração com o Google Agenda.</p>
   <nav class="visoes" aria-label="Visões da recepção">
    <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda do dia</button>
    <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pré-agendamentos <span id="total-pedidos"></span></button>
+   <button type="button" id="ver-relatorio" aria-controls="painel-relatorio" aria-pressed="false">Serviços realizados</button>
   </nav>
   <section id="painel-pedidos" class="agenda" aria-labelledby="titulo-pedidos" hidden>
    <div class="pedidos-topo"><div><h2 id="titulo-pedidos">Fila de pré-agendamentos</h2><p class="modal-dica">Registre aqui os pedidos recebidos no WhatsApp. Só confirme na agenda após combinar o horário com o cliente.</p></div><button type="button" class="primario" id="novo-pedido">+ Registrar pedido</button></div>
-   <div class="campo"><label for="filtro-pedidos">Mostrar</label><select id="filtro-pedidos"><option value="abertos">Em aberto</option><option value="todos">Todos os pedidos</option><option value="fechados">Finalizados</option></select></div>
+   <div class="filtros-pedidos"><div class="campo"><label for="filtro-pedidos">Mostrar</label><select id="filtro-pedidos"><option value="abertos">Em aberto</option><option value="todos">Todos os pedidos</option><option value="fechados">Finalizados</option></select></div><div class="campo"><label for="busca-pedidos">Buscar pedido</label><input id="busca-pedidos" type="search" placeholder="Nome, WhatsApp ou serviço" autocomplete="off"></div></div>
    <ul class="lista" id="lista-pedidos"></ul><p class="vazio" id="vazio-pedidos" hidden>Nenhum pedido neste filtro.</p>
   </section>
   <section id="painel-agenda" class="agenda" aria-label="Agenda do dia">
@@ -40,12 +41,25 @@
     <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div>
     <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="todos">Todos</option><option value="confirmado">Aguardando chegada</option><option value="chegou">Na recepção</option><option value="em_atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="falta">Não compareceu</option><option value="cancelado">Cancelados</option></select></div>
    </div>
+   <div class="semana-topo"><div><h2>Semana</h2><p class="modal-dica">Toque em um dia para abrir a agenda.</p></div><div><button type="button" id="semana-anterior" aria-label="Semana anterior">‹ semana</button> <button type="button" id="semana-seguinte" aria-label="Próxima semana">semana ›</button></div></div>
+   <div class="semana" id="semana" aria-label="Dias da semana"></div>
+   <div class="campo busca-agenda"><label for="busca-agenda">Buscar atendimento neste dia</label><input id="busca-agenda" type="search" placeholder="Nome, WhatsApp ou serviço" autocomplete="off"></div>
    <dl id="resumo-dia" class="resumo-dia">
     <div><dt>A chegar</dt><dd id="n-confirmado">0</dd></div><div><dt>Na recepção</dt><dd id="n-chegou">0</dd></div><div><dt>Em atendimento</dt><dd id="n-em_atendimento">0</dd></div><div><dt>Concluídos</dt><dd id="n-concluido">0</dd></div>
    </dl>
    <div class="lista-topo"><h2 id="titulo-dia"></h2><span id="contagem" aria-live="polite"></span></div>
    <ul id="lista" class="lista" aria-labelledby="titulo-dia"></ul>
    <p id="vazio" class="vazio" hidden>Nenhum agendamento para os filtros selecionados.</p>
+  </section>
+  <section id="painel-relatorio" class="agenda" aria-labelledby="titulo-relatorio" hidden>
+   <div class="pedidos-topo"><div><h2 id="titulo-relatorio">Serviços realizados</h2><p class="modal-dica">Somente atendimentos concluídos. Este relatório não calcula repasses nem registra pagamentos.</p></div><button type="button" id="csv-relatorio" disabled>Baixar CSV</button></div>
+   <div class="filtros rel-filtros">
+    <div class="campo"><label for="rel-de">De</label><input type="date" id="rel-de"></div>
+    <div class="campo"><label for="rel-ate">Até</label><input type="date" id="rel-ate"></div>
+    <div class="campo"><label for="rel-prof">Profissional</label><select id="rel-prof"><option value="">Todas as profissionais</option></select></div>
+   </div>
+   <p id="rel-total" class="modal-dica" aria-live="polite"></p>
+   <ul id="rel-lista" class="lista"></ul>
   </section>
   <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
   <noscript><p>Ative o JavaScript para usar esta agenda de teste.</p></noscript>
@@ -67,6 +81,10 @@
     </select></div>
     <div class="campo"><span class="legenda">Horário final</span><output id="termino" for="hora duracao">—</output></div>
    </div>
+   <details id="disponibilidade" class="disponibilidade"><summary>Ver horários livres</summary>
+    <p class="modal-dica">Sugestões a cada 15 min, considerando só a agenda fictícia deste navegador.</p>
+    <div id="horas-livres" class="horas-livres"></div>
+   </details>
    <p class="modal-dica" id="dica-editor">Se dois serviços forem feitos por profissionais diferentes, registre um horário para cada profissional.</p>
    <p class="erro" id="erro" role="alert" hidden></p>
    <div class="acoes"><button type="button" id="voltar-editor">Voltar</button><button class="primario" type="submit" id="salvar">Salvar agendamento</button></div>

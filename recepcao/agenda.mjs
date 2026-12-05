@@ -136,3 +136,52 @@ export function linkWhatsapp(telefone,mensagem='') {
  if(mensagem.trim())u.searchParams.set('text',mensagem.trim());
  return u.href;
 }
+
+export function buscaCombina(item, valor) {
+ const normal = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+ const termo = normal(valor);
+ if (!termo) return true;
+ const dados = normal([item.cliente,item.profissional,...(item.servicos || [])].filter(Boolean).join(' '));
+ const digitos = /^[+\d\s().-]+$/.test(termo) ? termo.replace(/\D/g,'') : '';
+ return termo.split(/\s+/).every(t => dados.includes(t)) ||
+  (digitos.length > 0 && telefoneNormalizado(item.telefone).includes(digitos));
+}
+export function semanaDe(data) {
+ if (!dataValida(data)) return [];
+ const dia = new Date(data+'T12:00:00Z').getUTCDay();
+ const segunda = mudarDia(data,-((dia+6)%7));
+ return Array.from({length:7},(_,i)=>mudarDia(segunda,i));
+}
+export function horariosLivres({data,profissional,duracao,id}, agenda, agora=agoraEmPortoVelho()) {
+ if (!dataValida(data) || data<agora.data || !PROFISSIONAIS.includes(profissional) || !DURACOES.includes(duracao)) return [];
+ const dia = new Date(data+'T12:00:00Z').getUTCDay();
+ if(dia===0)return [];
+ const limite=dia===6?15*60:18*60;
+ const bloqueios=agenda.filter(a=>a.data===data&&a.profissional===profissional&&a.id!==id&&!['cancelado','falta'].includes(a.estado));
+ const r=[];
+ for(let inicio=450;inicio+duracao<=limite;inicio+=15){
+  if(data===agora.data&&inicio<minutos(agora.hora))continue;
+  const fim=inicio+duracao;
+  if(!bloqueios.some(a=>inicio<minutos(a.hora)+a.duracao&&fim>minutos(a.hora)))r.push(exibirHora(inicio));
+ }
+ return r;
+}
+
+export function resumoRealizados(agenda, de, ate, profissional='') {
+ if(!dataValida(de)||!dataValida(ate)||de>ate)throw new Error('Confira o período do relatório.');
+ const porProfissional=new Map();
+ for(const a of agenda){
+  if(a.estado!=='concluido'||a.data<de||a.data>ate||(profissional&&a.profissional!==profissional))continue;
+  if(!porProfissional.has(a.profissional))porProfissional.set(a.profissional,{profissional:a.profissional,atendimentos:0,servicos:new Map()});
+  const linha=porProfissional.get(a.profissional);
+  linha.atendimentos++;
+  for(const servico of new Set(a.servicos))linha.servicos.set(servico,(linha.servicos.get(servico)||0)+1);
+ }
+ return [...porProfissional.values()].sort((a,b)=>a.profissional.localeCompare(b.profissional,'pt-BR')).map(linha=>({
+  ...linha,servicos:[...linha.servicos].sort(([a],[b])=>a.localeCompare(b,'pt-BR'))
+ }));
+}
+export function csvRealizados(linhas) {
+ const celula=v=>{const s=String(v);return '"'+(/^[\s]*[=+\-@\t\r]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';};
+ return '\ufeff'+[['Profissional','Serviço','Quantidade concluída'],...linhas.flatMap(l=>l.servicos.map(([s,n])=>[l.profissional,s,n]))].map(colunas=>colunas.map(celula).join(';')).join('\r\n');
+}

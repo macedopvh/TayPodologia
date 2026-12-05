@@ -14,3 +14,12 @@ Nome e WhatsApp são fictícios neste preview. Há previsão local para 24 h e 2
 Para ativar de verdade: usar conta e número autorizados na WhatsApp Business Platform, registrar autorização do cliente, aprovar modelos utilitários, reservar o envio em fila no servidor por atendimento/revisão/antecedência, invalidar ao remarcar ou cancelar, checar o status no envio e registrar sucesso/falha com proteção contra duplicidade. O aviso manual só deve ser enviado após revisão pela recepção. Evitar detalhes de saúde nas mensagens.
 
 O botão WhatsApp nas duas listas oferece ações conforme o status, com texto editável. Abre a conversa em outra aba ou aplicativo, sem enviar. No preview, números fictícios com DDD 00 são bloqueados; para validar a abertura, digite um número próprio autorizado no diálogo de WhatsApp. Esse número alternativo não é salvo.
+
+## Fluxo para testar em cinco minutos
+
+1. Na Agenda do dia, use a semana para navegar. Selecione uma profissional e busque por nome, WhatsApp ou serviço.
+2. Abra Novo agendamento, selecione profissional, data futura e duração. Em **Ver horários livres**, toque numa sugestão. As sugestões usam o horário geral de teste da Tay (seg–sex 07h30–18h, sáb 07h30–15h), não a disponibilidade real de cada profissional. A agenda recusa sobreposição ao salvar.
+3. Na fila, filtre um pedido e confirme os serviços em horários separados, se necessário.
+4. Num atendimento fictício do dia, faça chegada → iniciar → concluir e confira a aba **Serviços realizados**. O CSV leva apenas contagens agregadas por profissional e serviço, sem cliente ou WhatsApp. Não serve como folha de repasses.
+
+Execute os testes de regras com `node --test recepcao/agenda.test.mjs`. Antes de liberar uso real, habilitar login Google com lista de pessoas autorizadas e papéis verificados no servidor; validar leitura e escrita em calendários Google de teste separados, com registro de autoria e proteção contra confirmações simultâneas; só depois ativar relatórios financeiros e automação de avisos. Nenhum dado de cliente deve entrar neste preview.
