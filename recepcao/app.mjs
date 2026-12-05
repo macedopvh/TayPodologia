@@ -1,4 +1,5 @@
-import { PROFISSIONAIS, SERVICOS, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp, buscaCombina, semanaDe, horariosLivres, resumoRealizados, csvRealizados } from './agenda.mjs';
+import { PROFISSIONAIS, SERVICOS, DURACOES, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp, buscaCombina, semanaDe, horariosLivres, resumoRealizados, csvRealizados } from './agenda.mjs';
+import { instalarBuscador, rotuloVaga, textoProposta } from './vagas.mjs';
 
 const $=id=>document.getElementById(id);
 const chave='tay-recepcao-hml-v1';
@@ -8,7 +9,7 @@ const erro=$('erro'), confirmacao=$('cancelamento'), avisos=$('avisos');
 const hoje=()=>agoraEmPortoVelho().data;
 const comTelefone=a=>({...a,telefone:a.telefone||'550090000'+(a.cliente.match(/\d+$/)?.[0]||'00').padStart(4,'0')});
 let dados={agenda:dadosFicticios(hoje()).map(comTelefone),pedidos:pedidosFicticios(hoje()).map(comTelefone)};
-let usaArmazenamento=true, editando=null, pedidoAtual=null, alvo=null, avisoAtual=null;
+let usaArmazenamento=true, editando=null, pedidoAtual=null, alvo=null, avisoAtual=null, vagaInicial=null;
 
 function ler() {
  if(!usaArmazenamento)return dados;
@@ -142,7 +143,20 @@ function render(){
   sobre.append(el('p',pref,'secundario'),el('span',ROTULO[estado],'estado '+estado));
   if(estado==='parcial')sobre.append(el('p','Falta agendar: '+faltam.join(', '),'secundario'));
   if(ABERTOS.includes(estado)){
-   ac.append(botao('confirmar-pedido','Confirmar horário',p));
+   ac.append(botao('confirmar-pedido','Buscar horários para este pedido',p));
+   const proposta=p.proposta;
+   if(proposta){
+    const partes=proposta.parts.map((slot,i)=>({slot,i})).filter(({slot})=>slot.services.every(s=>faltam.includes(s)));
+    if(partes.length){
+     const bloco=el('div',null,'proposta-salva');
+     bloco.append(el('strong','Proposta preparada · sem reserva'));
+     for(const {slot,i} of partes){
+      bloco.append(el('p',rotuloVaga(proposta.day,slot,id=>id)));
+      ac.append(botao('confirmar-vaga:'+i,'Confirmar '+slot.services.join(' + '),p));
+     }
+     sobre.append(bloco);ac.append(botao('whatsapp-proposta','Revisar proposta no WhatsApp',p));
+    }
+   }
    if(estado!=='parcial')ac.append(botao(estado==='aguardando'?'retomar':'aguardar',estado==='aguardando'?'Retomar pedido':'Aguardar retorno',p));
    ac.append(botao('encerrar','Encerrar pedido',p));
   }
@@ -184,28 +198,54 @@ function atualizarEditor(relistar=true){
  rascunho(erro,'');
  if(relistar&&$('disponibilidade').open)listarHorarios();
 }
-function abrirEditor(a=null,p=null,faltam=[]){
- editando=a;pedidoAtual=p;form.reset();$('disponibilidade').open=false;
+function abrirEditor(a=null,p=null,faltam=[],vaga=null){
+ editando=a;pedidoAtual=p;vagaInicial=vaga;form.reset();$('disponibilidade').open=false;
  $('seletor-servicos').open=Boolean(p);
  $('titulo-editor').textContent=a?'Remarcar atendimento':p?'Confirmar horário do pedido':'Novo agendamento';
  $('salvar').textContent=a?'Salvar remarcação':p?'Confirmar na agenda':'Salvar agendamento';
  $('cliente').value=a?.cliente||p?.cliente||'';
  $('telefone').value=(a||p)?formatarTel((a||p).telefone):'';
  for(const id of ['cliente','telefone'])$(id).readOnly=Boolean(p||a?.pedidoId);
- $('profissional').value=a?.profissional||(p ? (p.preferencias.length===1?p.preferencias[0]:'') : filtro.value);
+ $('profissional').value=vaga?.person||a?.profissional||(p ? (p.preferencias.length===1?p.preferencias[0]:'') : filtro.value);
  $('data').min=hoje();
- $('data').value=a?.data||(p?.data>=hoje()?p.data:dia.value>=hoje()?dia.value:hoje());
- $('hora').value=a?.hora||p?.hora||'';
- $('duracao').value=a?.duracao||'30';
- $('origem-editor').hidden=!p;
- $('origem-editor').textContent=p?'Pedido de '+p.cliente+'. Confirme somente os serviços que cabem neste horário.':'';
+ $('data').value=vaga?.day||a?.data||(p?.data>=hoje()?p.data:dia.value>=hoje()?dia.value:hoje());
+ $('hora').value=vaga?.time||a?.hora||p?.hora||'';
+ $('duracao').value=vaga?.duration||a?.duracao||'30';
+ $('origem-editor').hidden=!p&&!vaga;
+ $('origem-editor').textContent=vaga?'Horário selecionado. O painel confere a disponibilidade novamente ao salvar.':p?'Pedido de '+p.cliente+'. Confirme somente os serviços que cabem neste horário.':'';
  for(const b of form.querySelectorAll('[name="servico"]')){
   b.disabled=Boolean(p&&!faltam.includes(b.value)||a?.pedidoId);b.closest('label').hidden=Boolean(p&&!faltam.includes(b.value));
-  b.checked=a?a.servicos.includes(b.value):faltam.includes(b.value);
+  b.checked=vaga?vaga.services.includes(b.value):a?a.servicos.includes(b.value):faltam.includes(b.value);
  }
- atualizarEditor();editor.showModal();(p||a?.pedidoId?$('profissional'):$('cliente')).focus();
+ atualizarEditor();editor.showModal();(vaga&&p?$('salvar'):p||a?.pedidoId?$('profissional'):$('cliente')).focus();
 }
-$('novo').addEventListener('click',()=>abrirEditor());
+const listaProfissionais=()=>PROFISSIONAIS.map(id=>({id,name:id}));
+const MINUTOS_DEMO={'Podologia':45,'Manicure':30,'Pedicure':30,'Manicure e pedicure':60,'Spa dos pés':45,'Esmaltação simples':15,'Esmaltação em gel nas mãos':45,'Esmaltação em gel nos pés':45,'Blindagem em gel':60,'Alongamento de unhas':90,'Manutenção de alongamento':75,'Remoção de gel':30};
+const arredondar=n=>DURACOES.find(d=>d>=n);
+const abrirBusca=instalarBuscador({
+ getPeople:listaProfissionais,getServices:()=>SERVICOS,dayNow:hoje,
+ warning:'As vagas abaixo consideram somente serviços e agendas fictícias deste navegador.',
+ load:({day,services})=>{
+  const marcacoes=ler().agenda, grupos=services.length===1?[services]:[services,...services.map(s=>[s])];
+  return Array.from({length:7},(_,i)=>{
+   const data=mudarDia(day,i);
+   const slots=PROFISSIONAIS.flatMap(person=>grupos.flatMap(ss=>{
+    const duration=arredondar(ss.reduce((n,s)=>n+MINUTOS_DEMO[s],0));
+    return duration?[{person,services:ss,duration,times:horariosLivres({data,profissional:person,duracao:duration},marcacoes)}]:[];
+   }));
+   return {day:data,slots};
+  });
+ },
+ onChoose:(_cfg,day,slot)=>abrirEditor(null,null,[],{...slot,day}),
+ onProposal:(req,option)=>{
+  const atual=ler(), p=atual.pedidos.find(x=>x.id===req.id), s=p&&consultarPedido(p,atual.agenda);
+  if(!s||!ABERTOS.includes(s.estado)||option.parts.some(slot=>slot.services.some(x=>!s.faltam.includes(x))))throw Error('O pedido mudou. Atualize a fila e refaça a busca.');
+  if(option.parts.some(v=>!horariosLivres({data:option.day,profissional:v.person,duracao:v.duration},atual.agenda).includes(v.time)))throw Error('Uma vaga mudou. Busque horários novamente.');
+  salvar({...atual,pedidos:atual.pedidos.map(x=>x.id===req.id?{...p,proposta:{day:option.day,parts:option.parts}}:x)});
+  render();notificar('Proposta guardada. Revise a mensagem no WhatsApp. Nenhum horário foi reservado.');
+ }
+});
+$('novo').addEventListener('click',()=>abrirBusca({day:dia.value,preferred:filtro.value?[filtro.value]:[]}));
 for(const id of ['fechar-editor','voltar-editor'])$(id).addEventListener('click',()=>editor.close());
 form.addEventListener('input',e=>atualizarEditor(['data','profissional','duracao'].includes(e.target.id)));
 form.addEventListener('submit',event=>{
@@ -220,6 +260,7 @@ form.addEventListener('submit',event=>{
    if(!s||!ABERTOS.includes(s.estado)||a.servicos.some(x=>!s.faltam.includes(x)))throw new Error('O pedido mudou. Feche e abra o registro novamente.');
   }
   validarMarcacao(a,atual.agenda);
+  if(vagaInicial&&!horariosLivres(a,atual.agenda).includes(a.hora))throw new Error('A vaga não está mais disponível. Volte à busca e escolha outro horário.');
   salvar({...atual,agenda:editando?atual.agenda.map(o=>o.id===a.id?a:o):[...atual.agenda,a]});
   editor.close();$('busca-agenda').value='';situacao.value='todos';if(filtro.value&&filtro.value!==a.profissional)filtro.value='';
   selecionarDia(a.data);
@@ -294,7 +335,14 @@ fila.addEventListener('click',e=>{
  if(b.dataset.acao==='whatsapp'){abrirWhatsapp(p,'pedido',estado);return;}
  if(!ABERTOS.includes(estado)){render();return;}
  try{
-  if(b.dataset.acao==='confirmar-pedido')abrirEditor(null,p,faltam);
+  if(b.dataset.acao==='confirmar-pedido')abrirBusca({day:p.data||hoje(),hour:p.hora,request:{id:p.id,customer:p.cliente},services:faltam,preferred:p.preferencias||[]});
+  else if(b.dataset.acao==='whatsapp-proposta'){
+   const partes=p.proposta?.parts.filter(slot=>slot.services.every(s=>faltam.includes(s)))||[];
+   if(partes.length)abrirWhatsapp(p,'pedido',estado,textoProposta(p.cliente,{day:p.proposta.day,parts:partes},id=>id));
+  }else if(b.dataset.acao.startsWith('confirmar-vaga:')){
+   const slot=p.proposta?.parts[Number(b.dataset.acao.split(':')[1])];
+   if(slot&&slot.services.every(s=>faltam.includes(s)))abrirEditor(null,p,faltam,{...slot,day:p.proposta.day});
+  }
   else if(b.dataset.acao==='encerrar')pedirConfirmacao('encerrar',p);
   else{
    const triagem=b.dataset.acao==='aguardar'?'aguardando':'pendente';
@@ -334,7 +382,7 @@ function preencherWhatsapp(){
  $('aviso-copia').textContent='';
  atualizarLink();
 }
-function abrirWhatsapp(a,tipo,estado){
+function abrirWhatsapp(a,tipo,estado,proposta=null){
  avisoAtual=a;
  $('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
  const seletor=$('acao-whatsapp');
@@ -344,7 +392,9 @@ function abrirWhatsapp(a,tipo,estado){
  $('lembretes').replaceChildren(...(tipo==='agenda'?calcularLembretes(a).map(x=>el('li',x.horas+' h antes: '+x.rotulo+' · '+x.estado)):[]));
  $('campo-numero-teste').hidden=Boolean(linkWhatsapp(a.telefone));
  $('numero-teste').value='';$('atraso').value='10';$('proposta-data').value='';$('proposta-hora').value='';
- preencherWhatsapp();avisos.showModal();seletor.focus();
+ preencherWhatsapp();
+ if(proposta){$('texto-whatsapp').value=proposta;atualizarLink();}
+ avisos.showModal();seletor.focus();
 }
 $('fechar-avisos').addEventListener('click',()=>avisos.close());
 avisos.addEventListener('close',()=>{

@@ -1,3 +1,4 @@
+import { instalarBuscador, rotuloVaga, textoProposta } from '../vagas.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
 const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
 const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendimento:'Em atendimento',concluido:'Concluído',falta:'Não compareceu',cancelado:'Cancelado',aguardando:'Aguardando retorno',pendente:'Pendente',encerrado:'Encerrado'};
@@ -61,11 +62,16 @@ function listDay(x){
 }
 function listQueue(x){
  const done=x.status==='encerrado'||!x.remaining.length;
- const a=done?[]:[['Confirmar horário',()=>open('new',x,true)],['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
+ const a=done?[]:[['Buscar horários para este pedido',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})],['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
  if(x.status==='encerrado')a.push(['Reabrir pedido',()=>operation({action:'queue-status',id:x.id,status:'pendente'},'Pedido reaberto.')]);
+ const parts=x.proposal?.parts.filter(slot=>slot.services.every(s=>x.remaining.includes(s)))||[];
+ if(!done&&parts.length){
+  a.push(['Copiar proposta para WhatsApp',()=>copy(textoProposta(x.customer,{day:x.proposal.day,parts},person))]);
+  for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
+ }
  if(!done)a.push(['Copiar resposta',()=>copy('Olá, '+x.customer+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
  const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':labels[x.status];
- return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):''],a);
+ return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada · sem reserva',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a);
 }
 async function refresh(){
  const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';
@@ -102,25 +108,37 @@ for(const id of ['dia','filtro'])$(id).addEventListener('change',refresh);
 $('relatorio').addEventListener('click',refresh);
 $('fechar').addEventListener('click',()=>{dialog.close();slotSeq++;});
 dialog.addEventListener('close',()=>{slotSeq++;ctx=null;});
-$('criar').addEventListener('click',()=>open('new'));
+const abrirBusca=instalarBuscador({
+ getPeople:()=>profile?.people||[],getServices:()=>profile?.services||[],dayNow:()=>today,
+ warning:'A busca consulta as agendas de teste, sem reservar vagas. A confirmação revalida a disponibilidade.',
+ load:a=>api({...a,action:'availability-search'}),
+ onChoose:(_,day,slot)=>open('new',null,false,{...slot,day}),
+ onProposal:async(req,option)=>{
+  await api({action:'proposal',op:crypto.randomUUID(),id:req.id,option:{day:option.day,parts:option.parts}});
+  await refresh();message('Proposta preparada. Copie para o WhatsApp. Nenhuma vaga foi reservada.');
+ }
+});
+$('criar').addEventListener('click',()=>abrirBusca({day:$('dia').value,preferred:$('filtro').value?[$('filtro').value]:[]}));
 $('pedido').addEventListener('click',()=>open('request'));
 $('sair').addEventListener('click',async()=>{try{await api({},'logout');location.replace(location.pathname);}catch(e){message(e.message);}});
 function services(){return [...$('servicos').querySelectorAll('input:checked')].map(x=>x.value);}
 function resetSlot(){slotSeq++;$('vaga').replaceChildren(new Option('Consulte a disponibilidade',''));$('vaga').disabled=true;}
-function open(mode,x=null,linked=false){
+function open(mode,x=null,linked=false,vaga=null){
  form.reset();ctx={mode,x,linked,op:crypto.randomUUID()};
  const req=mode==='request', move=mode==='move';
  $('titulo').textContent=req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
  $('cliente').value=x?.customer||'';$('fone').value=x?.phone||'';
  $('cliente').readOnly=Boolean(x);$('fone').readOnly=Boolean(x);
  $('campo-prof').hidden=req;$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
- $('prof').disabled=req||move;$('prof').value=x?.person||'';
- $('data').value=x?.day||(req?'':$('dia').value);$('data').required=!req;
+ $('prof').disabled=req||move;$('prof').value=vaga?.person||x?.person||'';
+ $('data').value=vaga?.day||x?.day||(req?'':$('dia').value);$('data').required=!req;
  $('disponibilidade').hidden=req;$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
  $('servicos').replaceChildren(...(move?x.services:linked?x.remaining:profile.services).map(s=>{
-  const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move;b.disabled=move;l.append(b,node('span',s));return l;
+  const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move||Boolean(vaga?.services.includes(s));b.disabled=move;l.append(b,node('span',s));return l;
  }));
- resetSlot();dialog.showModal();
+ resetSlot();
+ if(vaga){$('vaga').replaceChildren(new Option(vaga.time+' (revalidado ao salvar)',vaga.time));$('vaga').disabled=false;}
+ dialog.showModal();
 }
 for(const id of ['prof','data','servicos'])$(id).addEventListener('change',resetSlot);
 $('buscar').addEventListener('click',async()=>{

@@ -29,3 +29,6 @@ Exemplos de configuração (somente fictícios):
 ```json
 {"Podologia":45,"Manicure":30,"Pedicure":45}
 ```
+
+### Busca e propostas
+`availability-search` consulta a ocupação em lote em até sete dias. Configuração opcional `services` em cada item de `TAY_HML_PEOPLE` limita os serviços elegíveis; sem atribuição, todos do catálogo de teste são aceitos. A ação `proposal` revalida a opção e salva só uma proposta na fila, sem criar eventos. A confirmação posterior confere horário, duração por serviço e conflito outra vez. A recepção pode copiar a proposta para o WhatsApp; nada é enviado pelo aplicativo.

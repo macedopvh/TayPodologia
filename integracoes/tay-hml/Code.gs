@@ -110,17 +110,49 @@ function ranges_(c,person,day){
  const w=day_(day).getUTCDay(), info=person_(c,person);
  return (info.hours?.[w]||[]).map(([from,to])=>[time_(from),time_(to)]);
 }
-function openTimes_(c,person,day,duration,cal,except){
+function openTimes_(c,person,day,duration,cal,except,known){
  const lim=new Date(Date.now()+91*86400000);
  if(day_(day)>lim)fail_('INVALID');
  const rs=ranges_(c,person,day),start=dateTime_(day,'00:00'),end=new Date(+start+86400000);
- const events=cal.getEvents(start,end).filter(e=>e.getId()!==except).map(e=>[+e.getStartTime(),+e.getEndTime()]);
+ const events=(known||cal.getEvents(start,end)).filter(e=>e.getId()!==except).map(e=>[+e.getStartTime(),+e.getEndTime()]);
  const now=Date.now(),list=[];
  for(const [from,to] of rs) for(let m=from;m+duration<=to&&m+duration<1440;m+=15){
   const d=+dateTime_(day,hr_(m));
   if(d>now&&!events.some(([s,e])=>s<d+duration*60000&&e>d))list.push(hr_(m));
  }
  return [...new Set(list)].sort();
+}
+function addDay_(day,n){const d=day_(day);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function eligible_(p,services){return !Array.isArray(p.services)||services.every(s=>p.services.includes(s));}
+function searchAvailability_(c,a){
+ const first=day_(a.day),end=new Date(Date.now()+91*86400000);
+ if(first>end)fail_('INVALID');
+ const days=Array.from({length:7},(_,i)=>addDay_(a.day,i)).filter(d=>day_(d)<=end);
+ if(!days.length)fail_('INVALID');
+ const ss=services_(c,a.services),groups=ss.length===1?[ss]:[ss,...ss.map(s=>[s])];
+ const calendars=Object.entries(c.people).slice(0,20).map(([person,conf])=>{
+  const cal=calendar_(c,person), events=cal.getEvents(dateTime_(days[0],'00:00'),dateTime_(addDay_(days.at(-1),1),'00:00'));
+  return {person,conf,cal,events};
+ });
+ return days.map(day=>({day,slots:calendars.flatMap(({person,conf,cal,events})=>groups.flatMap(services=>{
+  const duration=services.reduce((n,x)=>n+c.services[x],0);
+  if(duration>240||!eligible_(conf,services))return [];
+  return [{person,services,duration,times:openTimes_(c,person,day,duration,cal,null,events)}];
+ }))}));
+}
+function proposed_(c,state,id,a){
+ const old=state.requests.get(id);
+ if(!old||old.status==='encerrado'||!a.option||!Array.isArray(a.option.parts)||!a.option.parts.length||a.option.parts.length>3)fail_('INVALID');
+ const day=a.option.day;day_(day);
+ const booked=new Set([...state.records.values()].filter(x=>x.requestId===id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
+ const seen=new Set();let end=null;
+ const parts=a.option.parts.map(x=>{
+  const person=x.person,time=x.time,start=time_(time),services=services_(c,x.services),duration=duration_(c,{services});
+  if((end!==null&&(start<end||start-end>30))||services.some(s=>!old.services.includes(s)||booked.has(s)||seen.has(s)))fail_('CONFLICT');
+  if(!eligible_(person_(c,person),services)||!openTimes_(c,person,day,duration,calendar_(c,person)).includes(time))fail_('CONFLICT');
+  end=start+duration;services.forEach(s=>seen.add(s));return {person,time,services,duration};
+ });
+ return {...old,proposal:{day,parts}};
 }
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
@@ -156,9 +188,11 @@ function dispatch_(c,p,actor,a){
   const reserved=new Set([...state.records.values()].filter(x=>x.requestId===r.id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
   return {...r,remaining:r.services.filter(s=>!reserved.has(s))};
  });
+ if(a.action==='availability-search'){if(state.pending.size)fail_('PENDING');return searchAvailability_(c,a);}
  if(a.action==='availability'){
   if(state.pending.size)fail_('PENDING');
   const old=state.records.get(a.id), except=old?.person===a.person?old?.eventId:null;
+  if(!eligible_(person_(c,a.person),services_(c,a.services)))return [];
   return openTimes_(c,a.person,a.day,duration_(c,a),calendar_(c,a.person),except);
  }
  if(!UUID.test(a.op||''))fail_('INVALID');
@@ -175,6 +209,10 @@ function dispatch_(c,p,actor,a){
   const item={id,...contact_(a),services:services_(c,a.services),status:'pendente'};
   if(a.day){day_(a.day);item.day=a.day;}if(a.time){time_(a.time);item.time=a.time;}
   if(a.people!==undefined){if(!Array.isArray(a.people)||a.people.length>12||new Set(a.people).size!==a.people.length)fail_('INVALID');for(const id of a.people)person_(c,id);item.people=a.people;}
+  log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
+ }
+ if(a.action==='proposal'){
+  const item=proposed_(c,state,id,a);
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }
  if(a.action==='queue-status'){
@@ -209,7 +247,7 @@ function dispatch_(c,p,actor,a){
  const client=old||request||contact_(a);
  const cal=calendar_(c,a.person), duration=duration_(c,{services:ss});
  const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
- if(!suggested.includes(a.time))fail_('CONFLICT');
+ if(!eligible_(person_(c,a.person),ss)||!suggested.includes(a.time))fail_('CONFLICT');
  const start=dateTime_(a.day,a.time),end=new Date(+start+duration*60000);
  const ev=old?cal.getEventById(old.eventId):null;
  if(old&&(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)))fail_('CONFLICT');

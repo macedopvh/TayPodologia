@@ -104,3 +104,14 @@ textarea{width:100%;resize:vertical;border:1px solid #b49fa4;border-radius:7px;p
 @media(max-width:380px){.filtros-pedidos{grid-template-columns:1fr}.semana{gap:3px}}
 .rel-servicos{margin:0;padding-inline-start:18px;font-size:.9rem}
 button:disabled{opacity:.55;cursor:not-allowed}
+
+#buscador-vagas{width:min(680px,calc(100% - 22px))}
+.encontrar-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.encontrar-filtros .catalogo,.encontrar-filtros>button{grid-column:1/-1}
+.busca-info{margin:12px 0;color:var(--dica)}
+.vagas-grupo h3{margin:12px 0 5px;color:var(--bordo);font-size:1rem}
+.vaga-opcao{border:1px solid var(--linha);border-radius:9px;background:var(--fundo);padding:9px 11px;margin:8px 0}
+.vaga-opcao p{font-size:.88rem;margin:4px 0}
+.vaga-extra{margin-inline-start:7px;color:var(--dica);font-size:.8rem}
+.proposta-salva{padding:7px;margin:5px 0;background:var(--fundo);border-radius:6px}
+@media(max-width:550px){.encontrar-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.encontrar-filtros>.campo:nth-child(3){grid-column:1/-1}}

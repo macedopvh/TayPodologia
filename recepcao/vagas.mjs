@@ -1,0 +1,145 @@
+const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
+const labelDay=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+const ord=(a,b)=>a<b?-1:a>b?1:0;
+export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6,permitirDividir=true}){
+ const pv=new Set(preferidas), matches=[];
+ for(const data of blocos){
+  const grupos=data.slots, all=grupos.filter(s=>s.services.length===servicos.length);
+  const whole=all.flatMap(s=>s.times.map(time=>[{person:s.person,services:s.services,time,duration:s.duration}]));
+  const split=[];
+  if(permitirDividir&&servicos.length>1&&servicos.length<=3){
+   const single=servicos.map(name=>grupos.filter(x=>x.services.length===1&&x.services[0]===name)
+    .flatMap(s=>s.times.map(time=>({person:s.person,services:s.services,time,duration:s.duration})))
+    .sort((a,b)=>ord(a.time,b.time)||ord(a.person,b.person)));
+   const search=(path,used)=>{
+    if(path.length===single.length){if(new Set(path.map(x=>x.person)).size>1)split.push(path);return;}
+    if(split.length>=1800)return;
+    const prev=path.at(-1),end=prev?mins(prev.time)+prev.duration:null;
+    for(let i=0;i<single.length;i++)if(!used.has(i)){
+     const visited=new Set(used).add(i);
+     for(const s of single[i]){
+      const m=mins(s.time);
+      if(end!==null&&(m<end||m-end>30))continue;
+      search([...path,s],visited);
+      if(split.length>=1800)return;
+     }
+    }
+   };
+   search([],new Set());
+  }
+  for(const parts of [...whole,...split]){
+   const start=mins(parts[0].time),end=mins(parts.at(-1).time)+parts.at(-1).duration;
+   const gap=end-start-parts.reduce((n,p)=>n+p.duration,0);
+   const mismatch=parts.filter(p=>pv.size&&!pv.has(p.person)).length;
+   matches.push({day:data.day,parts,start,end,gap,mismatch,dist:hora?Math.abs(start-mins(hora)):start});
+  }
+ }
+ const sorter=(a,b)=>a.mismatch-b.mismatch||(hora?a.dist-b.dist:0)||a.parts.length-b.parts.length||a.gap-b.gap||a.start-b.start||ord(a.parts[0].person,b.parts[0].person);
+ const selecao=(opts)=>{
+  const sorted=opts.sort(sorter);
+  const one=sorted.find(x=>x.parts.length===1),split=sorted.find(x=>x.parts.length>1), alt=sorted.find(x=>x.mismatch>0);
+  const result=new Set([sorted[0],one,split,alt].filter(Boolean));
+  for(const x of sorted)if(result.size<max)result.add(x);
+  return [...result].sort(sorter).slice(0,max);
+ };
+ const sameDay=selecao(matches.filter(x=>x.day===dia));
+ const next=matches.filter(x=>x.day>dia).sort((a,b)=>ord(a.day,b.day))[0]?.day;
+ const alternatives=next?selecao(matches.filter(x=>x.day===next)).slice(0,sameDay.length?2:5):[];
+ return {sameDay,alternatives,next};
+}
+export const rotuloVaga=(day,s,name)=>labelDay(day)+' · '+s.time+' · '+name(s.person)+' · '+s.services.join(' + ')+' ('+s.duration+' min)';
+export function textoProposta(nome,option,nomePessoa){
+ const horario=option.parts.map(slot=>rotuloVaga(option.day,slot,nomePessoa)).join('\n');
+ return 'Olá, '+nome+'! Aqui é da recepção da Tay. Encontramos esta opção:\n'+horario+'\nFunciona para você? A vaga só fica reservada após nossa confirmação.';
+}
+const el=(tag,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;x.className=cls;return x;};
+function button(text,fn,cls=''){
+ const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
+}
+function field(tag,id,title){
+ const wrap=el('div','','campo'),lbl=el('label',title),control=el(tag);lbl.htmlFor=id;control.id=id;wrap.append(lbl,control);return [wrap,control];
+}
+export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,warning}){
+ const dialog=el('dialog');dialog.id='buscador-vagas';dialog.setAttribute('aria-labelledby','buscador-titulo');
+ const title=el('h2','Encontrar horário');title.id='buscador-titulo';
+ const top=el('div','','modal-topo'), close=button('Fechar',()=>dialog.close());top.append(title,close);
+ const intro=el('p','','modal-dica'), f=el('form','','encontrar-filtros');
+ const [d,dia]=field('input','vagas-dia','Dia');dia.type='date';dia.required=true;
+ const [h,hora]=field('input','vagas-hora','Horário de preferência (opcional)');hora.type='time';
+ const [p,pessoa]=field('select','vagas-pessoa','Priorizar profissional');
+ const catalog=el('details','','catalogo'), s=el('summary','Serviços: selecione'), box=el('div','','servicos');catalog.append(s,box);
+ const submit=el('button','Buscar horários','primario');submit.type='submit';
+ f.append(d,h,p,catalog,submit);
+ const info=el('p','','busca-info');info.role='status';info.setAttribute('aria-live','polite');
+ const results=el('div','','resultados-vagas');
+ dialog.append(top,intro,f,info,results);document.body.append(dialog);
+ let context=null, seq=0;
+ const setInfo=t=>{info.textContent=t;};
+ const names=id=>getPeople().find(x=>x.id===id)?.name||id;
+ const selected=()=>[...box.querySelectorAll(':checked')].map(x=>x.value);
+ function invalidar(){
+  seq++;submit.disabled=false;results.replaceChildren();
+  s.textContent='Serviços: '+(selected().join(' + ')||'selecione');
+  setInfo('');
+ }
+ f.addEventListener('change',invalidar);
+ dialog.addEventListener('close',()=>{seq++;submit.disabled=false;});
+ function montar(heading, opts,fragment){
+  if(!opts.length)return;
+  const section=el('section','','vagas-grupo');section.append(el('h3',heading));
+  for(const option of opts){
+   const card=el('div','','vaga-opcao');
+   const meta=option.parts.length>1?'Atendimentos em sequência':names(option.parts[0].person);
+   card.append(el('strong',meta));
+   if(option.mismatch)card.append(el('span','Outra profissional disponível','vaga-extra'));
+   for(const v of option.parts)card.append(el('p',rotuloVaga(option.day,v,names)));
+   const actions=el('div','','item-acoes');
+   const run=fn=>async e=>{
+    const b=e.currentTarget;
+    b.disabled=true;
+    try{await fn();}catch(error){setInfo(error.message||'Não foi possível continuar.');}
+    finally{b.disabled=false;}
+   };
+   if(context.request){
+    actions.append(button('Guardar proposta',run(async()=>{
+     await onProposal(context.request,option,textoProposta(context.request.customer,option,names));dialog.close();
+    }),'primario'));
+   }else if(option.parts.length===1){
+    actions.append(button('Usar horário',()=>{const cfg=context;dialog.close();onChoose(cfg,option.day,option.parts[0]);},'primario'));
+   }
+   card.append(actions);section.append(card);
+  }
+  fragment.append(section);
+ }
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();const servicos=selected(), date=dia.value, pref=hora.value, ctx=context;
+  if(!servicos.length){catalog.open=true;setInfo('Selecione pelo menos um serviço.');return;}
+  const cur=++seq;submit.disabled=true;results.replaceChildren();setInfo('Consultando horários…');
+  const preferidas=pessoa.value?[pessoa.value]:ctx.preferred;
+  try{
+   const raw=await load({day:date,services:servicos});
+   if(cur!==seq)return;
+   const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request)});
+   const today=ctx.request?opts.sameDay:opts.sameDay.filter(o=>o.parts.length===1);
+   const later=ctx.request?opts.alternatives:opts.alternatives.filter(o=>o.parts.length===1);
+   const fragment=document.createDocumentFragment();
+   montar('Vagas no dia escolhido',today,fragment);
+   montar('Alternativas no próximo dia com vaga',later,fragment);
+   results.replaceChildren(fragment);
+   setInfo(today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.');
+  }catch(e){if(cur===seq)setInfo('Disponibilidade não verificada. '+(e?.message||'Tente novamente.'));}
+  finally{if(cur===seq)submit.disabled=false;}
+ });
+ return ({day,hour='',request=null,services=[],preferred=[]}={})=>{
+  context={request,preferred};title.textContent=request?'Buscar vagas para '+request.customer:'Encontrar horário';
+  intro.textContent=warning;dia.min=dayNow();dia.value=day&&day>=dia.min?day:dia.min;hora.value=hour;
+  pessoa.replaceChildren(new Option(preferred.length?'Preferências do pedido':'Qualquer profissional',''),...getPeople().map(x=>new Option(x.name,x.id)));
+  const opts=request?services:getServices();
+  box.replaceChildren(...opts.map(value=>{
+   const b=el('input');b.type='checkbox';b.value=value;b.checked=services.includes(value);
+   const l=el('label');l.append(b,el('span',value));return l;
+  }));
+  invalidar();catalog.open=!services.length;dialog.showModal();dia.focus();
+  if(services.length)f.requestSubmit();
+ };
+}

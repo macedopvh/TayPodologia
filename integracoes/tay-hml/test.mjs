@@ -116,3 +116,20 @@ test('bloqueios externos contam, alterações externas geram divergência; falha
  assert.equal(run({action:'day',day}).pending,true);
  assert.throws(()=>run({action:'new',op:toId(3),...draft,time:'15:00'}),/PENDING/);
 });
+test('busca em lote e proposta preservam disponibilidade; confirmar checa conflito novamente',()=>{
+ const {run,draft,toId,day,calendarA,logs}=harness();
+ const request=run({action:'request',op:toId(1),...draft,services:['Podologia','Manicure']}).id;
+ assert.throws(()=>run({action:'availability-search',...draft},'profissional'),/DENIED/);
+ const days=run({action:'availability-search',...draft,services:['Podologia','Manicure']});
+ assert.equal(days.length,7);
+ assert.ok(days[0].slots.some(s=>s.person==='a'&&s.services.length===2&&s.times.includes('09:00')));
+ const option={day,parts:[{person:'a',time:'09:00',services:['Podologia'],duration:5},{person:'b',time:'09:45',services:['Manicure'],duration:5}]};
+ run({action:'proposal',id:request,op:toId(2),option});
+ assert.equal(logs.length,0);
+ assert.equal(run({action:'queue'})[0].proposal.parts[0].duration,45);
+ assert.equal(run({action:'queue'})[0].remaining.length,2);
+ calendarA.createEvent('bloqueio',new Date(day+'T09:00:00-04:00'),new Date(day+'T09:45:00-04:00'));
+ assert.throws(()=>run({action:'new',op:toId(3),...draft,requestId:request}),/CONFLICT/);
+ run({action:'new',op:toId(4),...draft,requestId:request,person:'b',time:'09:45',services:['Manicure']});
+ assert.deepEqual(run({action:'queue'})[0].remaining,['Podologia']);
+});

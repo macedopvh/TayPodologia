@@ -23,3 +23,9 @@ O botão WhatsApp nas duas listas oferece ações conforme o status, com texto e
 4. Num atendimento fictício do dia, faça chegada → iniciar → concluir e confira a aba **Serviços realizados**. O CSV leva apenas contagens agregadas por profissional e serviço, sem cliente ou WhatsApp. Não serve como folha de repasses.
 
 Execute os testes de regras com `node --test recepcao/agenda.test.mjs`. Antes de liberar uso real, habilitar login Google com lista de pessoas autorizadas e papéis verificados no servidor; validar leitura e escrita em calendários Google de teste separados, com registro de autoria e proteção contra confirmações simultâneas; só depois ativar relatórios financeiros e automação de avisos. Nenhum dado de cliente deve entrar neste preview.
+
+### Buscar vagas antes de cadastrar
+- **Agenda → Encontrar horário:** escolha o dia, serviço(s) e, se quiser, priorize uma profissional ou horário. Se não houver vaga no dia, consulte o próximo dia com resultado dentro da busca de sete dias. Ao escolher, o cadastro recebe a vaga preenchida.
+- **Fila → Buscar horários para este pedido:** vêm escolhidos os serviços pendentes e as preferências já anotadas. Até três serviços podem ser sugeridos em sequência com profissionais diferentes, com intervalo de até 30 min entre eles. Também é possível desmarcar serviços para buscá-los separadamente.
+- **Guardar proposta** não ocupa a vaga nem envia mensagem. O cartão passa a mostrar a proposta e permite revisá-la no WhatsApp. Após o cliente aceitar, confirme os serviços individualmente; a disponibilidade é validada novamente e o cartão fica Parcial enquanto houver serviços pendentes.
+- Nesta demonstração, durações e profissionais são fictícios; os dados só ficam no navegador. A página conectada não usa a demonstração como fallback.
