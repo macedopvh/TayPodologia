@@ -237,6 +237,7 @@ const abrirBusca=instalarBuscador({
   });
  },
  onChoose:(_cfg,day,slot)=>abrirEditor(null,null,[],{...slot,day}),
+ onParallel:option=>abrirPedido(option),
  onProposal:(req,option)=>{
   const atual=ler(), p=atual.pedidos.find(x=>x.id===req.id), s=p&&consultarPedido(p,atual.agenda);
   if(!s||!ABERTOS.includes(s.estado)||option.parts.some(slot=>slot.services.some(x=>!s.faltam.includes(x))))throw Error('O pedido mudou. Atualize a fila e refaça a busca.');
@@ -285,9 +286,23 @@ function atualizarPedido(){
  $('resumo-pedido-profs').textContent=ps.length?ps.join(', '):'Sem preferência';
  rascunho($('erro-pedido'),'');
 }
-$('novo-pedido').addEventListener('click',()=>{
- formPedido.reset();formPedido.querySelectorAll('details').forEach(d=>d.open=false);atualizarPedido();$('pedido-editor').showModal();$('pedido-cliente').focus();
-});
+let paraleloEmEdicao=null;
+function abrirPedido(option=null){
+ paraleloEmEdicao=option;formPedido.reset();
+ formPedido.querySelectorAll('details').forEach(d=>d.open=false);
+ const nota=$('pedido-paralelo');nota.hidden=!option;nota.replaceChildren();
+ $('titulo-pedido-editor').textContent=option?'Preparar atendimento simultâneo':'Registrar pré-agendamento';
+ for(const b of formPedido.querySelectorAll('input[name="servico"],input[name="preferencia"],#pedido-data,#pedido-hora'))b.disabled=Boolean(option);
+ if(option){
+  const parts=option.parts;
+  for(const b of formPedido.querySelectorAll('input[name="servico"]'))b.checked=parts.some(v=>v.services.includes(b.value));
+  for(const b of formPedido.querySelectorAll('input[name="preferencia"]'))b.checked=parts.some(v=>v.person===b.value);
+  $('pedido-data').value=option.day;$('pedido-hora').value=parts[0].time;
+  nota.append(el('strong','Mesmo horário, duas profissionais'),...parts.map(v=>el('p',rotuloVaga(option.day,v,id=>id))));
+ }
+ atualizarPedido();$('pedido-editor').showModal();$('pedido-cliente').focus();
+}
+$('novo-pedido').addEventListener('click',()=>abrirPedido());
 $('fechar-pedido').addEventListener('click',()=>$('pedido-editor').close());
 formPedido.addEventListener('input',atualizarPedido);
 formPedido.addEventListener('submit',event=>{
@@ -297,7 +312,13 @@ formPedido.addEventListener('submit',event=>{
   validarContato(p.cliente,p.telefone);
   if(!p.servicos.length)throw new Error('Selecione pelo menos um serviço.');
   if(p.data&&!dataValida(p.data))throw new Error('Informe uma data válida.');
-  const atual=ler();salvar({...atual,pedidos:[p,...atual.pedidos]});
+  const atual=ler(), option=paraleloEmEdicao;
+  if(option){
+   if(option.parts.some(v=>!horariosLivres({data:option.day,profissional:v.person,duracao:v.duration},atual.agenda).includes(v.time)))throw Error('Uma das vagas mudou. Volte à busca.');
+   p.proposta={day:option.day,parts:option.parts};
+  }
+  salvar({...atual,pedidos:[p,...atual.pedidos]});
+  if(option)visao('pedidos');
   $('pedido-editor').close();$('busca-pedidos').value='';$('filtro-pedidos').value='abertos';render();notificar('Pedido registrado. Nenhum horário foi reservado.');
  }catch(e){rascunho($('erro-pedido'),e.message);}
 });

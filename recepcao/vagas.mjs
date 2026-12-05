@@ -2,13 +2,13 @@ import { podeEmParalelo } from './agenda.mjs';
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 const labelDay=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 const ord=(a,b)=>a<b?-1:a>b?1:0;
-export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6,permitirDividir=true}){
+export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6,permitirDividir=true,permitirParalelo=permitirDividir}){
  const pv=new Set(preferidas), matches=[];
  for(const data of blocos){
   const grupos=data.slots, all=grupos.filter(s=>s.services.length===servicos.length);
   const whole=all.flatMap(s=>s.times.map(time=>[{person:s.person,services:s.services,time,duration:s.duration}]));
   const split=[],parallel=[];
-  if(permitirDividir&&servicos.length>1&&servicos.length<=3){
+  if((permitirDividir||permitirParalelo)&&servicos.length>1&&servicos.length<=3){
    const single=servicos.map(name=>grupos.filter(x=>x.services.length===1&&x.services[0]===name)
     .flatMap(s=>s.times.map(time=>({person:s.person,services:s.services,time,duration:s.duration})))
     .sort((a,b)=>ord(a.time,b.time)||ord(a.person,b.person)));
@@ -26,8 +26,8 @@ export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6
      }
     }
    };
-   search([],new Set());
-   if(servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]])){
+   if(permitirDividir)search([],new Set());
+   if(permitirParalelo&&servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]])){
     const mesmoHorario=new Map();
     for(const s of single[1]){
      if(!mesmoHorario.has(s.time))mesmoHorario.set(s.time,[]);
@@ -54,7 +54,10 @@ export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6
  const sameDay=selecao(matches.filter(x=>x.day===dia));
  const next=matches.filter(x=>x.day>dia).sort((a,b)=>ord(a.day,b.day))[0]?.day;
  const alternatives=next?selecao(matches.filter(x=>x.day===next)).slice(0,sameDay.length?2:5):[];
- return {sameDay,alternatives,next};
+ // The next ordinary vacancy may be earlier than the next shared slot.
+ const nextParallel=matches.filter(x=>x.day>dia&&x.mode==='parallel')
+  .sort((a,b)=>ord(a.day,b.day)||sorter(a,b))[0]||null;
+ return {sameDay,alternatives,next,nextParallel};
 }
 export const rotuloVaga=(day,s,name)=>labelDay(day)+' · '+s.time+' · '+name(s.person)+' · '+s.services.join(' + ')+' ('+s.duration+' min)';
 export function textoProposta(nome,option,nomePessoa){
@@ -69,7 +72,7 @@ function button(text,fn,cls=''){
 function field(tag,id,title){
  const wrap=el('div','','campo'),lbl=el('label',title),control=el(tag);lbl.htmlFor=id;control.id=id;wrap.append(lbl,control);return [wrap,control];
 }
-export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,warning}){
+export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,onParallel,warning}){
  const dialog=el('dialog');dialog.id='buscador-vagas';dialog.setAttribute('aria-labelledby','buscador-titulo');
  const title=el('h2','Encontrar horário');title.id='buscador-titulo';
  const top=el('div','','modal-topo'), close=button('Fechar',()=>dialog.close());top.append(title,close);
@@ -79,7 +82,11 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
  const [p,pessoa]=field('select','vagas-pessoa','Priorizar profissional');
  const catalog=el('details','','catalogo'), s=el('summary','Serviços: selecione'), box=el('div','','servicos');catalog.append(s,box);
  const submit=el('button','Buscar horários','primario');submit.type='submit';
- f.append(d,h,p,catalog,submit);
+ const junto=button('Buscar mãos e pés no mesmo horário',()=>{
+  for(const b of box.querySelectorAll('input'))b.checked=['Manicure','Pedicure'].includes(b.value);
+  invalidar();f.requestSubmit();
+ });
+ f.append(d,h,p,catalog,junto,submit);
  const info=el('p','','busca-info');info.role='status';info.setAttribute('aria-live','polite');
  const results=el('div','','resultados-vagas');
  dialog.append(top,intro,f,info,results);document.body.append(dialog);
@@ -115,6 +122,10 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
     actions.append(button('Guardar proposta',run(async()=>{
      await onProposal(context.request,option,textoProposta(context.request.customer,option,names));dialog.close();
     }),'primario'));
+   }else if(option.mode==='parallel'&&onParallel){
+    actions.append(button('Preparar agendamento',()=>{
+     dialog.close();onParallel(option);
+    },'primario'));
    }else if(option.parts.length===1){
     actions.append(button('Usar horário',()=>{const cfg=context;dialog.close();onChoose(cfg,option.day,option.parts[0]);},'primario'));
    }
@@ -130,14 +141,18 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   try{
    const raw=await load({day:date,services:servicos});
    if(cur!==seq)return;
-   const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request)});
-   const today=ctx.request?opts.sameDay:opts.sameDay.filter(o=>o.parts.length===1);
-   const later=ctx.request?opts.alternatives:opts.alternatives.filter(o=>o.parts.length===1);
+   const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request),permitirParalelo:Boolean(ctx.request||onParallel)});
+   const today=opts.sameDay,later=opts.alternatives;
+   const pair=servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]]);
+   const preferredPair=today.find(o=>o.mode==='parallel');
+   const futurePair=opts.nextParallel;
    const fragment=document.createDocumentFragment();
-   montar('Vagas no dia escolhido',today,fragment);
-   montar('Alternativas no próximo dia com vaga',later,fragment);
+   if(preferredPair)montar('Mãos e pés no mesmo horário',today.filter(o=>o.mode==='parallel'),fragment);
+   else if(futurePair)montar('Próximo horário em que as duas podem atender juntas', [futurePair],fragment);
+   montar(preferredPair?'Outras vagas no dia escolhido':'Vagas no dia escolhido',today.filter(o=>o.mode!=='parallel'),fragment);
+   montar('Alternativas no próximo dia com vaga',later.filter(o=>o!==futurePair||preferredPair),fragment);
    results.replaceChildren(fragment);
-   setInfo(today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.');
+   setInfo(pair&&!preferredPair?(futurePair?'As duas profissionais não têm um horário em comum no dia escolhido. Veja a próxima opção juntas.':'Não há duas profissionais livres ao mesmo tempo para mãos e pés nos próximos 7 dias.'):(servicos.includes('Manicure e pedicure')&&!ctx.request?'Para marcar mãos e pés com duas profissionais, use “Buscar mãos e pés no mesmo horário”.':today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.'));
   }catch(e){if(cur===seq)setInfo('Disponibilidade não verificada. '+(e?.message||'Tente novamente.'));}
   finally{if(cur===seq)submit.disabled=false;}
  });
@@ -150,6 +165,7 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
    const b=el('input');b.type='checkbox';b.value=value;b.checked=services.includes(value);
    const l=el('label');l.append(b,el('span',value));return l;
   }));
+  junto.hidden=Boolean(request)||!onParallel||!['Manicure','Pedicure'].every(v=>opts.includes(v));
   invalidar();catalog.open=!services.length;dialog.showModal();dia.focus();
   if(services.length)f.requestSubmit();
  };

@@ -34,3 +34,16 @@ test('sugere mãos e pés juntos só quando há duas profissionais livres no mes
  assert.ok(r.sameDay.some(x=>x.mode==='split'));
  assert.match(textoProposta('Cliente teste',simultaneo[0],id=>id),/mãos e pés ao mesmo tempo/);
 });
+test('na agenda direta permite simultâneo acionável sem liberar sequências',()=>{
+ const r=montarOpcoes([{day:a,slots:[row('A',['Manicure'],30,['10:00']),row('B',['Pedicure'],30,['10:00','10:30'])]}],{
+  dia:a,servicos:['Manicure','Pedicure'],permitirDividir:false,permitirParalelo:true
+ });
+ assert.deepEqual(r.sameDay.map(x=>x.mode),['parallel']);
+});
+test('encontra a próxima vaga simultânea mesmo quando há uma vaga comum antes',()=>{
+ const c='2026-12-09';
+ const r=montarOpcoes([{day:a,slots:[]},{day:b,slots:[row('A',['Manicure','Pedicure'],60,['09:00'])]},
+  {day:c,slots:[row('A',['Manicure'],30,['11:00']),row('B',['Pedicure'],30,['11:00'])]}],{dia:a,servicos:['Manicure','Pedicure']});
+ assert.equal(r.next,b);assert.equal(r.nextParallel.day,c);
+ assert.deepEqual(r.nextParallel.parts.map(x=>x.person),['A','B']);
+});
