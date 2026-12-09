@@ -11,7 +11,17 @@
 <main class="wrap">
 <div class="intro"><div><p class="selo">GOOGLE AGENDA + FILA COMPARTILHADA</p><h1>Agenda conectada</h1><p class="sub">Use somente nomes e contatos fictícios.</p></div><button id="sair" hidden>Sair</button></div>
 <p id="msg" class="aviso" role="status" aria-live="polite">Verificando conexão…</p>
-<p id="entrada" hidden><a class="primario abrir-whatsapp" href="/api/tay-hml?op=login">Entrar com Google</a> <a class="abrir-whatsapp" href="../">Abrir demonstração local</a></p>
+<section id="entrada" hidden aria-label="Acesso à agenda de homologação">
+ <form id="acesso">
+  <h2>Entrar no painel</h2>
+  <p class="modal-dica">Use o usuário e o código fornecidos pela administração da TAY.</p>
+  <div class="campo"><label for="acesso-usuario">Usuário</label><input id="acesso-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="45" required></div>
+  <div class="campo"><label for="acesso-codigo">Código de acesso</label><input id="acesso-codigo" type="password" autocomplete="current-password" maxlength="32" required></div>
+  <p id="acesso-erro" class="erro" role="alert" hidden></p>
+  <button id="acesso-enviar" class="primario" type="submit">Entrar</button>
+ </form>
+ <a class="abrir-whatsapp" href="../">Abrir demonstração local</a>
+</section>
 <div id="sessao" hidden>
 <nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda do dia</button><button data-tab="fila" aria-pressed="false">Fila compartilhada</button><button data-tab="relatorio" aria-pressed="false">Serviços realizados</button></nav>
 <section class="agenda" id="tab-agenda" aria-label="Agenda">
@@ -37,8 +47,9 @@
  <div class="modal-topo"><h2 id="titulo"></h2><button type="button" id="fechar" aria-label="Fechar formulário">×</button></div>
  <div id="paralelo" class="proposta-salva" hidden></div>
  <div class="form-grade">
- <div class="campo"><label for="cliente">Nome fictício</label><input id="cliente" maxlength="60" placeholder="Cliente teste Ana" autocomplete="off" required></div>
- <div class="campo"><label for="fone">WhatsApp fictício</label><input id="fone" type="tel" maxlength="25" placeholder="(00) 90000-1234" required></div>
+ <div class="campo"><label for="cliente">Quem será atendido (nome fictício)</label><input id="cliente" maxlength="60" placeholder="Cliente teste Ana" autocomplete="off" required></div>
+ <div class="campo"><label for="contato">Nome de quem entrou em contato (opcional)</label><input id="contato" maxlength="60" placeholder="Contato teste Ana" autocomplete="off"></div>
+ <div class="campo"><label for="fone">WhatsApp fictício do contato</label><input id="fone" type="tel" maxlength="25" placeholder="(00) 90000-1234" required></div>
  <div class="campo" id="campo-prof"><label for="prof">Profissional</label><select id="prof"></select></div>
  <div class="campo" id="campo-pref" hidden><label for="pref">Preferências (opcional)</label><select id="pref" multiple size="3"></select></div>
  <div class="campo"><label for="data">Data</label><input id="data" type="date"></div>

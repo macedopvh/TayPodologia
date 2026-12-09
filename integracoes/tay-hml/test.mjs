@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash, createHmac } from 'node:crypto';
 import vm from 'node:vm';
 import { makeHandler, seal, unseal } from '../../api/tay-hml.mjs';
 
-const origin='https://tay-preview.example.com', secret='s'.repeat(40);
-const env={TAY_HML_ENABLED:'1',TAY_HML_ORIGIN:origin,TAY_GOOGLE_CLIENT_ID:'mock-client',TAY_GOOGLE_CLIENT_SECRET:'mock-oauth-secret',TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:'https://script.google.com/macros/s/TEST/exec',TAY_HML_BRIDGE_SECRET:'b'.repeat(41)};
+const origin='https://tay-preview.vercel.app', secret='s'.repeat(40);
+const env={TAY_HML_ENABLED:'1',TAY_HML_ORIGIN:origin,TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:'https://script.google.com/macros/s/TEST/exec',TAY_HML_BRIDGE_SECRET:'b'.repeat(41)};
 const request=async(env,override={},transport=()=>{throw Error('unexpected network');})=>{
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(body){this.body=body;},end(){}};
  await makeHandler(env,transport)({method:'POST',query:{},headers:{host:new URL(origin).host,origin,'content-type':'application/json'},body:{action:'profile'},...override},res);
@@ -17,37 +18,52 @@ test('API denies disabled and Production; unauthenticated and unexpected origins
  assert.equal((await request(env)).code,401);
  assert.equal((await request(env,{headers:{host:new URL(origin).host,origin:'https://else.test','content-type':'application/json'}})).code,403);
 });
-test('OAuth initiates PKCE and rejects callback without the original signed state',async()=>{
- const login=await request(env,{method:'GET',query:{op:'login'}});
- const u=new URL(login.headers.Location);
- assert.equal(u.searchParams.get('code_challenge_method'),'S256');
- assert.equal(u.searchParams.get('scope'),'openid email');
- const c=login.headers['Set-Cookie'].split(';')[0];
- const headers={host:new URL(origin).host,cookie:c};
- const fake=await request(env,{method:'GET',query:{op:'callback',code:'test',state:'wrong'},headers});
- assert.equal(fake.headers.Location,'/recepcao/conectada/?login=negado');
- const good=await request(env,{method:'GET',query:{op:'callback',code:'test',state:u.searchParams.get('state')},headers},async(url,opt)=>{
-  if(url.endsWith('/token')){
-   assert.equal(opt.body.get('code'),'test');assert.ok(opt.body.get('code_verifier'));
-   return Response.json({access_token:'mock'});
-  }
-  assert.equal(opt.headers.Authorization,'Bearer mock');
-  return Response.json({sub:'testid',email:'TEST@example.com',email_verified:true});
+const key=env.TAY_HML_BRIDGE_SECRET;
+const sign=s=>createHmac('sha256',key).update(s).digest('base64url');
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const credentials={login:'admin-teste',code:'a'.repeat(32)};
+const stamp='z'.repeat(43);
+const cookieOf=r=>r.headers['Set-Cookie'].split(';')[0];
+
+test('login local usa somente o verificador na ponte e guarda sessão curta em cookie',async()=>{
+ const r=await request(env,{query:{op:'login'},body:credentials},async(url,opts)=>{
+  assert.equal(url,env.TAY_HML_BRIDGE_URL);
+  const {p,sig}=JSON.parse(opts.body);
+  assert.equal(sig,sign(p));
+  const q=JSON.parse(Buffer.from(p,'base64url').toString());
+  assert.equal(q.kind,'login');assert.equal(q.actor,credentials.login);
+  assert.equal(q.proof,hash(credentials.code));
+  assert.ok(!('code' in q));
+  return Response.json({ok:true,data:{stamp}});
  });
- const token=good.headers['Set-Cookie'][1].split(';')[0].split('=')[1];
- assert.equal(unseal(token,secret).email,'test@example.com');
+ const raw=r.headers['Set-Cookie'];
+ assert.equal(r.code,200);assert.match(raw,/HttpOnly; Secure; SameSite=Strict; Max-Age=3600/);
+ const token=cookieOf(r).split('=')[1], decoded=unseal(token,secret);
+ assert.equal(decoded.actor,credentials.login);assert.equal(decoded.stamp,stamp);
  assert.equal(unseal(token+'x',secret),null);
+ assert.notEqual(decoded.proof,hash(credentials.code));
+ assert.equal((await request(env,{method:'GET',query:{op:'login'}})).code,405);
 });
-test('proxy forwards only trusted identity and treats upstream outage as unavailable',async()=>{
- const session=seal({kind:'session',email:'reception@example.com',exp:Date.now()+120000},secret);
+test('código errado, limitação e desligamento não concedem cookie',async()=>{
+ const invalid=await request(env,{query:{op:'login'},body:{...credentials,code:'curto'}});
+ assert.equal(invalid.code,401);
+ const wrong=await request(env,{query:{op:'login'},body:credentials},async()=>Response.json({ok:false,code:'DENIED'}));
+ assert.equal(wrong.code,401);assert.equal(wrong.headers['Set-Cookie'],undefined);
+ const limit=await request(env,{query:{op:'login'},body:credentials},async()=>Response.json({ok:false,code:'LIMIT'}));
+ assert.equal(limit.code,429);assert.equal(limit.headers['Set-Cookie'],undefined);
+});
+test('proxy envia identidade assinada, encerra acesso revogado e falha fechada na queda',async()=>{
+ const session=seal({kind:'sheet-session',actor:'recepcao-teste',stamp,exp:Date.now()+120000},secret);
  const headers={host:new URL(origin).host,origin,'content-type':'application/json',cookie:'__Host-tay-hml='+session};
- const r=await request(env,{headers,body:{action:'profile',actor:'other@example.com'}},async(url,opt)=>{
+ const r=await request(env,{headers,body:{action:'profile',actor:'admin-teste',role:'admin'}},async(url,opt)=>{
   const q=JSON.parse(opt.body), payload=JSON.parse(Buffer.from(q.p,'base64url').toString());
-  assert.equal(payload.actor,'reception@example.com');
+  assert.equal(payload.actor,'recepcao-teste');assert.equal(payload.stamp,stamp);
   return Response.json({ok:true,data:{role:'recepcao'}});
  });
  assert.equal(r.code,200);
  assert.equal((await request(env,{headers},async()=>new Response('error',{status:502}))).code,503);
+ const revoked=await request(env,{headers},async()=>Response.json({ok:false,code:'REVOKED'}));
+ assert.equal(revoked.code,401);assert.match(revoked.headers['Set-Cookie'],/Max-Age=0/);
 });
 
 function harness(){
@@ -181,4 +197,53 @@ test('falha durante gravação do segundo evento não confirma parcialmente no p
  const data=run({action:'day',day});
  assert.equal(data.pending,true);assert.deepEqual(data.rows,[]);
  assert.deepEqual(calendarA.getEvents(new Date(day+'T00:00:00-04:00'),new Date(day+'T23:59:00-04:00')),[]);
+});
+
+test('ponte lê o perfil do Sheets, nega duplicados e revoga sessão ao desativar ou trocar código',()=>{
+ const header=['Usuário','Perfil','Ativo','Profissional','Verificador'];
+ const user=[credentials.login,'admin','SIM','',hash(credentials.code)];
+ const sheet=[header,user,['recepcao-teste','recepcao','SIM','',hash('b'.repeat(32))]];
+ const props={TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SHEET:'testsheet'};
+ const cache=new Map();
+ const v=vm.createContext({
+  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]})},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>sheet.length,getRange:()=>({getDisplayValues:()=>sheet})}:null})},
+  LockService:{getScriptLock:()=>({tryLock:()=>true,hasLock:()=>true,releaseLock(){}})},
+  CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x)})},
+  ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>s})},
+  Utilities:{base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest(),newBlob:b=>({getDataAsString:()=>b.toString()}),base64DecodeWebSafe:s=>Buffer.from(s,'base64url')}
+ });
+ vm.runInContext(readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),v);
+ let n=0;
+ const run=(payload, signed=true)=>{
+  const p=Buffer.from(JSON.stringify({ts:Date.now(),nonce:String(++n).padStart(32,'0'),...payload})).toString('base64url');
+  return JSON.parse(v.doPost({postData:{contents:JSON.stringify({p,sig:signed?sign(p):'inválida'})}}));
+ };
+ const login={kind:'login',actor:credentials.login,proof:user[4],source:'x'.repeat(43)};
+ assert.equal(run(login,false).code,'DENIED');
+ const session={kind:'session',actor:credentials.login,stamp:run(login).data.stamp,input:{action:'profile',role:'financeiro'}};
+ assert.equal(run(session).data.role,'admin');
+ user[2]='NÃO';
+ assert.equal(run(login).code,'DENIED');
+ assert.equal(run(session).code,'REVOKED');
+ user[2]='SIM';
+ sheet.push([...user]);
+ assert.equal(run(session).code,'REVOKED');
+ sheet.pop();
+ user[4]=hash('c'.repeat(32));
+ assert.equal(run(session).code,'REVOKED');
+ assert.equal(run(login).code,'DENIED');
+ for(let i=0;i<5;i++)run(login);
+ assert.equal(run(login).code,'LIMIT');
+});
+
+test('contato da família fica separado ao confirmar, visível só para recepção ou admin',()=>{
+ const {run,draft,toId,day}=harness();
+ const contactName='Contato teste Ana';
+ const request=run({action:'request',...draft,customer:'Cliente teste Miguel',contactName,op:toId(80)}).id;
+ run({action:'new',...draft,requestId:request,op:toId(81)});
+ const admin=run({action:'day',day},'admin').rows[0];
+ assert.equal(admin.customer,'Cliente teste Miguel');assert.equal(admin.contactName,contactName);
+ assert.equal(run({action:'day',day},'profissional').rows[0].contactName,undefined);
+ assert.throws(()=>run({action:'request',...draft,contactName:'Uma pessoa real',op:toId(82)}),/INVALID/);
 });

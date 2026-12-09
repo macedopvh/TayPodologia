@@ -1,3 +1,7 @@
 #sair{margin-inline-start:auto} #entrada a{margin:5px 4px 5px 0} #disponibilidade{margin-top:12px}
 #disponibilidade label{margin-top:8px} #campo-pref select{min-height:80px} #sessao .filtros{margin:8px 0}
 #sessao .lista:empty{padding:.5rem 0} button:disabled{opacity:.56} .item-acoes{justify-content:flex-start}
+#acesso{max-width:430px;padding:18px;background:#fff;border:1px solid #cfc9c5;border-radius:12px}
+#acesso h2{margin:0 0 6px;color:#5c1524}
+#acesso .campo{margin:10px 0}
+#acesso-enviar{margin-top:6px;width:100%;min-height:44px}

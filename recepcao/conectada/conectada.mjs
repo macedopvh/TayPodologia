@@ -53,8 +53,8 @@ const agrupar=itens=>agruparAtendimentos(itens,x=>({grupo:x.groupId,pedido:x.req
 function listDay(x,agrupado=false){
  const actions=[];
  if(recepcao()&&!pauseActions){
-  if(x.status==='confirmado')actions.push(['Copiar confirmação',()=>copy('Olá, '+x.customer+'! Seu horário na Tay está confirmado para '+x.day.split('-').reverse().join('/')+' às '+x.time+'.')]);
-  if(['confirmado','chegou'].includes(x.status))actions.push(['Copiar aviso de atraso',()=>copy('Olá, '+x.customer+'! Aqui é da recepção da Tay. Seu atendimento das '+x.time+' sofreu um atraso. Pedimos desculpas e vamos te atualizar por aqui.')]);
+  if(x.status==='confirmado')actions.push(['Copiar confirmação',()=>copy('Olá, '+(x.contactName||x.customer)+'! O horário de '+x.customer+' na Tay está confirmado para '+x.day.split('-').reverse().join('/')+' às '+x.time+'.')]);
+  if(['confirmado','chegou'].includes(x.status))actions.push(['Copiar aviso de atraso',()=>copy('Olá, '+(x.contactName||x.customer)+'! Aqui é da recepção da Tay. O atendimento de '+x.customer+' das '+x.time+' sofreu um atraso. Pedimos desculpas e vamos te atualizar por aqui.')]);
   if(x.status==='confirmado')actions.push(['Remarcar',()=>open('move',x)],['Registrar chegada',()=>operation({action:'status',id:x.id,rev:x.rev,status:'chegou'},'Chegada registrada.')],['Não compareceu',()=>{if(confirm('Registrar ausência?'))operation({action:'status',id:x.id,rev:x.rev,status:'falta'},'Ausência registrada.');}]);
   if(['confirmado','chegou'].includes(x.status))actions.push(['Cancelar',()=>{if(confirm('Cancelar e liberar o horário de teste?'))operation({action:'status',id:x.id,rev:x.rev,status:'cancelado'},'Atendimento cancelado.');}]);
   if(['chegou','em_atendimento'].includes(x.status)){
@@ -62,7 +62,7 @@ function listDay(x,agrupado=false){
    actions.push([next==='concluido'?'Concluir':'Iniciar',()=>operation({action:'status',id:x.id,rev:x.rev,status:next},'Atendimento atualizado.')]);
   }
  }
- return line(agrupado?person(x.person):x.time+' · '+x.customer,[agrupado?x.services.join(', '):person(x.person)+' · '+x.services.join(', '),labels[x.status]],actions);
+ return line(agrupado?person(x.person):x.time+' · '+x.customer,[agrupado?x.services.join(', '):person(x.person)+' · '+x.services.join(', '),labels[x.status],x.contactName?'Contato: '+x.contactName:''],actions);
 }
 function listGroup(group){
  if(group.length===1)return listDay(group[0]);
@@ -83,9 +83,9 @@ function listQueue(x){
   for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
  }
  if(!done&&!parts.length)a.push(buscar);
- if(!done)extras.push(['Copiar resposta',()=>copy('Olá, '+x.customer+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
+ if(!done)extras.push(['Copiar resposta',()=>copy('Olá, '+(x.contactName||x.customer)+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
  const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':labels[x.status];
- return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,'Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada · sem reserva',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras);
+ return line(x.customer,[x.status==='encerrado'?'Encerrado':pending,x.contactName?'Contato: '+x.contactName:'','Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada · sem reserva',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras);
 }
 async function refresh(){
  const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';
@@ -146,8 +146,8 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  const nota=$('paralelo');nota.hidden=!parallel;nota.replaceChildren();
  if(parallel)nota.append(node('strong','Mesmo horário, duas profissionais'),...chosen.map(v=>node('p',rotuloVaga(parallel.day,v,person))));
  $('titulo').textContent=parallel?'Confirmar atendimento simultâneo':req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
- $('cliente').value=x?.customer||'';$('fone').value=x?.phone||'';
- $('cliente').readOnly=Boolean(x);$('fone').readOnly=Boolean(x);
+ $('cliente').value=x?.customer||'';$('contato').value=x?.contactName||'';$('fone').value=x?.phone||'';
+ $('cliente').readOnly=$('contato').readOnly=$('fone').readOnly=Boolean(x);
  $('campo-prof').hidden=req||Boolean(parallel);$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
  $('prof').disabled=req||move;$('prof').value=vaga?.person||x?.person||'';
  $('data').disabled=$('hora').disabled=$('pref').disabled=Boolean(parallel);
@@ -177,7 +177,7 @@ form.addEventListener('submit',async e=>{
  e.preventDefault();if(!ctx||form.dataset.busy)return;
  const {mode,x,linked,op,parallel}=ctx,ss=services();
  if(!ss.length){$('erro').textContent='Selecione o serviço.';return;}
- const a={action:mode,op,customer:$('cliente').value,phone:$('fone').value,day:$('data').value,services:ss};
+ const a={action:mode,op,customer:$('cliente').value,contactName:$('contato').value,phone:$('fone').value,day:$('data').value,services:ss};
  if(parallel){a.parts=parallel.parts.map(v=>({person:v.person,time:v.time,services:v.services}));}
  else if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
  else{a.person=$('prof').value;a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
@@ -196,6 +196,22 @@ form.addEventListener('submit',async e=>{
  finally{form.dataset.busy='';$('salvar').disabled=false;$('fechar').disabled=false;}
 });
 dialog.addEventListener('cancel',e=>{if(form.dataset.busy)e.preventDefault();});
+$('acesso').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if($('acesso-enviar').disabled)return;
+ $('acesso-enviar').disabled=true;
+ $('acesso-erro').hidden=true;
+ try{
+  await api({login:$('acesso-usuario').value,code:$('acesso-codigo').value},'login');
+  $('acesso-codigo').value='';
+  location.replace(location.pathname);
+ }catch(e){
+  $('acesso-codigo').value='';
+  $('acesso-erro').textContent=e.message;
+  $('acesso-erro').hidden=false;
+  $('acesso-codigo').focus();
+ }finally{$('acesso-enviar').disabled=false;}
+});
 for(const id of ['dia','de','ate'])$(id).value=today;
 try{
  profile=await api({action:'profile'});
@@ -206,4 +222,8 @@ try{
  for(const n of document.querySelectorAll('[data-tab]'))n.hidden=profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
  $('criar').hidden=!recepcao();$('sessao').hidden=false;$('sair').hidden=false;
  tab(profile.role==='financeiro'?'relatorio':'agenda');
-}catch(e){message(e.status===401&&new URLSearchParams(location.search).get('login')?'Não foi possível autorizar esta conta Google.':e.message);$('entrada').hidden=false;if(e.status===503)$('entrada').querySelector('a').hidden=true;if(e.status===403)$('sair').hidden=false;}
+}catch(e){
+ message(e.status===401?'Agenda de homologação. Entre para continuar.':e.message);
+ $('entrada').hidden=false;
+ $('acesso').hidden=e.status!==401;
+}
