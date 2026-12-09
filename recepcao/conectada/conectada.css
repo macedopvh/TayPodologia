@@ -5,3 +5,8 @@
 #acesso h2{margin:0 0 6px;color:#5c1524}
 #acesso .campo{margin:10px 0}
 #acesso-enviar{margin-top:6px;width:100%;min-height:44px}
+#msg.aviso-discreto{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;margin:0;padding:0;border:0;white-space:nowrap}
+#entrada .abrir-whatsapp{margin-top:12px}
+#entrada #acesso h2{margin-bottom:4px}
+#mapa>p{font-size:.9rem;color:var(--dica)}
+#tab-relatorio .lista{margin-top:12px}

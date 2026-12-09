@@ -1,6 +1,7 @@
 import { PROFISSIONAIS, SERVICOS, DURACOES, agoraEmPortoVelho, dadosFicticios, pedidosFicticios, mudarDia, rotuloData, dataValida, minutos, exibirHora, validarMarcacao, validarMesmoPedido, consultarPedido, podeAvancar, ESTADOS, ABERTOS, validarContato, telefoneNormalizado, calcularLembretes, acoesWhatsapp, textoWhatsapp, linkWhatsapp, buscaCombina, semanaDe, horariosLivres, resumoRealizados, csvRealizados, agruparAtendimentos } from './agenda.mjs';
 import { instalarBuscador, rotuloVaga, textoProposta } from './vagas.mjs';
 
+import { mostrarMapa, instalarModos } from './painel-dia.mjs';
 const $=id=>document.getElementById(id);
 const chave='tay-recepcao-hml-v1';
 const dia=$('dia'), filtro=$('filtro'), situacao=$('situacao'), lista=$('lista');
@@ -64,6 +65,7 @@ adicionarOpcoes($('servicos'),'servico',SERVICOS);
 adicionarOpcoes($('pedido-servicos'),'servico',SERVICOS);
 adicionarOpcoes($('pedido-profs'),'preferencia',PROFISSIONAIS);
 
+const modos=instalarModos();
 const visoes=['agenda','pedidos','relatorio'];
 function visao(nome){
  notificar('');
@@ -117,7 +119,7 @@ function proximosAtendimentos(diaSelecionado,doDia,agora){
 }
 function acoesExtras(acoes){
  if(!acoes.childElementCount)return null;
- const extras=el('details',null,'mais-acoes');extras.append(el('summary','Mais opções'),acoes);return extras;
+ const extras=el('details',null,'mais-acoes');extras.append(el('summary','Outras ações'),acoes);return extras;
 }
 function render(){
  dados=ler();
@@ -126,6 +128,11 @@ function render(){
  renderSemana(agora);
  const doDia=dados.agenda.filter(a=>a.data===dia.value&&(!filtro.value||a.profissional===filtro.value));
  proximosAtendimentos(dia.value,doDia,agora);
+ const semana=new Date(dia.value+'T12:00:00Z').getUTCDay();
+ mostrarMapa($('mapa'),{day:dia.value,now:agora,people:PROFISSIONAIS.filter(id=>!filtro.value||filtro.value===id).map(id=>({
+  id,name:id,work:semana===0?[]:[[450,semana===6?900:1080]],
+  busy:doDia.filter(a=>a.profissional===id&&!['cancelado','falta'].includes(a.estado)).map(a=>[minutos(a.hora),minutos(a.hora)+a.duracao])
+ })),escolher:janela=>abrirBusca({day:janela.day,janela})});
  const nFiltros=Number(Boolean(filtro.value))+Number(situacao.value!=='todos')+Number(Boolean($('busca-agenda').value.trim()));
  $('filtros-ativos').textContent=nFiltros?'('+nFiltros+' ativos)':'';
  for(const s of ['confirmado','chegou','em_atendimento','concluido'])$('n-'+s).textContent=doDia.filter(a=>a.estado===s).length;
@@ -138,12 +145,17 @@ function render(){
   h.append(el('time',a.hora+' – '+exibirHora(minutos(a.hora)+a.duracao)));
   if(!agrupado)sobre.append(el('strong',a.cliente));
   sobre.append(el('p',a.profissional+' · '+a.servicos.join(', '),'secundario'),el('span',ESTADOS[a.estado]||a.estado,'estado '+a.estado));
-  for(const [s,txt] of [['chegou','Registrar chegada'],['em_atendimento','Iniciar'],['concluido','Concluir'],['falta','Não compareceu'],['cancelado','Cancelar']]){
+  for(const [s,txt] of [['chegou','Registrar chegada'],['em_atendimento','Iniciar atendimento'],['concluido','Concluir atendimento'],['falta','Não compareceu'],['cancelado','Cancelar']]){
    if(podeAvancar(a,s,agora))ac.append(botao(s,txt,a));
   }
   if(a.estado==='confirmado')ac.append(botao('remarcar','Remarcar',a));
-  const whats=botao('whatsapp','WhatsApp',a);whats.classList.add('acao-whatsapp-linha');ac.append(whats);
-  li.append(h,sobre,ac);return li;
+  const whats=botao('whatsapp','Ver opções de WhatsApp',a);whats.classList.add('acao-whatsapp-linha');ac.append(whats);
+  const next=ac.querySelector('[data-acao="chegou"],[data-acao="em_atendimento"],[data-acao="concluido"]');
+  if(next){next.classList.add('primario');next.remove();}
+  const extras=acoesExtras(ac),acoes=el('div',null,'item-acoes');
+  if(next)acoes.append(next);
+  if(extras)acoes.append(extras);
+  li.append(h,sobre,acoes);return li;
  };
  lista.replaceChildren(...agrupar(itens).map(grupo=>{
   if(grupo.length===1)return montarAtendimento(grupo[0]);

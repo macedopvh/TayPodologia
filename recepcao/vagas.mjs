@@ -1,4 +1,5 @@
 import { podeEmParalelo } from './agenda.mjs';
+import { recortarVagas } from './painel-dia.mjs';
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 const labelDay=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 const ord=(a,b)=>a<b?-1:a>b?1:0;
@@ -86,7 +87,10 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   for(const b of box.querySelectorAll('input'))b.checked=['Manicure','Pedicure'].includes(b.value);
   invalidar();f.requestSubmit();
  });
- f.append(d,h,p,catalog,junto,submit);
+ const filters=el('details','','filtros-busca'), options=el('div');
+ filters.append(el('summary','Horário ou profissional de preferência'),options);options.append(h,p);
+ const hint=el('p','','modal-dica ajuda-busca');hint.id='janela-busca';hint.hidden=true;
+ f.append(catalog,hint,d,filters,submit,junto);
  const info=el('p','','busca-info');info.role='status';info.setAttribute('aria-live','polite');
  const results=el('div','','resultados-vagas');
  dialog.append(top,intro,f,info,results);document.body.append(dialog);
@@ -119,15 +123,15 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
     finally{b.disabled=false;}
    };
    if(context.request){
-    actions.append(button('Guardar proposta',run(async()=>{
+    actions.append(button('Guardar proposta sem reservar',run(async()=>{
      await onProposal(context.request,option,textoProposta(context.request.customer,option,names));dialog.close();
     }),'primario'));
    }else if(option.mode==='parallel'&&onParallel){
-    actions.append(button('Usar horário simultâneo',()=>{
+    actions.append(button('Escolher horário simultâneo',()=>{
      dialog.close();onParallel(option);
     },'primario'));
    }else if(option.parts.length===1){
-    actions.append(button('Usar horário',()=>{const cfg=context;dialog.close();onChoose(cfg,option.day,option.parts[0]);},'primario'));
+    actions.append(button('Escolher este horário',()=>{const cfg=context;dialog.close();onChoose(cfg,option.day,option.parts[0]);},'primario'));
    }
    card.append(actions);section.append(card);
   }
@@ -139,8 +143,9 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   const cur=++seq;submit.disabled=true;results.replaceChildren();setInfo('Consultando horários…');
   const preferidas=pessoa.value?[pessoa.value]:ctx.preferred;
   try{
-   const raw=await load({day:date,services:servicos});
+   let raw=await load({day:date,services:servicos});
    if(cur!==seq)return;
+   if(ctx.janela)raw=recortarVagas(raw,ctx.janela);
    const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request),permitirParalelo:Boolean(ctx.request||onParallel)});
    const today=opts.sameDay,later=opts.alternatives;
    const pair=servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]]);
@@ -152,21 +157,25 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
    montar(preferredPair?'Outras vagas no dia escolhido':'Vagas no dia escolhido',today.filter(o=>o.mode!=='parallel'),fragment);
    montar('Alternativas no próximo dia com vaga',later.filter(o=>o!==futurePair||preferredPair),fragment);
    results.replaceChildren(fragment);
-   setInfo(pair&&!preferredPair?(futurePair?'As duas profissionais não têm um horário em comum no dia escolhido. Veja a próxima opção juntas.':'Não há duas profissionais livres ao mesmo tempo para mãos e pés nos próximos 7 dias.'):(servicos.includes('Manicure e pedicure')&&!ctx.request?'Para marcar mãos e pés com duas profissionais, use “Buscar mãos e pés no mesmo horário”.':today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.'));
+   setInfo(ctx.janela&&!today.length?'Não cabe um horário para essa seleção nesta faixa. Escolha outro serviço ou volte para ver outros horários.':pair&&!preferredPair?(futurePair?'As duas profissionais não têm um horário em comum no dia escolhido. Veja a próxima opção juntas.':'Não há duas profissionais livres ao mesmo tempo para mãos e pés nos próximos 7 dias.'):(servicos.includes('Manicure e pedicure')&&!ctx.request?'Para marcar mãos e pés com duas profissionais, use “Buscar mãos e pés no mesmo horário”.':today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.'));
   }catch(e){if(cur===seq)setInfo('Disponibilidade não verificada. '+(e?.message||'Tente novamente.'));}
   finally{if(cur===seq)submit.disabled=false;}
  });
- return ({day,hour='',request=null,services=[],preferred=[]}={})=>{
-  context={request,preferred};title.textContent=request?'Buscar vagas para '+request.customer:'Encontrar horário';
+ return ({day,hour='',request=null,services=[],preferred=[],janela=null}={})=>{
+  context={request,preferred,janela};title.textContent=request?'Buscar horários para '+request.customer:janela?'Ver horários de '+names(janela.person):'Buscar por serviço';
   intro.textContent=warning;dia.min=dayNow();dia.value=day&&day>=dia.min?day:dia.min;hora.value=hour;
+  filters.open=false;filters.hidden=Boolean(janela);d.hidden=Boolean(janela);
+  hint.hidden=!janela;
+  if(janela){const t=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');hint.textContent=labelDay(janela.day)+' · '+t(janela.ini)+' a '+t(janela.fim)+'. Escolha o serviço para conferir se ele cabe.';}
   pessoa.replaceChildren(new Option(preferred.length?'Preferências do pedido':'Qualquer profissional',''),...getPeople().map(x=>new Option(x.name,x.id)));
+  if(!request&&preferred.length===1)pessoa.value=preferred[0];
   const opts=request?services:getServices();
   box.replaceChildren(...opts.map(value=>{
    const b=el('input');b.type='checkbox';b.value=value;b.checked=services.includes(value);
    const l=el('label');l.append(b,el('span',value));return l;
   }));
-  junto.hidden=Boolean(request)||!onParallel||!['Manicure','Pedicure'].every(v=>opts.includes(v));
-  invalidar();catalog.open=!services.length;dialog.showModal();dia.focus();
+  junto.hidden=Boolean(request||janela)||!onParallel||!['Manicure','Pedicure'].every(v=>opts.includes(v));
+  invalidar();catalog.open=!services.length;dialog.showModal();(janela?s:dia).focus();
   if(services.length)f.requestSubmit();
  };
 }

@@ -205,6 +205,19 @@ function proposed_(c,state,id,a){
  });
  return {...old,proposal:{day,parts}};
 }
+function dayOccupancy_(c,p,day){
+ const start=+dateTime_(day,'00:00'),end=start+86400000;
+ const people=Object.keys(c.people).filter(id=>p.role!=='profissional'||id===p.person);
+ return people.slice(0,20).map(id=>{
+  try{
+   const work=ranges_(c,id,day);
+   const busy=calendar_(c,id).getEvents(new Date(start),new Date(end)).map(e=>[
+    Math.max(0,Math.floor((+e.getStartTime()-start)/60000)),Math.min(1440,Math.ceil((+e.getEndTime()-start)/60000))
+   ]).filter(([a,b])=>a<b);
+   return {id,work,busy};
+  }catch{return {id,unknown:true};}
+ });
+}
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
  const reception=['admin','recepcao'].includes(p.role);
@@ -222,7 +235,7 @@ function dispatch_(c,p,actor,a){
     if(!ev||ev.getTag('tayHmlId')!==x.id||+ev.getStartTime()!==+dateTime_(x.day,x.time)||+ev.getEndTime()!==+dateTime_(x.day,x.time)+duration_(c,x)*60000){divergence=true;break;}
    }
   }
-  return {rows:rows.map(x=>visible_(p,x)),pending:reception&&state.pending.size>0,divergence};
+  return {rows:rows.map(x=>visible_(p,x)),pending:reception&&state.pending.size>0,divergence,lanes:p.role==='financeiro'?[]:dayOccupancy_(c,p,a.day)};
  }
  if(a.action==='report'){
   if(!reception&&p.role!=='financeiro')fail_('DENIED');

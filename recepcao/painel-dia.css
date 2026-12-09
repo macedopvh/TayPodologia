@@ -1,0 +1,51 @@
+.painel-tay .topo-linha{min-height:60px}
+.painel-tay .topo-linha>strong,.painel-tay .area{font-size:.78rem;color:#ffebc7;text-align:right}
+.painel-tay .intro{align-items:center}
+.painel-tay .sub{font-size:.88rem}
+.painel-tay .visoes{padding:4px;background:#ede4df;border:1px solid #e7d8d4;border-radius:12px;gap:4px}
+.painel-tay .visoes button{flex:1 1 0;min-width:0;border:0;border-radius:8px;background:transparent;color:var(--bordo);font-size:.9rem;font-weight:680;padding:5px;overflow-wrap:anywhere}
+.painel-tay .visoes button[aria-pressed=true]{background:#fff;color:var(--bordo);box-shadow:0 1px 3px #38141e20}
+.painel-tay .visoes button[aria-pressed=true]::after{content:"";display:block;width:20px;height:2px;margin:2px auto 0;background:var(--bordo);border-radius:20px}
+.cabecalho-agenda{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.cabecalho-agenda .modal-dica,.painel-tay .pedidos-topo .modal-dica{margin:4px 0 0}
+.agenda-ferramentas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;max-width:700px}
+.agenda-ferramentas .seletor-dia{max-width:none}
+.agenda-modos{display:flex;gap:8px;margin:16px 0 6px;border-bottom:1px solid var(--linha)}
+.agenda-modos button{flex:0 1 180px;border:0;border-radius:0;padding:6px;color:var(--dica);background:white;border-bottom:3px solid transparent;font-weight:650}
+.agenda-modos button[aria-pressed=true]{border-bottom-color:var(--bordo);color:var(--bordo)}
+.mapa-dica,.mapa-vazio{font-size:.86rem;color:var(--dica);margin:8px 0}
+.mapa-colunas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;align-items:start;margin:10px 0 2px}
+.mapa-profissional{min-width:0;border:1px solid var(--linha);border-radius:10px;background:#fbf8f6;padding:9px}
+.mapa-profissional h3{font-size:.91rem;line-height:1.25;margin:0 0 7px;color:var(--bordo);overflow-wrap:anywhere}
+.mapa-horas{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.mapa-faixa{display:grid;gap:1px;padding:6px 8px;border-radius:7px;background:#ede9e7;color:#5e5155;font-size:.77rem;line-height:1.25;border:1px solid transparent}
+.mapa-faixa strong{font-variant-numeric:tabular-nums;font-size:.82rem}
+.mapa-faixa.ocupado{background:#f8e5e8;color:#701f34;border-color:#e6c6ce}
+.mapa-faixa.livre{background:#eaf2eb;color:#22523b;border-color:#cadccf}
+.mapa-faixa.livre:has(button){padding:0}
+.mapa-faixa button{display:grid;gap:2px;text-align:left;background:transparent;color:inherit;font:inherit;border:0;padding:6px 8px;width:100%}
+.mapa-faixa button:hover{background:#d9eadf}
+.mapa-faixa button span{font-weight:650}
+.painel-tay .item-acoes button,.painel-tay .item-acoes summary{font-size:.84rem}
+.painel-tay .mais-acoes summary{display:list-item}
+.painel-tay #buscador-vagas .encontrar-filtros{margin-top:12px}
+.painel-tay #buscador-vagas .filtros-busca{grid-column:1/-1}
+.painel-tay #buscador-vagas .filtros-busca>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:7px}
+.painel-tay #buscador-vagas .ajuda-busca{margin-bottom:8px}
+.painel-tay dialog .modal-topo button{font-size:.85rem}
+.painel-tay dialog .catalogo .servicos{gap:6px}
+.painel-tay dialog .catalogo .servicos label{background:#f8f4f2;border-radius:7px;padding:6px;overflow-wrap:anywhere}
+.painel-tay .form-grade .proposta-salva{grid-column:1/-1}
+@media(max-width:600px){
+ .painel-tay .wrap{width:calc(100% - 24px)}
+ .painel-tay .agenda{padding:11px}
+ .painel-tay .cabecalho-agenda>.primario,.painel-tay .pedidos-topo>.primario{width:100%}
+ .painel-tay .agenda-ferramentas{grid-template-columns:1fr}
+ .painel-tay .agenda-modos button{flex:1}
+ .painel-tay .mapa-colunas{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .painel-tay .form-grade{grid-template-columns:1fr}
+ .painel-tay dialog input,.painel-tay dialog select,.painel-tay .agenda-ferramentas input,.painel-tay .agenda-ferramentas select{font-size:16px}
+ .painel-tay #buscador-vagas .encontrar-filtros,.painel-tay #buscador-vagas .filtros-busca>div{grid-template-columns:minmax(0,1fr)}
+ .painel-tay .item-acoes>.primario{min-width:min(100%,160px)}
+}
+@media(max-width:345px){.painel-tay .mapa-colunas{grid-template-columns:1fr}.painel-tay .controle-dia{grid-template-columns:34px minmax(88px,1fr) 34px auto}}

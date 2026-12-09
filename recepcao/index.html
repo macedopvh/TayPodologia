@@ -7,32 +7,32 @@
  <title>Agenda da recepção | Tay Podologia</title>
  <link rel="stylesheet" href="../pre-agendamento/marca.css">
  <link rel="stylesheet" href="recepcao.css">
+ <link rel="stylesheet" href="painel-dia.css">
  <script type="module" src="app.mjs"></script>
 </head>
-<body>
+<body class="painel-tay">
  <header class="topo"><div class="wrap topo-linha">
   <div class="tay-wordmark" aria-label="Tay Podologia e Estética">TAY<span>Podologia &amp; Estética</span></div>
-  <span class="area">Área da recepção</span>
+  <span class="area">Demonstração</span>
  </div></header>
  <main class="wrap">
   <div class="intro">
-   <div><p class="selo">AMBIENTE DE HOMOLOGAÇÃO</p><h1>Agenda da recepção</h1><p class="sub">Consulte vagas antes de cadastrar o atendimento ou busque a partir da fila.</p></div>
-   <button class="primario" id="novo" type="button">Encontrar horário</button>
+   <div><h1>Agenda da TAY</h1><p class="sub">Demonstração com dados fictícios.</p></div>
   </div>
-  <p class="aviso"><strong>Modo de teste.</strong> Use dados fictícios. Os registros ficam neste navegador e não vão para o Google Agenda.</p>
+  <p class="aviso">Nada será enviado. Os registros ficam neste navegador.</p>
   <nav class="visoes" aria-label="Visões da recepção">
-   <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda do dia</button>
-   <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pré-agendamentos <span id="total-pedidos"></span></button>
-   <button type="button" id="ver-relatorio" aria-controls="painel-relatorio" aria-pressed="false">Serviços realizados</button>
+   <button type="button" id="ver-agenda" aria-controls="painel-agenda" aria-pressed="true">Agenda</button>
+   <button type="button" id="ver-pedidos" aria-controls="painel-pedidos" aria-pressed="false">Pedidos <span id="total-pedidos"></span></button>
+   <button type="button" id="ver-relatorio" aria-controls="painel-relatorio" aria-pressed="false">Relatórios</button>
   </nav>
   <section id="painel-pedidos" class="agenda" aria-labelledby="titulo-pedidos" hidden>
-   <div class="pedidos-topo"><div><h2 id="titulo-pedidos">Fila de pré-agendamentos</h2><p class="modal-dica">Registre aqui os pedidos recebidos no WhatsApp. Só confirme na agenda após combinar o horário com o cliente.</p></div><button type="button" class="primario" id="novo-pedido">+ Registrar pedido</button></div>
+   <div class="pedidos-topo"><div><h2 id="titulo-pedidos">Pedidos de agendamento</h2><p class="modal-dica">Registre aqui os pedidos recebidos no WhatsApp. Só confirme na agenda após combinar o horário com o cliente.</p></div><button type="button" class="primario" id="novo-pedido">+ Registrar pedido</button></div>
    <div class="filtros-pedidos"><div class="campo"><label for="filtro-pedidos">Mostrar</label><select id="filtro-pedidos"><option value="abertos">Em aberto</option><option value="todos">Todos os pedidos</option><option value="fechados">Finalizados</option></select></div><div class="campo"><label for="busca-pedidos">Buscar pedido</label><input id="busca-pedidos" type="search" placeholder="Nome, WhatsApp ou serviço" autocomplete="off"></div></div>
    <ul class="lista" id="lista-pedidos"></ul><p class="vazio" id="vazio-pedidos" hidden>Nenhum pedido neste filtro.</p>
   </section>
   <section id="painel-agenda" class="agenda" aria-label="Agenda do dia">
-   <div id="proximos" class="proximos" aria-labelledby="proximos-titulo" hidden><h2 id="proximos-titulo">Próximos atendimentos</h2><ul id="lista-proximos"></ul></div>
-   <div class="seletor-dia">
+   <div class="cabecalho-agenda"><div><h2>Consultar o dia</h2></div><button class="primario" id="novo" type="button">Buscar por serviço</button></div>
+   <div class="agenda-ferramentas"><div class="seletor-dia">
     <div class="campo"><label for="dia">Data da agenda</label><div class="controle-dia">
      <button type="button" id="anterior" title="Dia anterior" aria-label="Dia anterior">‹</button>
      <input type="date" id="dia" aria-label="Data da agenda" required>
@@ -40,9 +40,13 @@
      <button type="button" id="hoje">Hoje</button>
     </div></div>
    </div>
+    <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div></div>
+   <div class="agenda-modos" role="group" aria-label="O que você quer consultar?"><button id="modo-horarios" type="button" aria-pressed="true" aria-controls="horarios-dia">Horários</button><button id="modo-atendimentos" type="button" aria-pressed="false" aria-controls="atendimentos-dia">Atendimentos</button></div>
+   <section id="horarios-dia" aria-label="Horários por profissional"><p class="mapa-dica">Toque numa faixa livre para consultar um serviço.</p><div id="mapa" class="mapa-colunas" aria-live="polite"></div></section>
+   <section id="atendimentos-dia" aria-label="Acompanhar atendimentos" hidden>
+   <div id="proximos" class="proximos" aria-labelledby="proximos-titulo" hidden><h2 id="proximos-titulo">Próximos atendimentos</h2><ul id="lista-proximos"></ul></div>
    <details class="filtros-agenda" id="filtros-agenda"><summary>Filtros e visão da semana <span id="filtros-ativos"></span></summary>
    <div class="filtros filtros-secundarios">
-    <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div>
     <div class="campo"><label for="situacao">Situação</label><select id="situacao"><option value="todos">Todos</option><option value="confirmado">Aguardando chegada</option><option value="chegou">Na recepção</option><option value="em_atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="falta">Não compareceu</option><option value="cancelado">Cancelados</option></select></div>
    </div>
    <div class="semana-topo"><div><h2>Semana</h2><p class="modal-dica">Toque em um dia para abrir a agenda.</p></div><div><button type="button" id="semana-anterior" aria-label="Semana anterior">‹ semana</button> <button type="button" id="semana-seguinte" aria-label="Próxima semana">semana ›</button></div></div>
@@ -55,6 +59,7 @@
    <div class="lista-topo"><h2 id="titulo-dia"></h2><span id="contagem" aria-live="polite"></span></div>
    <ul id="lista" class="lista" aria-labelledby="titulo-dia"></ul>
    <p id="vazio" class="vazio" hidden>Nenhum agendamento para os filtros selecionados.</p>
+   </section>
   </section>
   <section id="painel-relatorio" class="agenda" aria-labelledby="titulo-relatorio" hidden>
    <div class="pedidos-topo"><div><h2 id="titulo-relatorio">Serviços realizados</h2><p class="modal-dica">Somente atendimentos concluídos. Este relatório não calcula repasses nem registra pagamentos.</p></div><button type="button" id="csv-relatorio" disabled>Baixar CSV</button></div>

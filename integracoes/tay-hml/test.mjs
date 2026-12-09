@@ -247,3 +247,15 @@ test('contato da família fica separado ao confirmar, visível só para recepç�
  assert.equal(run({action:'day',day},'profissional').rows[0].contactName,undefined);
  assert.throws(()=>run({action:'request',...draft,contactName:'Uma pessoa real',op:toId(82)}),/INVALID/);
 });
+
+test('mapa diário inclui eventos externos sem conteúdo privado e marca calendário inacessível',()=>{
+ const {run,day,calendarA,calendarB}=harness();
+ calendarA.createEvent('texto que nunca vai ao painel',new Date(day+'T08:07:22-04:00'),new Date(day+'T09:11:36-04:00'));
+ calendarA.createEvent('evento que cruza a meia-noite',new Date(day+'T23:30:00-04:00'),new Date(+new Date(day+'T23:30:00-04:00')+3600000));
+ calendarB.getEvents=()=>{throw Error('indisponível');};
+ const a=run({action:'day',day});
+ assert.deepEqual(a.lanes,[{id:'a',work:[[480,720],[780,1020]],busy:[[487,552],[1410,1440]]},{id:'b',unknown:true}]);
+ assert.ok(!JSON.stringify(a).includes('texto que nunca vai'));
+ assert.deepEqual(run({action:'day',day},'profissional','b').lanes,[{id:'b',unknown:true}]);
+ assert.deepEqual(run({action:'day',day},'financeiro').lanes,[]);
+});
