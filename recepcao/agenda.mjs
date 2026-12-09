@@ -97,7 +97,7 @@ export function calcularLembretes(a, agora = new Date()) {
 export const podeAvisarAtraso=estado=>estado==='confirmado'||estado==='chegou';
 export function mensagemAtraso(a, minutos) {
  if(!podeAvisarAtraso(a.estado))return '';
- return 'Olá, '+a.cliente+'! Aqui é da recepção da Tay. Seu atendimento das '+a.hora+' está com cerca de '+minutos+' min de atraso. Pedimos desculpas pela espera. Se precisar remarcar, fale com a gente por aqui.';
+ return 'Olá, '+(a.contato||a.cliente)+'! Aqui é da recepção da Tay. '+(a.contato?'O atendimento de '+a.cliente:'Seu atendimento')+' das '+a.hora+' está com cerca de '+minutos+' min de atraso. Pedimos desculpas pela espera. Se precisar remarcar, fale com a gente por aqui.';
 }
 
 export function acoesWhatsapp(a, tipo, estadoPedido) {
@@ -114,7 +114,7 @@ export function acoesWhatsapp(a, tipo, estadoPedido) {
  return [conversa];
 }
 export function textoWhatsapp(a, acao, {atraso=10,data='',hora=''}={}) {
- const inicio='Olá, '+a.cliente+'! Aqui é da recepção da Tay. ';
+ const inicio='Olá, '+(a.contato||a.cliente)+'! Aqui é da recepção da Tay. ';
  const quando=dataValida(a.data)?' em '+a.data.split('-').reverse().join('/')+' às '+a.hora:'';
  switch(acao){
   case 'responder': return inicio+'Recebemos seu pedido de pré-agendamento. Vamos verificar os horários e te responder. Por enquanto, o horário ainda não está reservado.';
@@ -122,8 +122,8 @@ export function textoWhatsapp(a, acao, {atraso=10,data='',hora=''}={}) {
    if(dataValida(data)&&Number.isFinite(minutos(hora)))return inicio+'Temos uma opção para '+data.split('-').reverse().join('/')+' às '+hora+'. Esse horário funciona para você? Aguarde nossa confirmação para considerar a vaga reservada.';
    return inicio+'Estamos conferindo a agenda. Qual data e horário funcionam melhor para você?';
   case 'retorno': return inicio+'Você ainda tem interesse no pré-agendamento? Se quiser, podemos conferir outros horários.';
-  case 'confirmar': return inicio+'Seu atendimento está confirmado'+quando+'. Se precisar ajustar o horário, fale com a gente por aqui.';
-  case 'lembrar': return inicio+'Passando para lembrar do seu atendimento'+quando+'. Se precisar remarcar, fale com a gente por aqui.';
+  case 'confirmar': return inicio+(a.contato?'O atendimento de '+a.cliente:'Seu atendimento')+' está confirmado'+quando+'. Se precisar ajustar o horário, fale com a gente por aqui.';
+  case 'lembrar': return inicio+'Passando para lembrar '+(a.contato?'do atendimento de '+a.cliente:'do seu atendimento')+quando+'. Se precisar remarcar, fale com a gente por aqui.';
   case 'atraso': return mensagemAtraso(a,atraso);
   case 'cancelar': return inicio+'Seu atendimento'+quando+' foi cancelado. Se quiser, podemos combinar outro horário.';
   case 'remarcar': return inicio+'Podemos combinar um novo horário para o seu atendimento? Conte para a gente qual dia funciona melhor.';

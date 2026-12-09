@@ -1,3 +1,4 @@
+import { modoLaboratorio, pacienteFicticio, contatoFicticio, telefoneFicticio, guardarPedidoSite } from '../homologacao/dados.mjs';
 const RECEPCAO = '5569999993889';
 
 export function agoraEmPortoVelho(agora = new Date()) {
@@ -36,7 +37,7 @@ function formatarWhatsAppContato(valor) {
   return '(' + local.slice(0, 2) + ') ' + local.slice(2, -4) + '-' + local.slice(-4);
 }
 
-export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', agora = agoraEmPortoVelho() }) {
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', teste = false, agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
@@ -51,6 +52,13 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   const contato = paraOutraPessoa
     ? identificarPessoa(nomeContato, 'nome-contato', 'Informe o seu nome para a recepção saber com quem está falando.')
     : '';
+  if (teste) {
+    if(!pacienteFicticio(paciente))throw Object.assign(new Error('Use um nome fictício, como Cliente teste Miguel.'),{campo:'nome-atendido'});
+    if(!contatoFicticio(contato))throw Object.assign(new Error('Use um contato fictício, como Contato teste Ana.'),{campo:'nome-contato'});
+    const telefone=whatsappContato.replace(/\D/g,'');
+    if(!telefoneFicticio(telefone))throw Object.assign(new Error('Use o WhatsApp fictício (00) 90000-0051.'),{campo:'whatsapp-contato'});
+    return {dadosTeste:{cliente:paciente,contato,telefone:telefone.startsWith('55')?telefone:'55'+telefone,servicos,data,hora,preferencias:[],triagem:'pendente',origem:'site'}};
+  }
   const whatsapp = formatarWhatsAppContato(whatsappContato);
   const dataBR = data ? data.split('-').reverse().join('/') : 'flexível';
   const mensagem = [
@@ -76,6 +84,19 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
 
 export function iniciarPedido(raiz, busca = window.location.search, rascunho = null) {
   const form = raiz.querySelector('#pedido');
+  const teste=modoLaboratorio(busca)||modoLaboratorio(window.location.search);
+  const conectado=teste&&[busca,window.location.search].some(q=>new URLSearchParams(q).get('teste')==='conectado');
+  const statusTeste=raiz.querySelector('#resultado-teste');
+  let idTeste=null,enviando=false;
+  if(teste){
+    raiz.querySelector('#modo-teste-publico').hidden=false;
+    raiz.querySelector('#aviso').replaceChildren('O pedido aparece na fila de teste. Nenhum horário será reservado e nada será enviado pelo WhatsApp.');
+    raiz.querySelector('#abrir-whatsapp').textContent='Enviar pedido de teste';
+    raiz.querySelector('#seletor-profissionais').closest('fieldset').hidden=true;
+    if(conectado)statusTeste.querySelector('a').href='/recepcao/conectada/';
+    raiz.querySelector('#whatsapp-contato').placeholder='(00) 90000-0051';
+    raiz.querySelector('#dica-whatsapp-contato').textContent='Use (00) 90000-0051 para simular o contato.';
+  }
   const data = raiz.querySelector('#data');
   const hora = raiz.querySelector('#hora');
   const nomeAtendido = raiz.querySelector('#nome-atendido');
@@ -95,7 +116,9 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const resumo = raiz.querySelector('#resumo-servicos');
   const fechar = raiz.querySelector('#fechar-servicos');
   const erroServicos = raiz.querySelector('#erro-servicos');
-  const opcoes = [...form.querySelectorAll('input[name="servico"]')];
+  const todasOpcoes=[...form.querySelectorAll('input[name="servico"]')];
+  const opcoes=conectado?todasOpcoes.filter(x=>['Podologia','Manicure','Pedicure'].includes(x.value)):todasOpcoes;
+  for(const x of todasOpcoes)if(!opcoes.includes(x)){x.closest('label').hidden=true;x.disabled=true;}
   const selecionados = () => opcoes.filter((opcao) => opcao.checked);
   const resumir=(lista,vazio)=>!lista.length?vazio:lista.length<=2?lista.join(' + '):lista.slice(0,2).join(' + ')+' e mais '+(lista.length-2);
   const sincronizarServicos=(ultimaEscolha)=>{
@@ -166,14 +189,16 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
 
 
   form.addEventListener('change', (event) => {
+    if(!enviando)idTeste=null;
     const opcao=event.target;
     if(opcao.name==='servico'&&opcao.checked)sincronizarServicos(opcao.value);
     atualizarResumo(limitarProfissionais(opcao.name==='profissional'&&opcao.checked?opcao:null));
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
   });
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if(enviando)return;
     const servicos = selecionados().map((opcao) => opcao.value);
     if (!servicos.length) {
       seletor.open = true;
@@ -192,9 +217,20 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       const pedido = montarPedido({
         servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value,
         nomeAtendido: nomeAtendido.value, paraOutraPessoa: paraOutraPessoa.checked, nomeContato: nomeContato.value,
-        whatsappContato: whatsappContato.value,
+        whatsappContato: whatsappContato.value, teste,
       });
-      window.location.assign(pedido.url);
+      if(teste){
+        idTeste??=crypto.randomUUID();
+        if(conectado){
+          enviando=true;raiz.querySelector('#abrir-whatsapp').disabled=true;
+          const d=pedido.dadosTeste;
+          const r=await fetch('/api/tay-hml?op=intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:idTeste,customer:d.cliente,contactName:d.contato,phone:d.telefone,services:d.servicos,day:d.data,time:d.hora})});
+          const j=await r.json().catch(()=>null);
+          if(!r.ok||!j?.data?.id)throw Object.assign(new Error(j?.error||'Fila conectada indisponível. Nada foi enviado pelo WhatsApp.'),{campo:'envio'});
+        }else guardarPedidoSite({id:idTeste,...pedido.dadosTeste});
+        statusTeste.hidden=false;form.hidden=true;
+        statusTeste.querySelector('a').focus();
+      }else window.location.assign(pedido.url);
     } catch (falha) {
       erro.hidden = false;
       erro.textContent = falha.message;
@@ -202,7 +238,10 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
         : falha.campo === 'nome-contato' ? nomeContato
         : falha.campo === 'whatsapp-contato' ? whatsappContato : null;
       if (campo) campo.setAttribute('aria-invalid', 'true');
-      (campo || (data.value === agoraEmPortoVelho().data && hora.value ? hora : data)).focus();
+      if(falha.campo==='envio')raiz.querySelector('#abrir-whatsapp').disabled=false;
+      (campo || (falha.campo==='envio'?raiz.querySelector('#abrir-whatsapp'):(data.value === agoraEmPortoVelho().data && hora.value ? hora : data))).focus();
+    }finally{
+      enviando=false;raiz.querySelector('#abrir-whatsapp').disabled=false;
     }
   });
   return { atualizarResumo, rascunho:()=>({

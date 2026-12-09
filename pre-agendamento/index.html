@@ -24,6 +24,7 @@
   <main class="wrap">
     <header class="introducao">
       <h1>Pré-agendamento</h1>
+      <p id="modo-teste-publico" class="confirmacao" hidden><strong>Homologação.</strong> Use Cliente teste Miguel, Contato teste Ana e (00) 90000-0051. Nenhuma mensagem será enviada.</p>
       <p>Escolha o serviço e combine o horário com a recepção.</p>
     </header>
 
@@ -120,6 +121,10 @@
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Continuar no WhatsApp</button>
     </form>
+    <section id="resultado-teste" class="confirmacao" hidden>
+      <p role="status"><strong>Pedido recebido na fila de teste.</strong> Nenhum horário foi reservado.</p>
+      <p><a href="/recepcao/?teste=1#pedidos">Abrir a fila na recepção</a></p>
+    </section>
     <noscript><p>Para montar a mensagem neste site, ative o JavaScript. Você também pode <a href="https://wa.me/5569999993889">falar diretamente com a recepção</a>.</p></noscript>
   </main>
 </body>

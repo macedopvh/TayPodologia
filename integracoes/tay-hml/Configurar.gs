@@ -36,10 +36,15 @@ function prepararTayHml(){
   const hours={'1':[['08:00','18:00']],'2':[['08:00','18:00']],'3':[['08:00','18:00']],'4':[['08:00','18:00']],'5':[['08:00','18:00']],'6':[['08:00','15:00']]};
   const people=JSON.parse(p.getProperty('TAY_HML_PEOPLE')||'{}');
   for(const [id,suffix,services] of [['a','A',['Podologia','Manicure']],['b','B',['Podologia','Pedicure']]]){
-   const name='TAY HML | Profissional teste '+suffix;
-   const cal=people[id]?CalendarApp.getCalendarById(people[id].calendar):CalendarApp.createCalendar(name,{timeZone:TZ});
+   const professional='Profissional teste '+suffix,name='TAY HML | '+professional, previous=people[id];
+   const cal=previous?.calendar?CalendarApp.getCalendarById(previous.calendar):CalendarApp.createCalendar(name,{timeZone:TZ});
    if(!cal||cal.getName()!==name||cal.getTimeZone()!==TZ)throw Error('Agenda fora da homologação.');
-   people[id]={name:'Profissional teste '+suffix,calendar:cal.getId(),hours,services};
+   people[id]={...previous,name:professional,calendar:cal.getId(),hours,services};
+   p.setProperty('TAY_HML_PEOPLE',JSON.stringify(people));
+   const blockName=BLOCK_PREFIX+professional;
+   const blocks=previous?.blockCalendar?CalendarApp.getCalendarById(previous.blockCalendar):CalendarApp.createCalendar(blockName,{timeZone:TZ});
+   if(!blocks||blocks.getName()!==blockName||blocks.getTimeZone()!==TZ||blocks.getId()===cal.getId())throw Error('Agenda de bloqueios fora da homologação.');
+   people[id].blockCalendar=blocks.getId();
    p.setProperty('TAY_HML_PEOPLE',JSON.stringify(people));
   }
   p.setProperty('TAY_HML_SERVICES',JSON.stringify({Podologia:45,Manicure:30,Pedicure:45}));

@@ -54,3 +54,5 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .dados-pedido input[aria-invalid=true]{border-color:#982242}
 
 @media(max-width:300px){.preferencias{grid-template-columns:minmax(0,1fr)}}
+
+.servicos label[hidden]{display:none}

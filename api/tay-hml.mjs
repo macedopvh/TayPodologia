@@ -23,7 +23,7 @@ function cfg(env){
  if(env.VERCEL_ENV==='production'||env.TAY_HML_ENABLED!=='1'||!secret||secret.length<32||!key||key.length<32||key===secret)return null;
  try{const b=new URL(bridge),o=new URL(origin);
   if(o.origin!==origin||o.protocol!=='https:'||!o.hostname.endsWith('.vercel.app')||b.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(b.pathname)||b.search||b.hash)return null;
-  return {origin,secret,bridge,key};
+  return {origin,secret,bridge,key,siteIntake:env.TAY_HML_SITE_INTAKE==='1'};
  }catch{return null;}
 }
 const unavailable='Não foi possível acessar a integração de homologação. Confira a agenda de teste antes de repetir.';
@@ -60,6 +60,14 @@ export function makeHandler(env=process.env, fetcher=fetch){
     if(result?.ok!==true||!stampRE.test(result.data?.stamp||''))return response(res,503,{error:unavailable});
     res.setHeader('Set-Cookie',cookie(seal({kind:'sheet-session',actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
     return response(res,200,{ok:true});
+   }
+   if(op==='intake'&&c.siteIntake){
+    const source=String(req.headers['x-vercel-forwarded-for']||'unknown').slice(0,80);
+    const result=await send({kind:'intake',source:hmac(c.secret,source),input});
+    if(result?.code==='LIMIT'){res.setHeader('Retry-After','300');return response(res,429,{error:'Muitos pedidos de teste. Aguarde antes de repetir.'});}
+    if(result?.ok===true&&/^[a-f0-9-]{36}$/i.test(result.data?.id||''))return response(res,200,{data:{id:result.data.id}});
+    if(result?.code==='INVALID')return response(res,400,{error:'Revise os dados fictícios, os serviços e a data.'});
+    return response(res,503,{error:unavailable});
    }
    if(op)return response(res,404,{error:'Operação indisponível.'});
    const s=unseal(cookies(req)[sessionName],c.secret);

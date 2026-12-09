@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Homologação | TAY</title>
+<link rel="stylesheet" href="../pre-agendamento/marca.css"><link rel="stylesheet" href="../recepcao/recepcao.css"><link rel="stylesheet" href="./laboratorio.css">
+<script type="module">
+ import {hostDeTeste} from './dados.mjs';
+ document.querySelector(hostDeTeste(location.hostname)?'#laboratorio':'#indisponivel').hidden=false;
+</script>
+</head>
+<body>
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong class="area">Ambiente de teste</strong></div></header>
+<main class="wrap">
+<h1>Homologação da TAY</h1>
+<section id="indisponivel" class="agenda" hidden>Este roteiro só é acessível no endereço de homologação.</section>
+<div id="laboratorio" hidden>
+<p class="lab-sub">Teste a jornada do site até a agenda profissional, sem usar dados reais.</p>
+<p class="aviso"><strong>Simulação neste navegador.</strong> Não conecta ao Google Agenda nem ao Sheets, não envia WhatsApp e não sincroniza entre aparelhos. Abra as três etapas no mesmo navegador.</p>
+<ol class="lab-passos">
+ <li class="agenda"><span>1 · Cliente</span><h2>Fazer um pedido no site</h2><p>Use <strong>Cliente teste Miguel</strong>, <strong>Contato teste Ana</strong> e <strong>(00) 90000-0051</strong>. Escolha Podologia e marque que é para outra pessoa.</p><a class="lab-link primario" href="/?teste=1">Abrir site em modo teste</a> <a class="lab-link" href="/pre-agendamento/?teste=1&servico=podologia">Ir ao formulário de teste</a></li>
+ <li class="agenda"><span>2 · Recepção</span><h2>Conferir e confirmar</h2><p>Encontre o pedido com o nome e WhatsApp já preenchidos. Busque uma vaga e confirme. O pedido sozinho não reserva horário.</p><a class="lab-link primario" href="/recepcao/?teste=1#pedidos">Abrir fila de teste</a></li>
+ <li class="agenda"><span>3 · Profissional</span><h2>Consultar e bloquear</h2><p>Veja a agenda da profissional teste A ou B e marque uma indisponibilidade. Um atendimento confirmado não pode ser alterado nessa tela.</p><a class="lab-link primario" href="/recepcao/agenda-profissional/?prof=a">Testar profissional A</a> <a class="lab-link" href="/recepcao/agenda-profissional/?prof=b">Testar profissional B</a></li>
+</ol>
+</div>
+</main>
+</body>
+</html>

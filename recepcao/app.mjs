@@ -2,8 +2,10 @@ import { PROFISSIONAIS, SERVICOS, DURACOES, agoraEmPortoVelho, dadosFicticios, p
 import { instalarBuscador, rotuloVaga, textoProposta } from './vagas.mjs';
 
 import { mostrarMapa, instalarModos } from './painel-dia.mjs';
+import { modoLaboratorio, importarPedidosSite, lerBloqueios, DEMO_AGENDA, PEDIDOS_SITE, BLOQUEIOS, pacienteFicticio,contatoFicticio,telefoneFicticio } from '../homologacao/dados.mjs';
+const noLaboratorio=modoLaboratorio(location.search);
 const $=id=>document.getElementById(id);
-const chave='tay-recepcao-hml-v1';
+const chave=DEMO_AGENDA;
 const dia=$('dia'), filtro=$('filtro'), situacao=$('situacao'), lista=$('lista');
 const editor=$('editor'), form=$('formulario'), fila=$('lista-pedidos'), formPedido=$('form-pedido');
 const erro=$('erro'), confirmacao=$('cancelamento'), avisos=$('avisos');
@@ -16,13 +18,16 @@ function ler() {
  if(!usaArmazenamento)return dados;
  try {
   const valor=localStorage.getItem(chave);
-  if(!valor){localStorage.setItem(chave,JSON.stringify(dados));return dados;}
-  const lido=JSON.parse(valor);
+  const lido=valor?JSON.parse(valor):dados;
   if(Array.isArray(lido)){
    dados={agenda:lido.map(comTelefone),pedidos:pedidosFicticios(hoje()).map(comTelefone)};
    localStorage.setItem(chave,JSON.stringify(dados));return dados;
   }
   if(!Array.isArray(lido.agenda)||!Array.isArray(lido.pedidos))throw new Error();
+  const pedidos=importarPedidosSite(lido.pedidos);
+  if(!valor||pedidos.length!==lido.pedidos.length){
+   const novo={...lido,pedidos};localStorage.setItem(chave,JSON.stringify(novo));return novo;
+  }
   return lido;
  } catch {
   usaArmazenamento=false;
@@ -34,6 +39,15 @@ function salvar(novos) {
  if(usaArmazenamento)try{localStorage.setItem(chave,JSON.stringify(novos));}catch{throw new Error('Não foi possível salvar neste navegador.');}
  dados=novos;
 }
+const bloqueiosDaDemo=()=>{try{return lerBloqueios();}catch{return [];}};
+const agendaComBloqueios=agenda=>{
+ const blocos=bloqueiosDaDemo().map(b=>({...b,estado:'confirmado'}));
+ return [...agenda,...blocos];
+};
+const agendaDoDia=()=>agendaComBloqueios(ler().agenda);
+const validarFicticio=a=>{
+ if(noLaboratorio&&(!pacienteFicticio(a.cliente)||!contatoFicticio(a.contato)||!telefoneFicticio(a.telefone)))throw Error('Use apenas Cliente teste, Contato teste e WhatsApp (00) 90000-0000.');
+};
 function el(tag,txt,classe) {
  const e=document.createElement(tag);
  if(txt)e.textContent=txt;
@@ -131,8 +145,11 @@ function render(){
  const semana=new Date(dia.value+'T12:00:00Z').getUTCDay();
  mostrarMapa($('mapa'),{day:dia.value,now:agora,people:PROFISSIONAIS.filter(id=>!filtro.value||filtro.value===id).map(id=>({
   id,name:id,work:semana===0?[]:[[450,semana===6?900:1080]],
-  busy:doDia.filter(a=>a.profissional===id&&!['cancelado','falta'].includes(a.estado)).map(a=>[minutos(a.hora),minutos(a.hora)+a.duracao])
+  busy:agendaComBloqueios(doDia).filter(a=>a.data===dia.value).filter(a=>a.profissional===id&&!['cancelado','falta'].includes(a.estado)).map(a=>[minutos(a.hora),minutos(a.hora)+a.duracao])
  })),escolher:janela=>abrirBusca({day:janela.day,janela})});
+ const listaBloqueios=bloqueiosDaDemo();
+ const conflito=doDia.some(a=>!['cancelado','falta'].includes(a.estado)&&listaBloqueios.some(b=>b.data===a.data&&b.profissional===a.profissional&&minutos(a.hora)<minutos(b.hora)+b.duracao&&minutos(b.hora)<minutos(a.hora)+a.duracao));
+ $('conflito-bloqueio').hidden=!conflito;
  const nFiltros=Number(Boolean(filtro.value))+Number(situacao.value!=='todos')+Number(Boolean($('busca-agenda').value.trim()));
  $('filtros-ativos').textContent=nFiltros?'('+nFiltros+' ativos)':'';
  for(const s of ['confirmado','chegou','em_atendimento','concluido'])$('n-'+s).textContent=doDia.filter(a=>a.estado===s).length;
@@ -170,7 +187,10 @@ function render(){
  $('vazio-pedidos').hidden=Boolean(ps.length);
  fila.replaceChildren(...ps.map(({p,estado,faltam})=>{
   const li=el('li',null,'item pedido-item'), sobre=el('div'), ac=el('div',null,'item-acoes'), secundarios=el('div',null,'item-acoes');
-  sobre.append(el('h3',p.cliente),el('p',formatarTel(p.telefone),'secundario'),el('p','Pedido: '+p.servicos.join(', ')));
+  sobre.append(el('h3',p.cliente));
+  if(p.contato)sobre.append(el('p','Contato: '+p.contato,'secundario'));
+  sobre.append(el('p',formatarTel(p.telefone),'secundario'),el('p','Pedido: '+p.servicos.join(', ')));
+  if(p.origem==='site')sobre.append(el('p','Recebido pelo site','secundario'));
   const pref=[p.data?rotuloData(p.data):'data flexível',p.hora||'horário flexível',(p.preferencias||[]).join(', ')||'sem preferência de profissional'].join(' · ');
   sobre.append(el('p',pref,'secundario'),el('span',ROTULO[estado],'estado '+estado));
   if(estado==='parcial')sobre.append(el('p','Falta agendar: '+faltam.join(', '),'secundario'));
@@ -202,6 +222,7 @@ function render(){
  }));
 }
 function selecionarDia(d){if(!dataValida(d))return;dia.value=d;render();}
+if(location.hash==='#pedidos')visao('pedidos');
 selecionarDia(hoje());
 dia.addEventListener('change',()=>dataValida(dia.value)?render():selecionarDia(hoje()));
 for(const x of [filtro,situacao,$('filtro-pedidos')])x.addEventListener('change',render);
@@ -215,10 +236,10 @@ $('semana').addEventListener('click',e=>{
  const data=e.target.closest('button[data-dia]')?.dataset.dia;
  if(data){selecionarDia(data);$('semana').querySelector('[aria-pressed="true"]')?.focus();}
 });
-window.addEventListener('storage',e=>{if(e.key===chave)render();});
+window.addEventListener('storage',e=>{if([chave,PEDIDOS_SITE,BLOQUEIOS].includes(e.key))render();});
 
 function listarHorarios(){
- const opcoes=horariosLivres({data:$('data').value,profissional:$('profissional').value,duracao:Number($('duracao').value),id:editando?.id},ler().agenda);
+ const opcoes=horariosLivres({data:$('data').value,profissional:$('profissional').value,duracao:Number($('duracao').value),id:editando?.id},agendaDoDia());
  $('horas-livres').replaceChildren(...(opcoes.length?opcoes.map(h=>{
   const b=el('button',h);b.type='button';b.dataset.hora=h;return b;
  }):[el('p',$('profissional').value&&$('data').value?'Nenhuma sugestão livre para esse dia e duração.':'Escolha a profissional e a data primeiro.','modal-dica')]));
@@ -242,6 +263,9 @@ function abrirEditor(a=null,p=null,faltam=[],vaga=null){
  $('salvar').textContent=a?'Salvar remarcação':p?'Confirmar na agenda':'Salvar agendamento';
  $('cliente').value=a?.cliente||p?.cliente||'';
  $('telefone').value=(a||p)?formatarTel((a||p).telefone):'';
+ const contato=(a||p)?.contato;
+ $('contato-editor').hidden=!contato;
+ $('contato-editor').textContent=contato?'Confirmação com '+contato:'';
  for(const id of ['cliente','telefone'])$(id).readOnly=Boolean(p||a?.pedidoId);
  $('profissional').value=vaga?.person||a?.profissional||(p ? (p.preferencias.length===1?p.preferencias[0]:'') : filtro.value);
  $('data').min=hoje();
@@ -263,7 +287,7 @@ const abrirBusca=instalarBuscador({
  getPeople:listaProfissionais,getServices:()=>SERVICOS,dayNow:hoje,
  warning:'As vagas abaixo consideram somente serviços e agendas fictícias deste navegador.',
  load:({day,services})=>{
-  const marcacoes=ler().agenda, grupos=services.length===1?[services]:[services,...services.map(s=>[s])];
+  const marcacoes=agendaDoDia(), grupos=services.length===1?[services]:[services,...services.map(s=>[s])];
   return Array.from({length:7},(_,i)=>{
    const data=mudarDia(day,i);
    const slots=PROFISSIONAIS.flatMap(person=>grupos.flatMap(ss=>{
@@ -278,7 +302,7 @@ const abrirBusca=instalarBuscador({
  onProposal:(req,option)=>{
   const atual=ler(), p=atual.pedidos.find(x=>x.id===req.id), s=p&&consultarPedido(p,atual.agenda);
   if(!s||!ABERTOS.includes(s.estado)||option.parts.some(slot=>slot.services.some(x=>!s.faltam.includes(x))))throw Error('O pedido mudou. Atualize a fila e refaça a busca.');
-  if(option.parts.some(v=>!horariosLivres({data:option.day,profissional:v.person,duracao:v.duration},atual.agenda).includes(v.time)))throw Error('Uma vaga mudou. Busque horários novamente.');
+  if(option.parts.some(v=>!horariosLivres({data:option.day,profissional:v.person,duracao:v.duration},agendaComBloqueios(atual.agenda)).includes(v.time)))throw Error('Uma vaga mudou. Busque horários novamente.');
   for(const v of option.parts)validarMesmoPedido({pedidoId:p.id,data:option.day,hora:v.time,profissional:v.person,servicos:v.services,duracao:v.duration},atual.agenda);
   salvar({...atual,pedidos:atual.pedidos.map(x=>x.id===req.id?{...p,proposta:{day:option.day,parts:option.parts}}:x)});
   render();notificar('Proposta guardada. Revise a mensagem no WhatsApp. Nenhum horário foi reservado.');
@@ -290,7 +314,7 @@ form.addEventListener('input',e=>atualizarEditor(['data','profissional','duracao
 form.addEventListener('submit',event=>{
  event.preventDefault();
  const atual=ler(), origem=pedidoAtual;
- const a={id:editando?.id||crypto.randomUUID(),revisao:(editando?.revisao||0)+1,cliente:$('cliente').value.trim(),telefone:telefoneNormalizado($('telefone').value),profissional:$('profissional').value,servicos:escolha(form,'servico'),data:$('data').value,hora:$('hora').value,duracao:Number($('duracao').value),estado:'confirmado',pedidoId:origem?.id||editando?.pedidoId||null};
+ const a={id:editando?.id||crypto.randomUUID(),revisao:(editando?.revisao||0)+1,cliente:$('cliente').value.trim(),contato:origem?.contato||editando?.contato||'',telefone:telefoneNormalizado($('telefone').value),profissional:$('profissional').value,servicos:escolha(form,'servico'),data:$('data').value,hora:$('hora').value,duracao:Number($('duracao').value),estado:'confirmado',pedidoId:origem?.id||editando?.pedidoId||null};
  try{
   if(editando&&!atual.agenda.some(x=>x.id===editando.id&&x.estado==='confirmado'&&(x.revisao||0)===(editando.revisao||0)))throw new Error('O atendimento mudou. Feche e abra o registro novamente.');
   if(origem){
@@ -298,9 +322,10 @@ form.addEventListener('submit',event=>{
    const s=atualPedido&&consultarPedido(atualPedido,atual.agenda);
    if(!s||!ABERTOS.includes(s.estado)||a.servicos.some(x=>!s.faltam.includes(x)))throw new Error('O pedido mudou. Feche e abra o registro novamente.');
   }
-  validarMarcacao(a,atual.agenda);
+  validarFicticio(a);
+  validarMarcacao(a,agendaComBloqueios(atual.agenda));
   validarMesmoPedido(a,atual.agenda);
-  if(vagaInicial&&!horariosLivres(a,atual.agenda).includes(a.hora))throw new Error('A vaga não está mais disponível. Volte à busca e escolha outro horário.');
+  if(vagaInicial&&!horariosLivres(a,agendaComBloqueios(atual.agenda)).includes(a.hora))throw new Error('A vaga não está mais disponível. Volte à busca e escolha outro horário.');
   salvar({...atual,agenda:editando?atual.agenda.map(o=>o.id===a.id?a:o):[...atual.agenda,a]});
   editor.close();$('busca-agenda').value='';situacao.value='todos';if(filtro.value&&filtro.value!==a.profissional)filtro.value='';
   selecionarDia(a.data);
@@ -351,7 +376,7 @@ formPedido.addEventListener('submit',event=>{
  event.preventDefault();
  const p={id:crypto.randomUUID(),cliente:$('pedido-cliente').value.trim(),telefone:telefoneNormalizado($('pedido-telefone').value),servicos:escolha(formPedido,'servico'),preferencias:escolha(formPedido,'preferencia'),data:$('pedido-data').value,hora:$('pedido-hora').value,triagem:'pendente'};
  try{
-  validarContato(p.cliente,p.telefone);
+  validarContato(p.cliente,p.telefone);validarFicticio(p);
   if(!p.servicos.length)throw new Error('Selecione pelo menos um serviço.');
   if(p.data&&!dataValida(p.data))throw new Error('Informe uma data válida.');
   const atual=ler(), option=paraleloEmEdicao;
@@ -359,8 +384,8 @@ formPedido.addEventListener('submit',event=>{
    const grupoId=crypto.randomUUID(), agenda=[...atual.agenda];
    for(const v of option.parts){
     const a={id:crypto.randomUUID(),revisao:1,grupoId,cliente:p.cliente,telefone:p.telefone,profissional:v.person,servicos:v.services,data:option.day,hora:v.time,duracao:v.duration,estado:'confirmado',pedidoId:null};
-    if(!horariosLivres(a,agenda).includes(a.hora))throw Error('Um dos horários não está mais disponível. Nenhum serviço foi agendado. Volte à busca.');
-    validarMarcacao(a,agenda);agenda.push(a);
+    if(!horariosLivres(a,agendaComBloqueios(agenda)).includes(a.hora))throw Error('Um dos horários não está mais disponível. Nenhum serviço foi agendado. Volte à busca.');
+    validarMarcacao(a,agendaComBloqueios(agenda));agenda.push(a);
    }
    salvar({...atual,agenda});
    $('pedido-editor').close();$('busca-agenda').value='';filtro.value='';situacao.value='todos';
@@ -410,7 +435,7 @@ fila.addEventListener('click',e=>{
   if(b.dataset.acao==='confirmar-pedido')abrirBusca({day:p.data||hoje(),hour:p.hora,request:{id:p.id,customer:p.cliente},services:faltam,preferred:p.preferencias||[]});
   else if(b.dataset.acao==='whatsapp-proposta'){
    const partes=p.proposta?.parts.filter(slot=>slot.services.every(s=>faltam.includes(s)))||[];
-   if(partes.length)abrirWhatsapp(p,'pedido',estado,textoProposta(p.cliente,{day:p.proposta.day,parts:partes},id=>id));
+   if(partes.length)abrirWhatsapp(p,'pedido',estado,textoProposta(p.contato||p.cliente,{day:p.proposta.day,parts:partes},id=>id));
   }else if(b.dataset.acao.startsWith('confirmar-vaga:')){
    const slot=p.proposta?.parts[Number(b.dataset.acao.split(':')[1])];
    if(slot&&slot.services.every(s=>faltam.includes(s)))abrirEditor(null,p,faltam,{...slot,day:p.proposta.day});
@@ -439,7 +464,7 @@ lista.addEventListener('click',e=>{
 function atualizarLink(){
  if(!avisoAtual)return;
  const t=$('campo-numero-teste').hidden?avisoAtual.telefone:$('numero-teste').value;
- const link=linkWhatsapp(t,$('texto-whatsapp').value);
+ const link=noLaboratorio?'':linkWhatsapp(t,$('texto-whatsapp').value);
  const abertura=$('abrir-whatsapp');
  abertura.hidden=!link;
  if(link)abertura.href=link;
@@ -456,16 +481,17 @@ function preencherWhatsapp(){
 }
 function abrirWhatsapp(a,tipo,estado,proposta=null){
  avisoAtual=a;
- $('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
+ if(noLaboratorio)$('modo-whatsapp').textContent='Apenas um rascunho. Este teste não abre o WhatsApp nem envia mensagens.';
+ $('contato-avisos').textContent=(a.contato?a.contato+' · Contato de '+a.cliente:a.cliente)+' · '+formatarTel(a.telefone);
  const status=$('status-avisos');
  status.hidden=tipo!=='agenda'||a.estado!=='em_atendimento';
- status.textContent=status.hidden?'':'O atendimento já começou. Você pode abrir a conversa sem mensagem pronta.';
+ status.textContent=status.hidden?'':'O atendimento já começou. Não há aviso de atraso.';
  const seletor=$('acao-whatsapp');
  seletor.replaceChildren(...acoesWhatsapp(a,tipo,estado).map(([chave,nome])=>new Option(nome,chave)));
  $('simulacao-lembretes').hidden=tipo!=='agenda';
  $('simulacao-lembretes').open=false;
  $('lembretes').replaceChildren(...(tipo==='agenda'?calcularLembretes(a).map(x=>el('li',x.horas+' h antes: '+x.rotulo+' · '+x.estado)):[]));
- $('campo-numero-teste').hidden=Boolean(linkWhatsapp(a.telefone));
+ $('campo-numero-teste').hidden=noLaboratorio||Boolean(linkWhatsapp(a.telefone));
  $('numero-teste').value='';$('atraso').value='10';$('proposta-data').value='';$('proposta-hora').value='';
  preencherWhatsapp();
  if(proposta){$('texto-whatsapp').value=proposta;atualizarLink();}

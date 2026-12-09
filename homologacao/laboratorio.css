@@ -1,0 +1,14 @@
+.lab-sub{margin:.45rem 0 1rem;color:var(--dica)}
+.lab-passos{list-style:none;display:grid;gap:10px;margin:0;padding:0;max-width:770px}
+.lab-passos li>span{display:block;font-size:.8rem;font-weight:750;color:var(--dica);margin-bottom:4px}
+.lab-passos li p,.lab-agenda p{margin:5px 0 9px;max-width:65ch;color:var(--dica);font-size:.95rem}
+.lab-link{min-height:44px;display:inline-flex;align-items:center;border:1px solid var(--linha);border-radius:8px;padding:8px 12px;text-decoration:none;color:var(--bordo);background:#fff;font-size:.92rem;font-weight:700;margin:3px 0}
+.lab-link.primario{background:var(--bordo);color:#fff;border-color:var(--bordo)}
+.lab-agenda{display:grid;gap:14px;margin:12px 0}
+.lab-agenda label{margin-bottom:0}
+.lab-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lab-evento{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--linha);padding:6px 0;font-size:.9rem}
+.lab-evento strong{display:block;color:var(--bordo)}
+.lab-evento button{font-size:.8rem}
+.lab-status:not(:empty){margin-top:10px}
+@media(max-width:400px){.lab-evento{align-items:start}}

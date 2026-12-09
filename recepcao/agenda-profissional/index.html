@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Agenda profissional de teste | TAY</title>
+<link rel="stylesheet" href="../../pre-agendamento/marca.css"><link rel="stylesheet" href="../recepcao.css"><link rel="stylesheet" href="../../homologacao/laboratorio.css">
+<script type="module" src="./agenda-profissional.mjs"></script>
+</head>
+<body>
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong class="area">Ambiente de teste</strong></div></header>
+<main class="wrap">
+<h1>Minha agenda de teste</h1>
+<p id="erro-ambiente" class="aviso" hidden>Esta simulação só funciona no ambiente de homologação.</p>
+<div id="painel-profissional" hidden>
+<p class="lab-sub" id="nome-profissional"></p>
+<p class="aviso">Esta tela simula o Google Agenda. Mostra só a agenda selecionada e não dá acesso à recepção ou aos dados de pacientes.</p>
+<div class="agenda lab-agenda">
+ <div class="campo"><label for="dia">Data da agenda</label><input id="dia" type="date" required></div>
+ <section aria-labelledby="tit-agenda"><h2 id="tit-agenda">Meus horários</h2><ul id="eventos" class="lista" aria-live="polite"></ul></section>
+ <form id="bloquear">
+  <h2>Criar bloqueio</h2><p>Marque um período como indisponível. Se já houver atendimento, o painel avisa a recepção sem cancelá-lo.</p>
+  <div class="lab-grade">
+   <div class="campo"><label for="inicio">Início</label><input id="inicio" type="time" required></div>
+   <div class="campo"><label for="fim">Fim</label><input id="fim" type="time" required></div>
+  </div>
+  <div class="acoes"><button class="primario" type="submit">Salvar bloqueio de teste</button></div>
+ </form>
+ <p id="retorno" class="feedback lab-status" role="status"></p>
+</div>
+</div>
+</main>
+</body>
+</html>

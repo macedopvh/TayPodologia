@@ -75,18 +75,43 @@ function harness(){
   return {getName:()=>name,getTimeZone:()=> 'America/Porto_Velho',
    getEvents:(start,end)=>[...events.values()].filter(x=>x.getStartTime()<end&&x.getEndTime()>start),
    getEventById:id=>events.get(id),
-   createEvent:(title,s,e)=>{const id='event'+(logs.push(title)),tags={};const x={getId:()=>id,getStartTime:()=>s,getEndTime:()=>e,setTag:(k,v)=>tags[k]=v,getTag:k=>tags[k],setTime:(a,b)=>{s=a;e=b;},deleteEvent:()=>events.delete(id)};events.set(id,x);return x;}
+   createEvent:(title,s,e)=>{const id='event'+(logs.push(title)),tags={};let transparency='OPAQUE';const x={getId:()=>id,getStartTime:()=>s,getEndTime:()=>e,getTransparency:()=>transparency,setTransparency:x=>transparency=x,setTag:(k,v)=>tags[k]=v,getTag:k=>tags[k],setTime:(a,b)=>{s=a;e=b;},deleteEvent:()=>events.delete(id)};events.set(id,x);return x;}
   };
  };
  const calendarA=makeCal('TAY HML | A'),calendarB=makeCal('TAY HML | B');
- const c={sheet:'mock',people:{a:{calendar:'a',name:'A',hours:{}},b:{calendar:'b',name:'B',hours:{}}},services:{Podologia:45,Manicure:30,Pedicure:45}};
+ const blocksA=makeCal('TAY HML | Bloqueios | A'),blocksB=makeCal('TAY HML | Bloqueios | B');
+ const c={sheet:'mock',people:{a:{calendar:'a',blockCalendar:'blocks-a',name:'A',hours:{}},b:{calendar:'b',blockCalendar:'blocks-b',name:'B',hours:{}}},services:{Podologia:45,Manicure:30,Pedicure:45}};
  for(let d=0;d<7;d++)for(const person of Object.values(c.people))person.hours[d]=[['08:00','12:00'],['13:00','17:00']];
  const tab={getLastRow:()=>rows.length,getRange:(row,col,n)=>row==='A1'?{getValue:()=>rows[0]}:n===undefined?{setValue:v=>rows[row-1]=v}:{getValues:()=>rows.slice(row-1,row-1+n).map(x=>[x])}};
- const v=vm.createContext({CalendarApp:{getCalendarById:id=>({a:calendarA,b:calendarB})[id]},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:()=>tab}),flush(){}},Utilities:{formatDate:()=>day,getUuid:()=>toId(999)}});
+ const users=[
+  ['Usuário','Perfil','Ativo','Profissional','Verificador'],
+  [credentials.login,'admin','SIM','',hash(credentials.code)],
+  ['profissional-a','profissional','SIM','a',hash('b'.repeat(32))],
+  ['profissional-b','profissional','SIM','b',hash('c'.repeat(32))]
+ ];
+ const cache=new Map();
+ let locked=false;
+ const v=vm.createContext({
+  CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:tab}),flush(){}},
+  PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]})},
+  LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
+  CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x)})},
+  ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>s})},
+  Utilities:{formatDate:()=>day,getUuid:()=>toId(999),
+   base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest(),
+   newBlob:b=>({getDataAsString:()=>b.toString()}),base64DecodeWebSafe:s=>Buffer.from(s,'base64url')
+  }
+ });
  vm.runInContext(readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),v);
  const run=(a,role='recepcao',person='a')=>JSON.parse(JSON.stringify(v.dispatch_(c,{role,person},'mock@example.com',a)));
+ const bridge=async(url,opt)=>Response.json(JSON.parse(v.doPost({postData:{contents:opt.body}})));
+ const http=(body,{login=false,intake=false,cookie}={})=>request({...env,TAY_HML_SITE_INTAKE:'1'},{
+  body,query:login?{op:'login'}:intake?{op:'intake'}:{},
+  headers:{host:new URL(origin).host,origin,'content-type':'application/json',...(cookie?{cookie}:{})}
+ },bridge);
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
- return {run,draft,toId,day,rows,calendarA,calendarB,logs};
+ return {run,http,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c};
 }
 test('fila compartilhada, serviços parciais, conflito e remarcação/cancelamento auditados',()=>{
  const {run,draft,toId,day,rows,calendarA}=harness();
@@ -258,4 +283,134 @@ test('mapa diário inclui eventos externos sem conteúdo privado e marca calend�
  assert.ok(!JSON.stringify(a).includes('texto que nunca vai'));
  assert.deepEqual(run({action:'day',day},'profissional','b').lanes,[{id:'b',unknown:true}]);
  assert.deepEqual(run({action:'day',day},'financeiro').lanes,[]);
+});
+
+test('agenda de bloqueios só afeta a profissional, ignora eventos disponíveis e não revela motivo',()=>{
+ const {run,draft,day,blocksA,blocksB}=harness();
+ const instant=t=>new Date(day+'T'+t+':00-04:00');
+ const a=blocksA.createEvent('Compromisso particular — não exportar',instant('09:00'),instant('09:45'));
+ a.getTitle=()=>{throw Error('Não ler o título');};
+ a.getDescription=()=>{throw Error('Não ler o motivo');};
+ blocksA.createEvent('Disponível',instant('10:00'),instant('11:30')).setTransparency('TRANSPARENT');
+ blocksB.createEvent('Ocupado',instant('11:00'),instant('12:00'));
+ const data=run({action:'day',day},'profissional','a');
+ assert.deepEqual(data.lanes,[{id:'a',work:[[480,720],[780,1020]],busy:[[540,585]]}]);
+ assert.ok(!JSON.stringify(data).includes('Compromisso particular'));
+ assert.ok(!JSON.stringify(data).includes(a.getId()));
+ const slots=run({action:'availability-search',day,services:draft.services})[0].slots;
+ assert.ok(!slots.find(s=>s.person==='a').times.includes('09:00'));
+ assert.ok(slots.find(s=>s.person==='a').times.includes('09:45'));
+ assert.ok(slots.find(s=>s.person==='a').times.includes('10:00'));
+ assert.ok(slots.find(s=>s.person==='b').times.includes('09:00'));
+ assert.ok(!slots.find(s=>s.person==='b').times.includes('11:00'));
+});
+
+test('bloqueios feitos após proposta são revalidados; mudar ou excluir bloqueio não altera atendimento',()=>{
+ const {run,draft,toId,day,calendarA,blocksA}=harness();
+ const instant=t=>new Date(day+'T'+t+':00-04:00');
+ const requestId=run({...draft,action:'request',op:toId(70)}).id;
+ const option={day,parts:[{person:'a',time:'09:00',services:['Podologia']}]};
+ run({action:'proposal',id:requestId,op:toId(71),option});
+ const block=blocksA.createEvent('Particular',instant('09:30'),instant('10:00'));
+ assert.ok(!run({...draft,action:'availability'}).includes('09:00'));
+ assert.throws(()=>run({action:'proposal',id:requestId,op:toId(72),option}),/CONFLICT/);
+ assert.throws(()=>run({...draft,action:'new',requestId,op:toId(73)}),/CONFLICT/);
+ assert.equal(calendarA.getEvents(instant('08:00'),instant('12:00')).length,0);
+ block.deleteEvent();
+ const id=run({...draft,action:'new',requestId,op:toId(73)}).id;
+ const ev=calendarA.getEvents(instant('08:00'),instant('12:00'))[0];
+ const late=blocksA.createEvent('Particular',instant('09:30'),instant('10:00'));
+ // An external block can overlap later; the original booking is preserved and flagged.
+ const conflict=run({action:'day',day},'recepcao').rows[0];
+ assert.equal(conflict.blockConflict,true);
+ assert.equal(conflict.status,'confirmado');
+ assert.equal(+ev.getStartTime(),+instant('09:00'));
+ assert.throws(()=>run({...draft,action:'move',id,rev:1,time:'09:15',op:toId(74)}),/CONFLICT/);
+ assert.equal(+ev.getStartTime(),+instant('09:00'));
+ late.deleteEvent();
+ assert.equal(run({action:'day',day}).rows[0].blockConflict,undefined);
+ assert.equal(calendarA.getEvents(instant('08:00'),instant('12:00')).length,1);
+});
+
+test('bloqueio de uma profissional impede confirmação simultânea e não é modificado pela recepção',()=>{
+ const {run,draft,toId,day,calendarA,calendarB,blocksB,logs}=harness();
+ const instant=t=>new Date(day+'T'+t+':00-04:00');
+ const veto=blocksB.createEvent('Indisponível',instant('10:00'),instant('10:20'));
+ assert.throws(()=>run(pair(draft,toId)),/CONFLICT/);
+ assert.equal(calendarA.getEvents(instant('08:00'),instant('12:00')).length,0);
+ assert.equal(calendarB.getEvents(instant('08:00'),instant('12:00')).length,0);
+ assert.equal(blocksB.getEvents(instant('08:00'),instant('12:00'))[0],veto);
+ veto.deleteEvent();
+ run(pair(draft,toId));
+ assert.deepEqual(logs.slice(1),['Atendimento TAY | Teste','Atendimento TAY | Teste']);
+ assert.equal(blocksB.getEvents(instant('08:00'),instant('12:00')).length,0);
+});
+
+test('a integração não presume disponibilidade com calendário de bloqueios ausente, cruzado ou indisponível',()=>{
+ const {run,draft,day,blocksA,c}=harness();
+ for(const blockCalendar of [null,'a','blocks-b','inexistente']){
+  c.people.a.blockCalendar=blockCalendar;
+  assert.throws(()=>run({...draft,action:'availability'}),/UNAVAILABLE/);
+  assert.deepEqual(run({action:'day',day}).lanes[0],{id:'a',unknown:true});
+ }
+ c.people.a.blockCalendar='blocks-a';
+ blocksA.getEvents=()=>{throw Error('Google fora do ar');};
+ assert.throws(()=>run({...draft,action:'availability-search'}),/Google fora do ar/);
+ assert.deepEqual(run({action:'day',day}).lanes[0],{id:'a',unknown:true});
+});
+
+test('da API assinada ao Sheets e Calendar simulados: bloqueio, duas confirmações concorrentes e isolamento',async()=>{
+ const {http,draft,toId,day,calendarA,blocksA}=harness();
+ const instant=t=>new Date(day+'T'+t+':00-04:00');
+ const sessionA=cookieOf(await http({login:'profissional-a',code:'b'.repeat(32)},{login:true}));
+ const sessionB=cookieOf(await http({login:'profissional-b',code:'c'.repeat(32)},{login:true}));
+ const admin=cookieOf(await http(credentials,{login:true}));
+ const admin2=cookieOf(await http(credentials,{login:true}));
+ const a={...draft,action:'new',op:toId(62)};
+ assert.equal((await http(a,{cookie:sessionA})).code,403);
+ assert.equal((await http({action:'queue'},{cookie:sessionA})).code,403);
+ const req=await http({...draft,action:'request',customer:'Cliente teste Criança',contactName:'Contato teste Responsável',op:toId(61)},{cookie:admin});
+ const requestId=req.body.data.id;
+ const create={...a,requestId};
+ const block=blocksA.createEvent('Compromisso privado',instant('09:00'),instant('10:00'));
+ assert.equal((await http(create,{cookie:admin})).code,409);
+ block.deleteEvent();
+ const contenders=await Promise.all([http(create,{cookie:admin}),http({...create,op:toId(63)},{cookie:admin2})]);
+ assert.deepEqual(contenders.map(x=>x.code).sort(),[200,409]);
+ assert.equal(calendarA.getEvents(instant('08:00'),instant('12:00')).length,1);
+ const self=await http({action:'day',day},{cookie:sessionA});
+ assert.equal(self.body.data.rows.length,1);
+ assert.equal(self.body.data.rows[0].phone,undefined);
+ assert.equal(self.body.data.rows[0].contactName,undefined);
+ const other=await http({action:'day',day},{cookie:sessionB});
+ assert.deepEqual(other.body.data.rows,[]);
+ assert.deepEqual(other.body.data.lanes.map(l=>l.id),['b']);
+ const view=await http({action:'day',day},{cookie:admin});
+ assert.equal(view.body.data.rows[0].customer,'Cliente teste Criança');
+ assert.equal(view.body.data.rows[0].contactName,'Contato teste Responsável');
+ assert.equal(view.body.data.rows[0].phone,'5500900001234');
+});
+
+test('pré-agendamento do site entra uma vez na fila sem conta, não reserva e não pode executar outra ação',async()=>{
+ const {http,run,draft,toId,day,calendarA}=harness();
+ const a={...draft,action:'new',op:toId(90),customer:'Cliente teste Miguel',contactName:'Contato teste Ana',phone:'(00) 90000-0051'};
+ assert.equal((await request(env,{query:{op:'intake'},body:a})).code,404);
+ const admin=cookieOf(await http(credentials,{login:true}));
+ const before=run({action:'availability',...draft});
+ const first=await http(a,{intake:true});
+ assert.equal(first.code,200);
+ const retry=await http(a,{intake:true});
+ assert.deepEqual(first.body,retry.body);
+ assert.deepEqual(Object.keys(first.body.data),['id']);
+ assert.deepEqual(run({action:'availability',...draft}),before);
+ assert.equal(calendarA.getEvents(new Date(day+'T08:00:00-04:00'),new Date(day+'T12:00:00-04:00')).length,0);
+ const queue=await http({action:'queue'},{cookie:admin});
+ assert.equal(queue.body.data.length,1);
+ assert.deepEqual([queue.body.data[0].source,queue.body.data[0].customer,queue.body.data[0].contactName,queue.body.data[0].phone],
+  ['site','Cliente teste Miguel','Contato teste Ana','5500900000051']);
+ assert.equal((await http({...a,op:toId(91),phone:'(69) 91234-9876'},{intake:true})).code,400);
+ assert.equal((await http({...draft,action:'new',requestId:first.body.data.id,op:toId(92)},{cookie:admin})).code,200);
+ const actual=run({action:'day',day}).rows[0];
+ assert.equal(actual.phone,'5500900000051');
+ assert.equal(actual.contactName,'Contato teste Ana');
 });
