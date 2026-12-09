@@ -2,7 +2,6 @@ import { minutos, exibirHora } from './agenda.mjs';
 
 const inteiro=n=>Number.isInteger(n)&&n>=0&&n<=1440;
 const normalizar=ranges=>ranges.filter(r=>Array.isArray(r)&&inteiro(r[0])&&inteiro(r[1])&&r[0]<r[1]);
-const estados={livre:'Livre',ocupado:'Ocupado',passado:'Já passou',fora:'Fora do expediente'};
 const hora=n=>n===1440?'24:00':exibirHora(n);
 const el=(tag,txt='',cls='')=>{const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e;};
 
@@ -28,36 +27,52 @@ export function recortarVagas(blocos,{person,day,ini,fim}){
   .filter(s=>s.person===person)
   .map(s=>({...s,times:s.times.filter(t=>minutos(t)>=ini&&minutos(t)+s.duration<=fim)}))}));
 }
+export const faixasLivres=(expediente,ocupados,agora=0)=>
+ faixasDoDia(expediente,ocupados,agora).filter(f=>f.estado==='livre');
+
 export function mostrarMapa(destino,{people,day,now,escolher,consultavel=true}){
- const limite=day<now.data?1440:day===now.data?minutos(now.hora):0;
- const cards=people.map(({id,name,work,busy,unknown})=>{
+ if(day<now.data){
+  destino.replaceChildren(el('p','Esta data já passou. Consulte os registros na aba Atendimentos.','mapa-vazio'));
+  return;
+ }
+ const limite=day===now.data?minutos(now.hora):0;
+ const cards=[],naoConsultadas=[];
+ for(const {id,name,work,busy,unknown} of people){
+  if(unknown||!Array.isArray(work)||!Array.isArray(busy)){
+   naoConsultadas.push(name);continue;
+  }
+  const livres=faixasLivres(work,busy,limite);
+  if(!livres.length)continue;
   const card=el('section','','mapa-profissional');
   card.append(el('h3',name));
-  if(unknown||!Array.isArray(work)||!Array.isArray(busy)){
-   card.append(el('p','Não foi possível consultar esta agenda.','mapa-vazio'));return card;
-  }
-  const faixas=faixasDoDia(work,busy,limite);
-  if(!faixas.length){card.append(el('p','Sem expediente neste dia.','mapa-vazio'));return card;}
   const lista=el('ul','','mapa-horas');
-  for(const {ini,fim,estado} of faixas){
+  for(const {ini,fim} of livres){
    const faixa=hora(ini)+' – '+hora(fim);
-   const item=el('li','','mapa-faixa '+estado);
-   if(estado==='livre'&&consultavel&&escolher){
+   const item=el('li','','mapa-faixa livre');
+   if(consultavel&&escolher){
     const b=el('button');b.type='button';
     b.setAttribute('aria-label','Buscar serviço com '+name+' das '+hora(ini)+' às '+hora(fim));
-    b.append(el('strong',faixa),el('span','Livre · Buscar serviço'));
+    b.append(el('strong',faixa),el('span','Buscar serviço'));
     b.addEventListener('click',()=>escolher({person:id,day,ini,fim}));item.append(b);
-   }else item.append(el('strong',faixa),el('span',estados[estado]));
+   }else item.append(el('strong',faixa));
    lista.append(item);
   }
-  card.append(lista);return card;
- });
- destino.replaceChildren(...(cards.length?cards:[el('p','Nenhuma profissional para este filtro.','mapa-vazio')]));
+  card.append(lista);cards.push(card);
+ }
+ const notas=[];
+ if(!cards.length&&people.length>naoConsultadas.length){
+  notas.push(el('p',people.length===1&&naoConsultadas.length===0
+    ?people[0].name+' não tem horários livres nesta data. Escolha outro dia ou profissional.'
+    :'Sem horários livres nas agendas consultadas. Escolha outro dia.','mapa-vazio'));
+ }
+ if(naoConsultadas.length){
+  notas.push(el('p','Não foi possível consultar: '+naoConsultadas.join(', ')+'.','mapa-vazio'));
+ }
+ if(!people.length)notas.push(el('p','Nenhuma profissional para este filtro.','mapa-vazio'));
+ destino.replaceChildren(...cards,...notas);
 }
 
 export function instalarModos(doc=document){
- const legenda=doc.getElementById('legenda-horarios');
- legenda.replaceChildren(...Object.entries(estados).map(([id,rotulo])=>el('li',rotulo,id)));
  const toggle=name=>{
   for(const v of ['horarios','atendimentos']){
    doc.getElementById('modo-'+v).setAttribute('aria-pressed',String(v===name));

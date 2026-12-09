@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { faixasDoDia, recortarVagas } from './painel-dia.mjs';
+import { faixasDoDia, faixasLivres, recortarVagas } from './painel-dia.mjs';
 test('mapa separa ocupado, livre, almoço e passado com limites exatos',()=>{
  assert.deepEqual(faixasDoDia([[480,720],[780,960]],[[495,550],[525,555],[930,975]],510),[
   {ini:480,fim:510,estado:'passado'},{ini:510,fim:555,estado:'ocupado'},
@@ -28,5 +28,16 @@ test('horários ocupados que já terminaram aparecem só como passado',()=>{
 test('intervalo ocupado que ainda está em andamento continua vermelho só daqui para frente',()=>{
  assert.deepEqual(faixasDoDia([[450,1080]],[[900,960]],950),[
   {ini:450,fim:950,estado:'passado'},{ini:950,fim:960,estado:'ocupado'},{ini:960,fim:1080,estado:'livre'}
+ ]);
+});
+
+test('disponibilidade exibe só faixas futuras livres; remove blocos ocupados e expediente fechado',()=>{
+ const agora=950,turno=[[450,720],[780,1080]];
+ assert.deepEqual(faixasLivres(turno,[[540,585],[960,990]],agora),[
+  {ini:950,fim:960,estado:'livre'},{ini:990,fim:1080,estado:'livre'}
+ ]);
+ assert.deepEqual(faixasLivres(turno,[[950,1080]],agora),[]);
+ assert.deepEqual(faixasLivres([[480,720],[780,1020]],[],0),[
+  {ini:480,fim:720,estado:'livre'},{ini:780,fim:1020,estado:'livre'}
  ]);
 });

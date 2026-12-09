@@ -21,8 +21,8 @@ A demonstração local permanece em `/recepcao/`. A versão Google vive em `/rec
 ### Busca e propostas
 `availability-search` consulta a ocupação em lote em até sete dias. Configuração opcional `services` em cada item de `TAY_HML_PEOPLE` limita os serviços elegíveis; sem atribuição, todos do catálogo de teste são aceitos. A ação `proposal` revalida a opção e salva só uma proposta na fila, sem criar eventos. A confirmação posterior confere horário, duração por serviço e conflito outra vez. A recepção pode copiar a proposta para o WhatsApp; nada é enviado pelo aplicativo.
 
-Na aba **Agenda → Horários**, cada profissional tem faixas de expediente,
-ocupação e intervalos. Não são expostos títulos de eventos externos. Ao tocar
+Em **Agenda → Horários livres**, aparecem só profissionais com faixas livres.
+Eventos externos bloqueiam as vagas sem ter seus títulos expostos. Ao tocar
 numa faixa livre, a busca limita os resultados àquela profissional e faixa;
 a duração do serviço precisa caber. A disponibilidade ainda é conferida ao
 confirmar. Use **Atendimentos** para acompanhar a operação do dia.
