@@ -91,6 +91,24 @@
         <p class="dica" id="disponibilidade-profissionais">Os nomes indicam preferência, não disponibilidade. A recepção confere a agenda.</p>
         <p class="dica nota-pedicure" id="nota-pedicure" hidden>Taynane não faz pedicure tradicional. A recepção pode indicar outra profissional para esse serviço.</p>
       </fieldset>
+      <fieldset class="quem-atende">
+        <legend>4. Quem vai ser atendido?</legend>
+        <div class="preferencias dados-pedido">
+          <label for="nome-atendido">Nome de quem vai ser atendido
+            <input id="nome-atendido" type="text" autocomplete="off" maxlength="100" required>
+          </label>
+          <label class="pedido-terceiro" for="para-outra-pessoa">
+            <input id="para-outra-pessoa" type="checkbox" aria-controls="dados-contato">
+            <span>Estou marcando para outra pessoa</span>
+          </label>
+          <div id="dados-contato" hidden>
+            <label for="nome-contato">Seu nome (contato para confirmação)
+              <input id="nome-contato" type="text" autocomplete="off" maxlength="100" disabled>
+            </label>
+          </div>
+        </div>
+        <p class="dica">A recepção responde pelo mesmo WhatsApp que enviar o pedido.</p>
+      </fieldset>
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
         <p><strong>O pedido não reserva horário.</strong> Envie pelo WhatsApp e aguarde a confirmação da recepção.</p>
       </section>

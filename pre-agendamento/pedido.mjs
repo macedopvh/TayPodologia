@@ -18,7 +18,15 @@ export function limparServicos(servicos, ultimaEscolha){
     : lista.filter(servico=>!avulsos.includes(servico));
 }
 
-export function montarPedido({ servicos, profissionais = [], data = '', hora = '', agora = agoraEmPortoVelho() }) {
+function identificarPessoa(valor, campo, mensagem) {
+  const nome = typeof valor === 'string' ? valor.trim().replace(/\s+/gu, ' ') : '';
+  if (!/\p{L}/u.test(nome) || nome.length > 100) {
+    throw Object.assign(new Error(mensagem), { campo });
+  }
+  return nome;
+}
+
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
@@ -29,9 +37,16 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   if (data === agora.data && hora && hora < agora.hora) {
     throw new Error('Escolha um horário que ainda não passou.');
   }
+  const paciente = identificarPessoa(nomeAtendido, 'nome-atendido', 'Informe o nome de quem vai ser atendido.');
+  const contato = paraOutraPessoa
+    ? identificarPessoa(nomeContato, 'nome-contato', 'Informe o seu nome para a recepção saber com quem está falando.')
+    : '';
   const dataBR = data ? data.split('-').reverse().join('/') : 'flexível';
   const mensagem = [
     'Olá! Gostaria de pedir um pré-agendamento na Tay Podologia e Estética.',
+    '',
+    'Paciente: ' + paciente,
+    ...(contato ? ['Contato para confirmação: ' + contato] : []),
     '',
     'Serviços de interesse:',
     ...servicos.map((servico) => '• ' + servico),
@@ -51,6 +66,10 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const form = raiz.querySelector('#pedido');
   const data = raiz.querySelector('#data');
   const hora = raiz.querySelector('#hora');
+  const nomeAtendido = raiz.querySelector('#nome-atendido');
+  const paraOutraPessoa = raiz.querySelector('#para-outra-pessoa');
+  const dadosContato = raiz.querySelector('#dados-contato');
+  const nomeContato = raiz.querySelector('#nome-contato');
   const caixaProfissionais = raiz.querySelector('#seletor-profissionais');
   const resumoProfissionais = raiz.querySelector('#resumo-profissionais');
   const fecharProfissionais = raiz.querySelector('#fechar-profissionais');
@@ -85,6 +104,24 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
     notaPedicure.hidden = !profissionais.includes('Taynane') || !selecionados().some((opcao) => opcao.hasAttribute('data-pedicure'));
   };
   const limparErro = (campo) => { campo.hidden = true; campo.textContent = ''; };
+  const atualizarContato = () => {
+    const mostrar = paraOutraPessoa.checked;
+    dadosContato.hidden = !mostrar;
+    nomeContato.disabled = !mostrar;
+    nomeContato.required = mostrar;
+    if (!mostrar) {
+      nomeContato.value = '';
+      nomeContato.removeAttribute('aria-invalid');
+    }
+  };
+  atualizarContato();
+  paraOutraPessoa.addEventListener('change', atualizarContato);
+  for (const campo of [nomeAtendido, nomeContato]) {
+    campo.addEventListener('input', () => {
+      campo.removeAttribute('aria-invalid');
+      limparErro(erro);
+    });
+  }
   data.min = agoraEmPortoVelho().data;
   for (const [botao, caixa] of [[fechar, seletor], [fecharProfissionais, caixaProfissionais]]) {
     botao.hidden = false;
@@ -139,12 +176,18 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       return;
     }
     try {
-      const pedido = montarPedido({ servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value });
+      const pedido = montarPedido({
+        servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value,
+        nomeAtendido: nomeAtendido.value, paraOutraPessoa: paraOutraPessoa.checked, nomeContato: nomeContato.value,
+      });
       window.location.assign(pedido.url);
     } catch (falha) {
       erro.hidden = false;
       erro.textContent = falha.message;
-      (data.value === agoraEmPortoVelho().data && hora.value ? hora : data).focus();
+      const campo = falha.campo === 'nome-atendido' ? nomeAtendido
+        : falha.campo === 'nome-contato' ? nomeContato : null;
+      if (campo) campo.setAttribute('aria-invalid', 'true');
+      (campo || (data.value === agoraEmPortoVelho().data && hora.value ? hora : data)).focus();
     }
   });
   return { atualizarResumo, rascunho:()=>({

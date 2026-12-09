@@ -9,7 +9,7 @@ test('combo e serviços avulsos são mutuamente exclusivos, preservando outros s
 });
 test('pedido do WhatsApp não duplica o combo nem vira confirmação',()=>{
  const agora={data:'2026-12-05',hora:'08:00'};
- const {mensagem,url}=montarPedido({servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim'],agora});
+ const {mensagem,url}=montarPedido({nomeAtendido:'Clara Souza',servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim'],agora});
  assert.deepEqual(mensagem.split('\n').filter(x=>x.startsWith('• ')),[ '• '+combo ]);
  assert.match(mensagem,/Profissional de preferência: Yasmim/);
  assert.match(mensagem,/este pedido não reserva horário/);
@@ -19,12 +19,41 @@ test('pedido do WhatsApp não duplica o combo nem vira confirmação',()=>{
 
 test('pedido de Podologia aceita uma profissional opcional, nunca duas',()=>{
  const agora={data:'2026-12-05',hora:'08:00'};
- const base={agora,servicos:['Podologia']};
+ const base={agora,nomeAtendido:'Clara Souza',servicos:['Podologia']};
  assert.throws(()=>montarPedido({...base,profissionais:['Aline','Letícia']}),/só uma profissional/);
  assert.match(montarPedido({...base,profissionais:['Letícia']}).mensagem,/Profissional de preferência: Letícia/);
  assert.match(montarPedido(base).mensagem,/sem preferência/);
 });
 test('com vários serviços, o pedido pode indicar várias profissionais',()=>{
- const req=montarPedido({servicos:['Podologia','Manicure'],profissionais:['Aline','Letícia']});
+ const req=montarPedido({nomeAtendido:'Clara Souza',servicos:['Podologia','Manicure'],profissionais:['Aline','Letícia']});
  assert.match(req.mensagem,/Profissionais de preferência: Aline, Letícia/);
+});
+
+test('pedido próprio identifica quem será atendido sem pedir WhatsApp ou repetir contato',()=>{
+  const { mensagem, url } = montarPedido({
+    servicos: ['Podologia'], nomeAtendido: '  Luísa   Souza  ',
+    nomeContato: 'Contato antigo descartado',
+  });
+  assert.match(mensagem, /^Paciente: Luísa Souza$/m);
+  assert.doesNotMatch(mensagem, /Contato para confirmação:|Contato antigo descartado|Telefone:/);
+  assert.equal(new URL(url).pathname, '/5569999993889');
+});
+
+test('mãe fica como contato e o filho fica como a pessoa atendida no rascunho',()=>{
+  const { mensagem, url } = montarPedido({
+    servicos: ['Podologia'], nomeAtendido: 'Miguel Souza', paraOutraPessoa: true,
+    nomeContato: '  Ana\nSouza ',
+  });
+  assert.match(mensagem, /^Paciente: Miguel Souza$/m);
+  assert.match(mensagem, /^Contato para confirmação: Ana Souza$/m);
+  assert.equal(new URL(url).searchParams.get('text'), mensagem);
+  assert.match(mensagem, /este pedido não reserva horário/);
+});
+
+test('exige o nome da pessoa atendida e do contato apenas para pedido de terceiros',()=>{
+  const base = { servicos: ['Podologia'], nomeAtendido: 'Miguel Souza' };
+  assert.throws(() => montarPedido({ ...base, nomeAtendido: '   ' }), { campo: 'nome-atendido' });
+  assert.throws(() => montarPedido({ ...base, nomeAtendido: '123' }), { campo: 'nome-atendido' });
+  assert.throws(() => montarPedido({ ...base, paraOutraPessoa: true }), { campo: 'nome-contato' });
+  assert.doesNotThrow(() => montarPedido(base));
 });
