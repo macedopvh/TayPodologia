@@ -457,6 +457,9 @@ function preencherWhatsapp(){
 function abrirWhatsapp(a,tipo,estado,proposta=null){
  avisoAtual=a;
  $('contato-avisos').textContent=a.cliente+' · '+formatarTel(a.telefone);
+ const status=$('status-avisos');
+ status.hidden=tipo!=='agenda'||a.estado!=='em_atendimento';
+ status.textContent=status.hidden?'':'O atendimento já começou. Você pode abrir a conversa sem mensagem pronta.';
  const seletor=$('acao-whatsapp');
  seletor.replaceChildren(...acoesWhatsapp(a,tipo,estado).map(([chave,nome])=>new Option(nome,chave)));
  $('simulacao-lembretes').hidden=tipo!=='agenda';

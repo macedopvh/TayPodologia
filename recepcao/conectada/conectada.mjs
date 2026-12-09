@@ -1,4 +1,4 @@
-import { agruparAtendimentos, agoraEmPortoVelho, mudarDia } from '../agenda.mjs';
+import { agruparAtendimentos, agoraEmPortoVelho, mudarDia, podeAvisarAtraso } from '../agenda.mjs';
 import { instalarBuscador, rotuloVaga, textoProposta } from '../vagas.mjs';
 import { mostrarMapa, instalarModos } from '../painel-dia.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
@@ -60,7 +60,7 @@ function listDay(x,agrupado=false){
  const actions=[], extras=[];
  if(recepcao()&&!pauseActions){
   if(x.status==='confirmado')extras.push(['Copiar confirmação para WhatsApp',()=>copy('Olá, '+(x.contactName||x.customer)+'! O horário de '+x.customer+' na Tay está confirmado para '+x.day.split('-').reverse().join('/')+' às '+x.time+'.')]);
-  if(['confirmado','chegou'].includes(x.status))extras.push(['Copiar aviso de atraso para WhatsApp',()=>copy('Olá, '+(x.contactName||x.customer)+'! Aqui é da recepção da Tay. O atendimento de '+x.customer+' das '+x.time+' sofreu um atraso. Pedimos desculpas e vamos te atualizar por aqui.')]);
+  if(podeAvisarAtraso(x.status))extras.push(['Copiar aviso de atraso para WhatsApp',()=>copy('Olá, '+(x.contactName||x.customer)+'! Aqui é da recepção da Tay. O atendimento de '+x.customer+' das '+x.time+' sofreu um atraso. Pedimos desculpas e vamos te atualizar por aqui.')]);
   if(x.status==='confirmado')actions.push(['Registrar chegada',()=>operation({action:'status',id:x.id,rev:x.rev,status:'chegou'},'Chegada registrada.')]);
   if(x.status==='confirmado')extras.unshift(['Remarcar atendimento',()=>open('move',x)],['Não compareceu',()=>{if(confirm('Registrar ausência?'))operation({action:'status',id:x.id,rev:x.rev,status:'falta'},'Ausência registrada.');}]);
   if(['confirmado','chegou'].includes(x.status))extras.push(['Cancelar atendimento',()=>{if(confirm('Cancelar e liberar o horário de teste?'))operation({action:'status',id:x.id,rev:x.rev,status:'cancelado'},'Atendimento cancelado.');}]);

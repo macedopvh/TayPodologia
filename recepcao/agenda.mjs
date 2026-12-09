@@ -94,7 +94,9 @@ export function calcularLembretes(a, agora = new Date()) {
   return {horas,data,estado,rotulo:Number.isFinite(+data)?fmtAviso.format(data):'Data inválida'};
  });
 }
+export const podeAvisarAtraso=estado=>estado==='confirmado'||estado==='chegou';
 export function mensagemAtraso(a, minutos) {
+ if(!podeAvisarAtraso(a.estado))return '';
  return 'Olá, '+a.cliente+'! Aqui é da recepção da Tay. Seu atendimento das '+a.hora+' está com cerca de '+minutos+' min de atraso. Pedimos desculpas pela espera. Se precisar remarcar, fale com a gente por aqui.';
 }
 
@@ -108,7 +110,7 @@ export function acoesWhatsapp(a, tipo, estadoPedido) {
  if(a.estado==='cancelado')return [['cancelar','Avisar cancelamento'],['remarcar','Oferecer remarcação'],conversa];
  if(a.estado==='falta')return [['remarcar','Oferecer remarcação'],conversa];
  if(a.estado==='confirmado')return [['confirmar','Confirmar horário'],['lembrar','Enviar lembrete'],['atraso','Avisar atraso'],conversa];
- if(a.estado==='chegou'||a.estado==='em_atendimento')return [['atraso','Avisar atraso'],conversa];
+ if(podeAvisarAtraso(a.estado))return [['atraso','Avisar atraso'],conversa];
  return [conversa];
 }
 export function textoWhatsapp(a, acao, {atraso=10,data='',hora=''}={}) {
