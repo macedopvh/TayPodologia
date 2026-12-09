@@ -20,8 +20,13 @@
 .mapa-horas{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .mapa-faixa{display:grid;gap:1px;padding:6px 8px;border-radius:7px;background:#ede9e7;color:#5e5155;font-size:.77rem;line-height:1.25;border:1px solid transparent}
 .mapa-faixa strong{font-variant-numeric:tabular-nums;font-size:.82rem}
-.mapa-faixa.ocupado{background:#f8e5e8;color:#701f34;border-color:#e6c6ce}
-.mapa-faixa.livre{background:#eaf2eb;color:#22523b;border-color:#cadccf}
+.mapa-faixa.ocupado,.mapa-legenda .ocupado{background:#f8e5e8;color:#701f34;border-color:#e6c6ce}
+.mapa-faixa.livre,.mapa-legenda .livre{background:#eaf2eb;color:#22523b;border-color:#cadccf}
+.mapa-faixa.fora,.mapa-legenda .fora{background:#fbf2e3;color:#684b25;border:1px dashed #997747}
+.mapa-guia{margin-top:10px}
+.mapa-guia>p{font-size:.82rem;font-weight:700;color:var(--dica);margin:0 0 5px}
+.mapa-legenda{list-style:none;display:flex;flex-wrap:wrap;gap:5px;padding:0;margin:0}
+.mapa-legenda li{background:#ede9e7;color:#5e5155;border:1px solid #ede9e7;border-radius:6px;padding:3px 7px;font-size:.76rem;font-weight:650;line-height:1.25}
 .mapa-faixa.livre:has(button){padding:0}
 .mapa-faixa button{display:grid;gap:2px;text-align:left;background:transparent;color:inherit;font:inherit;border:0;padding:6px 8px;width:100%}
 .mapa-faixa button:hover{background:#d9eadf}

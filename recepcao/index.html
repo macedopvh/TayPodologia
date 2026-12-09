@@ -42,7 +42,8 @@
    </div>
     <div class="campo"><label for="filtro">Profissional</label><select id="filtro"><option value="">Todas as profissionais</option></select></div></div>
    <div class="agenda-modos" role="group" aria-label="O que você quer consultar?"><button id="modo-horarios" type="button" aria-pressed="true" aria-controls="horarios-dia">Horários</button><button id="modo-atendimentos" type="button" aria-pressed="false" aria-controls="atendimentos-dia">Atendimentos</button></div>
-   <section id="horarios-dia" aria-label="Horários por profissional"><p class="mapa-dica">Toque numa faixa livre para consultar um serviço.</p><div id="mapa" class="mapa-colunas" aria-live="polite"></div></section>
+   <section id="horarios-dia" aria-label="Horários por profissional">
+  <div class="mapa-guia"><p>Cores da agenda</p><ul id="legenda-horarios" class="mapa-legenda" aria-label="Legenda dos horários"></ul></div><p class="mapa-dica">Toque numa faixa livre para consultar um serviço.</p><div id="mapa" class="mapa-colunas" aria-live="polite"></div></section>
    <section id="atendimentos-dia" aria-label="Acompanhar atendimentos" hidden>
    <div id="proximos" class="proximos" aria-labelledby="proximos-titulo" hidden><h2 id="proximos-titulo">Próximos atendimentos</h2><ul id="lista-proximos"></ul></div>
    <details class="filtros-agenda" id="filtros-agenda"><summary>Filtros e visão da semana <span id="filtros-ativos"></span></summary>

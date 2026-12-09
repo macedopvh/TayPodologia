@@ -2,7 +2,7 @@ import { minutos, exibirHora } from './agenda.mjs';
 
 const inteiro=n=>Number.isInteger(n)&&n>=0&&n<=1440;
 const normalizar=ranges=>ranges.filter(r=>Array.isArray(r)&&inteiro(r[0])&&inteiro(r[1])&&r[0]<r[1]);
-const estados={livre:'Livre na agenda',ocupado:'Ocupado',fora:'Fora do expediente',passado:'Já passou'};
+const estados={livre:'Livre',ocupado:'Ocupado',passado:'Já passou',fora:'Fora do expediente'};
 const hora=n=>n===1440?'24:00':exibirHora(n);
 const el=(tag,txt='',cls='')=>{const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e;};
 
@@ -16,7 +16,7 @@ export function faixasDoDia(expediente, ocupados, agora=0){
  const cobre=(ranges,ini,fim)=>ranges.some(([a,b])=>a<=ini&&b>=fim);
  return bordas.slice(1).reduce((out,fim,i)=>{
   const ini=bordas[i];
-  const estado=cobre(reservado,ini,fim)?'ocupado':!cobre(trabalho,ini,fim)?'fora':fim<=agora?'passado':'livre';
+  const estado=fim<=agora?'passado':cobre(reservado,ini,fim)?'ocupado':!cobre(trabalho,ini,fim)?'fora':'livre';
   const anterior=out.at(-1);
   if(anterior?.estado===estado)anterior.fim=fim;
   else out.push({ini,fim,estado});
@@ -56,6 +56,8 @@ export function mostrarMapa(destino,{people,day,now,escolher,consultavel=true}){
 }
 
 export function instalarModos(doc=document){
+ const legenda=doc.getElementById('legenda-horarios');
+ legenda.replaceChildren(...Object.entries(estados).map(([id,rotulo])=>el('li',rotulo,id)));
  const toggle=name=>{
   for(const v of ['horarios','atendimentos']){
    doc.getElementById('modo-'+v).setAttribute('aria-pressed',String(v===name));
