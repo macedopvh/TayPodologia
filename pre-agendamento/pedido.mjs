@@ -26,7 +26,17 @@ function identificarPessoa(valor, campo, mensagem) {
   return nome;
 }
 
-export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', agora = agoraEmPortoVelho() }) {
+function formatarWhatsAppContato(valor) {
+  const entrada = typeof valor === 'string' ? valor.trim() : '';
+  const recusar = () => { throw Object.assign(new Error('Informe um número de WhatsApp válido, com DDD.'), { campo: 'whatsapp-contato' }); };
+  if (!/^(?:\+55[\s.-]*)?[\d(). -]+$/.test(entrada)) recusar();
+  let local = entrada.replace(/\D/g, '');
+  if (entrada.startsWith('+55') || (local.startsWith('55') && local.length > 11)) local = local.slice(2);
+  if (!/^[1-9]\d(?:9\d{8}|[2-5]\d{7})$/.test(local)) recusar();
+  return '(' + local.slice(0, 2) + ') ' + local.slice(2, -4) + '-' + local.slice(-4);
+}
+
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
@@ -41,12 +51,14 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   const contato = paraOutraPessoa
     ? identificarPessoa(nomeContato, 'nome-contato', 'Informe o seu nome para a recepção saber com quem está falando.')
     : '';
+  const whatsapp = formatarWhatsAppContato(whatsappContato);
   const dataBR = data ? data.split('-').reverse().join('/') : 'flexível';
   const mensagem = [
     'Olá! Gostaria de pedir um pré-agendamento na Tay Podologia e Estética.',
     '',
     'Paciente: ' + paciente,
     ...(contato ? ['Contato para confirmação: ' + contato] : []),
+    'WhatsApp para confirmação: ' + whatsapp,
     '',
     'Serviços de interesse:',
     ...servicos.map((servico) => '• ' + servico),
@@ -70,6 +82,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const paraOutraPessoa = raiz.querySelector('#para-outra-pessoa');
   const dadosContato = raiz.querySelector('#dados-contato');
   const nomeContato = raiz.querySelector('#nome-contato');
+  const whatsappContato = raiz.querySelector('#whatsapp-contato');
   const caixaProfissionais = raiz.querySelector('#seletor-profissionais');
   const resumoProfissionais = raiz.querySelector('#resumo-profissionais');
   const fecharProfissionais = raiz.querySelector('#fechar-profissionais');
@@ -116,7 +129,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   };
   atualizarContato();
   paraOutraPessoa.addEventListener('change', atualizarContato);
-  for (const campo of [nomeAtendido, nomeContato]) {
+  for (const campo of [nomeAtendido, nomeContato, whatsappContato]) {
     campo.addEventListener('input', () => {
       campo.removeAttribute('aria-invalid');
       limparErro(erro);
@@ -179,13 +192,15 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       const pedido = montarPedido({
         servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value,
         nomeAtendido: nomeAtendido.value, paraOutraPessoa: paraOutraPessoa.checked, nomeContato: nomeContato.value,
+        whatsappContato: whatsappContato.value,
       });
       window.location.assign(pedido.url);
     } catch (falha) {
       erro.hidden = false;
       erro.textContent = falha.message;
       const campo = falha.campo === 'nome-atendido' ? nomeAtendido
-        : falha.campo === 'nome-contato' ? nomeContato : null;
+        : falha.campo === 'nome-contato' ? nomeContato
+        : falha.campo === 'whatsapp-contato' ? whatsappContato : null;
       if (campo) campo.setAttribute('aria-invalid', 'true');
       (campo || (data.value === agoraEmPortoVelho().data && hora.value ? hora : data)).focus();
     }
