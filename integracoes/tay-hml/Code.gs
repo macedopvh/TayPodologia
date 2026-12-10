@@ -59,6 +59,7 @@ function doPost(e){
     services:a.services,day:a.day,time:a.time
    })});
   }
+  if(q.kind==='site-team')return out_({ok:true,data:publishedTeam_(c)});
   if(q.kind!=='session')fail_('DENIED');
   const user=user_(c,q.actor);
   if(!user||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
@@ -262,6 +263,7 @@ function dayOccupancy_(c,p,day,rows){
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
  const reception=['admin','recepcao'].includes(p.role);
+ if(a.action==='site-team-list'||a.action==='site-team-save')return teamAdmin_(c,p,actor,a);
  if(a.action==='profile')return {role:p.role,services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
@@ -395,4 +397,75 @@ function dispatch_(c,p,actor,a){
  else {const n=cal.createEvent(BOOKING_TITLE,start,end);n.setTag('tayHmlId',id);item.eventId=n.getId();}
  log_(tab,{actor,op:a.op,id,phase:'done',type:'appointment',item});
  return {id};
+}
+
+
+// Site editorial: no calendar writes or operational relationships.
+const TEAM_SHEET='Equipe do site';
+const TEAM_MARKER='tay-hml-equipe-v1';
+const TEAM_CACHE='site-team:v1';
+const TEAM_HEADER=['ID','Nome','Serviços','Instagram','Publicado','Revisão','Alterado em','Alterado por'];
+function teamTab_(c,create){
+ tab_(c); // Confirm both the test workbook prefix and the existing environment marker.
+ const s=book_(c);
+ let tab=s.getSheetByName(TEAM_SHEET);
+ if(!tab&&create){
+  tab=s.insertSheet(TEAM_SHEET);
+  tab.getRange('A1').setValue(TEAM_MARKER);
+  tab.getRange(2,1,1,TEAM_HEADER.length).setValues([TEAM_HEADER]);
+  tab.setFrozenRows(2);
+  tab.getRange('D:D').setNumberFormat('@');
+ }
+ if(tab){
+  const header=tab.getRange(2,1,1,TEAM_HEADER.length).getValues()[0];
+  if(tab.getRange('A1').getValue()!==TEAM_MARKER||tab.getLastRow()>102||!TEAM_HEADER.every((x,i)=>header[i]===x))fail_('UNAVAILABLE');
+ }
+ return tab;
+}
+function teamName_(value){
+ const name=STR(value).normalize('NFC').replace(/ +/g,' ');
+ if(!/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{1,79}$/u.test(name))fail_('INVALID');
+ return name;
+}
+function teamInstagram_(value){
+ const handle=STR(value).replace(/^@/,'').toLowerCase();
+ if(handle&&(!/^[a-z0-9_][a-z0-9._]{0,29}$/.test(handle)||handle.endsWith('.')||handle.includes('..')))fail_('INVALID');
+ return handle;
+}
+function teamRows_(c,tab){
+ if(!tab||tab.getLastRow()<3)return [];
+ return tab.getRange(3,1,tab.getLastRow()-2,TEAM_HEADER.length).getValues().map(([id,name,data,instagram,published,rev],i)=>{
+  if(!UUID.test(id)||!Number.isInteger(rev)||rev<1||typeof published!=='boolean')fail_('UNAVAILABLE');
+  const services=JSON.parse(data);
+  if(!Array.isArray(services))fail_('UNAVAILABLE');
+  return {id,name:teamName_(name),services:services.filter(s=>typeof s==='string'&&own_(c.services,s)),instagram:teamInstagram_(instagram),published,rev,row:i+3};
+ });
+}
+function publishedTeam_(c){
+ const cache=CacheService.getScriptCache();
+ const prev=cache.get(TEAM_CACHE);
+ if(prev)return JSON.parse(prev);
+ const result=teamRows_(c,teamTab_(c,false)).filter(x=>x.published&&x.services.length).map(({name,services,instagram})=>({name,services,instagram}));
+ cache.put(TEAM_CACHE,JSON.stringify(result),45);
+ return result;
+}
+function teamAdmin_(c,p,actor,a){
+ if(p.role!=='admin')fail_('DENIED');
+ const compact=({row,...item})=>item;
+ if(a.action==='site-team-list')return {services:Object.keys(c.services),rows:teamRows_(c,teamTab_(c,false)).map(compact)};
+ const name=teamName_(a.name), services=services_(c,a.services), instagram=teamInstagram_(a.instagram);
+ if(typeof a.published!=='boolean')fail_('INVALID');
+ const update=a.id!==undefined;
+ if(update&&(!UUID.test(a.id)||!Number.isInteger(a.rev)))fail_('INVALID');
+ const tab=teamTab_(c,true),rows=teamRows_(c,tab),stored=rows.find(x=>x.id===a.id);
+ if(update&&(!stored||stored.rev!==a.rev))fail_('CONFLICT');
+ if(!update&&rows.length>=100)fail_('LIMIT');
+ const folded=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ if(rows.some(x=>x.id!==a.id&&folded(x.name)===folded(name)))fail_('CONFLICT');
+ const next={id:stored?.id||Utilities.getUuid(),name,services,instagram,published:a.published,rev:(stored?.rev||0)+1};
+ tab.getRange(stored?.row||tab.getLastRow()+1,1,1,TEAM_HEADER.length)
+  .setValues([[next.id,name,JSON.stringify(services),instagram,next.published,next.rev,new Date().toISOString(),actor]]);
+ SpreadsheetApp.flush();
+ CacheService.getScriptCache().remove(TEAM_CACHE);
+ return next;
 }

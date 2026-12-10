@@ -83,6 +83,11 @@ export function makeHandler(env=process.env, fetcher=fetch){
     if(result?.code==='INVALID')return response(res,400,{error:'Revise os dados fictícios, os serviços e a data.'});
     return response(res,503,{error:unavailable});
    }
+   if(op==='site-team'){
+    const result=await send({kind:'site-team'});
+    if(result?.ok!==true||!Array.isArray(result.data))return response(res,503,{error:'Equipe de homologação indisponível.'});
+    return response(res,200,{data:result.data.map(({name,services,instagram})=>({name,services,instagram}))});
+   }
    if(op)return response(res,404,{error:'Operação indisponível.'});
    const s=unseal(cookies(req)[sessionName],c.secret);
    if(s?.kind!=='sheet-session'||!userRE.test(s.actor)||!stampRE.test(s.stamp))return response(res,401,{error:'Entre com seu usuário e código de acesso.'});
@@ -93,6 +98,8 @@ export function makeHandler(env=process.env, fetcher=fetch){
     return response(res,401,{error:'Acesso encerrado. Entre novamente ou fale com a administração.'});
    }
    const error=Object.hasOwn(errors,result?.code)?errors[result.code]:null;
+   if(input.action==='site-team-save'&&result?.code==='CONFLICT')
+    return response(res,409,{error:'Já existe um perfil com esse nome ou alguém alterou este cadastro. Atualize a lista e confira.'});
    if(error)return response(res,error[0],{error:error[1]});
    return response(res,503,{error:unavailable});
   }catch{return response(res,503,{error:unavailable});}

@@ -89,14 +89,26 @@ function harness(){
   ['profissional-a','profissional','SIM','a',hash('b'.repeat(32))],
   ['profissional-b','profissional','SIM','b',hash('c'.repeat(32))]
  ];
+ const teamRows=[];
+ const sheetOf=(items)=>({
+  getLastRow:()=>items.length,setFrozenRows(){},
+  getRange:(row,col,n=1,m=1)=>{
+   if(row==='A1')row=1;
+   if(row==='D:D')return {setNumberFormat(){}};
+   const getValues=()=>Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>items[row+i-1]?.[(col||1)+j-1]??''));
+   const setValues=v=>v.forEach((x,i)=>x.forEach((y,j)=>{items[row+i-1]??=[];items[row+i-1][(col||1)+j-1]=y;}));
+   return {getValue:()=>getValues()[0][0],getValues,setValues,setValue:x=>setValues([[x]])};
+  }
+ });
+ let team=null;
  const cache=new Map();
  let locked=false;
  const v=vm.createContext({
   CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
-  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:tab}),flush(){}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:n==='Equipe do site'?team:tab,insertSheet:n=>{assert.equal(n,'Equipe do site');return team=sheetOf(teamRows);}}),flush(){}},
   PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]})},
   LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
-  CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x)})},
+  CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x),remove:k=>cache.delete(k)})},
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>s})},
   Utilities:{formatDate:()=>day,getUuid:()=>toId(999),
    base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest(),
@@ -106,8 +118,8 @@ function harness(){
  vm.runInContext(readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),v);
  const run=(a,role='recepcao',person='a')=>JSON.parse(JSON.stringify(v.dispatch_(c,{role,person},'mock@example.com',a)));
  const bridge=async(url,opt)=>Response.json(JSON.parse(v.doPost({postData:{contents:opt.body}})));
- const http=(body,{login=false,intake=false,cookie}={})=>request({...env,TAY_HML_SITE_INTAKE:'1'},{
-  body,query:login?{op:'login'}:intake?{op:'intake'}:{},
+ const http=(body,{login=false,intake=false,publicTeam=false,cookie}={})=>request({...env,TAY_HML_SITE_INTAKE:'1'},{
+  body,query:login?{op:'login'}:intake?{op:'intake'}:publicTeam?{op:'site-team'}:{},
   headers:{host:new URL(origin).host,origin,'content-type':'application/json',...(cookie?{cookie}:{})}
  },bridge);
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
@@ -459,4 +471,40 @@ test('site conectado recusa pedido incompleto antes de escrever na fila; data e 
  assert.deepEqual(run({action:'queue'}),[]);
  assert.equal((await http({...entrada,thirdParty:false,contactName:''},{intake:true})).code,200);
  assert.equal(run({action:'queue'})[0].status,'pendente');
+});
+
+test('equipe institucional: rascunho, publicar, editar e ocultar sem alterar agendas',async()=>{
+ const {run,http,rows,calendarA,day}=harness();
+ const publicRows=async()=> (await http({}, {publicTeam:true})).body.data;
+ assert.deepEqual(await publicRows(),[]);
+ for(const role of ['recepcao','profissional','financeiro']){
+  assert.throws(()=>run({action:'site-team-list'},role),/DENIED/);
+  assert.throws(()=>run({action:'site-team-save',name:'Marina Duarte',services:['Podologia'],published:true},role),/DENIED/);
+ }
+ const data={action:'site-team-save',name:'Marina Duarte',services:['Podologia','Pedicure'],published:false};
+ assert.equal((await http(data)).code,401);
+ for(const bad of [{services:[]},{services:['Manicure e pedicure']},{instagram:'@perfil..inválido'},{name:'=HYPERLINK("example.test")'}]){
+  assert.throws(()=>run({...data,...bad},'admin'),/INVALID/);
+ }
+ assert.deepEqual(run({action:'site-team-list'},'admin').services,['Podologia','Manicure','Pedicure']);
+ const draft=run(data,'admin');
+ assert.equal(draft.instagram,'');
+ assert.deepEqual(await publicRows(),[]);
+ assert.throws(()=>run({...data,name:'marina duarte'},'admin'),/CONFLICT/);
+ const show=run({...data,id:draft.id,rev:draft.rev,published:true,instagram:'@perfil_teste'},'admin');
+ assert.deepEqual(await publicRows(),[{name:'Marina Duarte',services:['Podologia','Pedicure'],instagram:'perfil_teste'}]);
+ assert.throws(()=>run({...data,id:draft.id,rev:draft.rev},'admin'),/CONFLICT/);
+ run({...data,id:show.id,rev:show.rev,published:false},'admin');
+ assert.deepEqual(await publicRows(),[]);
+ assert.equal(rows.length,1);
+ assert.deepEqual(calendarA.getEvents(new Date(day+'T00:00:00-04:00'),new Date(day+'T23:59:00-04:00')),[]);
+});
+
+test('iniciais do primeiro e último nome e Instagram opcional',async()=>{
+ const {iniciais,handleInstagram}=await import('../../equipe-site/visual.mjs');
+ assert.equal(iniciais(' Cristiano  Macedo '),'CM');
+ assert.equal(iniciais('Áurea da Luz'),'ÁL');
+ assert.equal(iniciais('Ana'),'A');
+ assert.equal(handleInstagram('@Perfil.Teste'),'perfil.teste');
+ assert.equal(handleInstagram('https://instagram.com/perfil'),'');
 });

@@ -1,0 +1,16 @@
+.equipe-thumb {
+  aspect-ratio: 4 / 3; display: grid; place-items: center;
+  overflow: hidden; background: #f0e4e6;
+}
+.equipe-thumb > img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.equipe-thumb > span {
+  width: 54%; max-width: 92px; aspect-ratio: 1;
+  display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid #a9832e;
+  background: #5c1524; color: #fffdf8;
+  font: 600 clamp(25px, 3.1vw, 44px)/1 Fraunces, Georgia, serif;
+}
+#equipe-publicada[hidden] { display: none; }
+#equipe-publicada:not([hidden]) { display: contents; }
+.equipe-perfil { min-width: 0; overflow-wrap: anywhere; }
+.equipe-perfil .people-copy .people-area { color: #514844; font-weight: 600; }

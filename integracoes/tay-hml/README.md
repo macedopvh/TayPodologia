@@ -57,3 +57,18 @@ Use `/pre-agendamento/?teste=conectado` e confirme o item em `/recepcao/conectad
 O pedido entra como pendente, sem escrever em agenda; somente uma confirmação de
 recepção pode reservar o horário. Enquanto a ponte estiver desligada, use
 `/homologacao/` para testar o mesmo fluxo no navegador, sem conectar contas reais.
+
+### Equipe do site
+No painel conectado, somente o perfil admin vê **Equipe do site**. Cadastre um
+nome fictício, escolha serviços do catálogo, acrescente opcionalmente o arroba
+profissional e marque **Exibir no site de homologação** para publicar na prévia
+(`/?teste=conectado#equipe`). Perfis não modificam agendas nem regras de
+disponibilidade. Sem foto, o card usa as iniciais em uma moldura 4:3.
+Desmarque a opção para voltar a rascunho. Não inclua dados reais, parceiros,
+credenciais ou dados operacionais.
+
+O primeiro cadastro cria a aba privada **Equipe do site** na planilha marcada
+de teste, usando a autorização de Sheets já existente. A versão da ponte deve
+incluir o novo `Code.gs`; o manifesto e os escopos não mudam. O endpoint de
+leitura entrega apenas nome, serviços e Instagram dos perfis publicados no
+Preview; não o ID da planilha, nem os rascunhos ou campos de auditoria.
