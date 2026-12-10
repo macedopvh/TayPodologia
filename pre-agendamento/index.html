@@ -28,12 +28,12 @@
       <p>Escolha o serviço e combine o horário com a recepção.</p>
     </header>
 
-    <form id="pedido">
+    <form id="pedido" novalidate>
       <fieldset class="servicos-campo">
         <legend>1. O que você precisa?</legend>
         <details id="seletor-servicos">
           <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
-          <p class="dica" id="dica-servicos">Marque um ou mais serviços. Para fazer mãos e pés, selecione Manicure e Pedicure.</p>
+          <p class="dica" id="dica-servicos">Selecione pelo menos um serviço. Para fazer mãos e pés, marque Manicure e Pedicure.</p>
           <div class="servicos servico-podologia">
             <label class="servico-com-foto servico-destaque">
               <input type="checkbox" name="servico" value="Podologia" data-chave="podologia" aria-labelledby="servico-podologia-nome" aria-describedby="servico-podologia-detalhe">
@@ -85,12 +85,12 @@
         <p class="erro" id="erro-servicos" role="alert" hidden></p>
       </fieldset>
       <fieldset>
-        <legend>2. Data e horário <span>(opcional)</span></legend>
+        <legend>2. Data e horário</legend>
         <div class="preferencias">
-          <label for="data">Data desejada<input id="data" type="date"></label>
-          <label for="hora">Horário desejado<input id="hora" type="time"></label>
+          <label for="data">Data desejada<input id="data" type="date" aria-describedby="dica-horario" required></label>
+          <label for="hora">Horário desejado<input id="hora" type="time" aria-describedby="dica-horario" required></label>
         </div>
-        <p class="dica">Sem preferência de horário? Deixe em branco e combine com a recepção.</p>
+        <p class="dica" id="dica-horario">Data e horário são obrigatórios. Indique sua preferência no horário de Porto Velho. A recepção confirma a disponibilidade.</p>
       </fieldset>
       <fieldset>
         <legend>3. Profissional <span>(opcional)</span></legend>
@@ -137,9 +137,9 @@
           </div>
           <div>
             <label for="whatsapp-contato">WhatsApp para confirmação (com DDD)
-              <input id="whatsapp-contato" type="tel" inputmode="tel" autocomplete="tel" placeholder="(69) 9XXXX-XXXX" maxlength="24" aria-describedby="dica-whatsapp-contato" required>
+              <input id="whatsapp-contato" type="tel" inputmode="tel" autocomplete="tel" placeholder="(69) 90000-0000" maxlength="24" aria-describedby="dica-whatsapp-contato" required>
             </label>
-            <p id="dica-whatsapp-contato" class="dica">Informe o número de quem deve receber a confirmação. Ele vai junto no pedido.</p>
+            <p id="dica-whatsapp-contato" class="dica">Digite o DDD de quem vai receber a confirmação, seguido do número.</p>
           </div>
         </div>
       </fieldset>

@@ -16,7 +16,7 @@ test('modo fictício só ativa na prévia autorizada e nunca em produção',()=>
 });
 
 test('site coloca contato fictício e paciente distintos na fila uma vez, sem URL do WhatsApp',()=>{
- const form={teste:true,servicos:['Podologia'],nomeAtendido:'Cliente teste Miguel',paraOutraPessoa:true,nomeContato:'Contato teste Ana',whatsappContato:'(00) 90000-0051'};
+ const form={teste:true,data:'2026-12-10',hora:'10:30',agora:{data:'2026-12-09',hora:'13:00'},servicos:['Podologia'],nomeAtendido:'Cliente teste Miguel',paraOutraPessoa:true,nomeContato:'Contato teste Ana',whatsappContato:'(00) 90000-0051'};
  const r=montarPedido(form), banco=storage();
  assert.equal(r.url,undefined);
  assert.throws(()=>montarPedido({...form,whatsappContato:'(69) 91234-5678'}),{campo:'whatsapp-contato'});

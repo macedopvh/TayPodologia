@@ -1,13 +1,7 @@
 import { modoLaboratorio, pacienteFicticio, contatoFicticio, telefoneFicticio, guardarPedidoSite } from '../homologacao/dados.mjs';
+import { agoraEmPortoVelho, erroDataHorario, mascararWhatsApp } from './validacao.mjs';
+export { agoraEmPortoVelho };
 const RECEPCAO = '5569999993889';
-
-export function agoraEmPortoVelho(agora = new Date()) {
-  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Porto_Velho', year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(agora).map(({ type, value }) => [type, value]));
-  return { data: partes.year + '-' + partes.month + '-' + partes.day, hora: partes.hour + ':' + partes.minute };
-}
 
 export function limparServicos(servicos){
   // Rascunhos anteriores podem conter a opção antiga; preserve ambos os serviços.
@@ -24,7 +18,7 @@ function identificarPessoa(valor, campo, mensagem) {
 
 function formatarWhatsAppContato(valor) {
   const entrada = typeof valor === 'string' ? valor.trim() : '';
-  const recusar = () => { throw Object.assign(new Error('Informe um número de WhatsApp válido, com DDD.'), { campo: 'whatsapp-contato' }); };
+  const recusar = () => { throw Object.assign(new Error('Informe o DDD de dois dígitos e o número completo do WhatsApp.'), { campo: 'whatsapp-contato' }); };
   if (!/^(?:\+55[\s.-]*)?[\d(). -]+$/.test(entrada)) recusar();
   let local = entrada.replace(/\D/g, '');
   if (entrada.startsWith('+55') || (local.startsWith('55') && local.length > 11)) local = local.slice(2);
@@ -37,12 +31,8 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
   if(servicos.length===1&&profissionais.length>1)throw new Error('Para um serviço, indique só uma profissional.');
-  if (data && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < agora.data)) {
-    throw new Error('Escolha a data de hoje ou uma data futura.');
-  }
-  if (data === agora.data && hora && hora < agora.hora) {
-    throw new Error('Escolha um horário que ainda não passou.');
-  }
+  const erroHorario=erroDataHorario(data,hora,agora);
+  if(erroHorario)throw Object.assign(new Error(erroHorario.mensagem),{campo:erroHorario.campo});
   const paciente = identificarPessoa(nomeAtendido, 'nome-atendido', 'Informe o nome de quem vai ser atendido.');
   const contato = paraOutraPessoa
     ? identificarPessoa(nomeContato, 'nome-contato', 'Informe o seu nome para a recepção saber com quem está falando.')
@@ -55,7 +45,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
     return {dadosTeste:{cliente:paciente,contato,telefone:telefone.startsWith('55')?telefone:'55'+telefone,servicos,data,hora,preferencias:[],triagem:'pendente',origem:'site'}};
   }
   const whatsapp = formatarWhatsAppContato(whatsappContato);
-  const dataBR = data ? data.split('-').reverse().join('/') : 'flexível';
+  const dataBR = data.split('-').reverse().join('/');
   const mensagem = [
     'Olá! Gostaria de pedir um pré-agendamento na Tay Podologia e Estética.',
     '',
@@ -68,7 +58,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
     '',
     profissionais.length > 1 ? 'Profissionais de preferência: ' + profissionais.join(', ') : 'Profissional de preferência: ' + (profissionais[0] || 'sem preferência'),
     'Data de preferência: ' + dataBR,
-    'Horário de preferência (Porto Velho): ' + (hora || 'flexível'),
+    'Horário de preferência (Porto Velho): ' + hora,
     '',
     'Podem conferir a disponibilidade? Sei que este pedido não reserva horário. Aguardo a confirmação da recepção.',
   ].join('\n');
@@ -141,7 +131,19 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   };
   atualizarContato();
   paraOutraPessoa.addEventListener('change', atualizarContato);
-  for (const campo of [nomeAtendido, nomeContato, whatsappContato]) {
+  whatsappContato.addEventListener('input',()=>{
+    const valor=whatsappContato.value, pos=whatsappContato.selectionStart;
+    const formatado=mascararWhatsApp(valor);
+    if(valor===formatado)return;
+    whatsappContato.value=formatado;
+    if(pos===null||pos===valor.length)return;
+    const digitos=v=>v.replace(/\D/g,'').length;
+    const alvo=Math.max(0,digitos(valor.slice(0,pos))-(digitos(valor)-digitos(formatado)));
+    let i=0;
+    while(i<formatado.length&&digitos(formatado.slice(0,i))<alvo)i++;
+    whatsappContato.setSelectionRange(i,i);
+  });
+  for (const campo of [data, hora, nomeAtendido, nomeContato, whatsappContato]) {
     campo.addEventListener('input', () => {
       campo.removeAttribute('aria-invalid');
       limparErro(erro);
@@ -212,9 +214,9 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
         if(conectado){
           enviando=true;raiz.querySelector('#abrir-whatsapp').disabled=true;
           const d=pedido.dadosTeste;
-          const r=await fetch('/api/tay-hml?op=intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:idTeste,customer:d.cliente,contactName:d.contato,phone:d.telefone,services:d.servicos,day:d.data,time:d.hora})});
+          const r=await fetch('/api/tay-hml?op=intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:idTeste,customer:d.cliente,thirdParty:paraOutraPessoa.checked,contactName:d.contato,phone:d.telefone,services:d.servicos,day:d.data,time:d.hora})});
           const j=await r.json().catch(()=>null);
-          if(!r.ok||!j?.data?.id)throw Object.assign(new Error(j?.error||'Fila conectada indisponível. Nada foi enviado pelo WhatsApp.'),{campo:'envio'});
+          if(!r.ok||!j?.data?.id)throw Object.assign(new Error(j?.error||'Fila conectada indisponível. Nada foi enviado pelo WhatsApp.'),{campo:j?.field||'envio'});
         }else guardarPedidoSite({id:idTeste,...pedido.dadosTeste});
         statusTeste.hidden=false;form.hidden=true;
         statusTeste.querySelector('a').focus();
@@ -222,12 +224,12 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
     } catch (falha) {
       erro.hidden = false;
       erro.textContent = falha.message;
-      const campo = falha.campo === 'nome-atendido' ? nomeAtendido
-        : falha.campo === 'nome-contato' ? nomeContato
-        : falha.campo === 'whatsapp-contato' ? whatsappContato : null;
+      const campos={data,hora,'nome-atendido':nomeAtendido,'nome-contato':nomeContato,'whatsapp-contato':whatsappContato};
+      const campo=Object.hasOwn(campos,falha.campo)?campos[falha.campo]:null;
       if (campo) campo.setAttribute('aria-invalid', 'true');
-      if(falha.campo==='envio')raiz.querySelector('#abrir-whatsapp').disabled=false;
-      (campo || (falha.campo==='envio'?raiz.querySelector('#abrir-whatsapp'):(data.value === agoraEmPortoVelho().data && hora.value ? hora : data))).focus();
+      const enviar=raiz.querySelector('#abrir-whatsapp');
+      enviar.disabled=false;
+      (campo||enviar).focus();
     }finally{
       enviando=false;raiz.querySelector('#abrir-whatsapp').disabled=false;
     }

@@ -393,7 +393,7 @@ test('da API assinada ao Sheets e Calendar simulados: bloqueio, duas confirmaç�
 
 test('pré-agendamento do site entra uma vez na fila sem conta, não reserva e não pode executar outra ação',async()=>{
  const {http,run,draft,toId,day,calendarA}=harness();
- const a={...draft,action:'new',op:toId(90),customer:'Cliente teste Miguel',contactName:'Contato teste Ana',phone:'(00) 90000-0051'};
+ const a={...draft,action:'new',op:toId(90),customer:'Cliente teste Miguel',thirdParty:true,contactName:'Contato teste Ana',phone:'(00) 90000-0051'};
  assert.equal((await request(env,{query:{op:'intake'},body:a})).code,404);
  const admin=cookieOf(await http(credentials,{login:true}));
  const before=run({action:'availability',...draft});
@@ -426,7 +426,7 @@ test('os 11 serviços do formulário chegam juntos à fila conectada, sem reserv
  c.services=catalog;
  for(const [id,entries] of Object.entries(people))c.people[id].services=entries;
  assert.deepEqual(run({action:'profile'}).services,services);
- const r=await http({...draft,op:toId(701),services},{intake:true});
+ const r=await http({...draft,op:toId(701),thirdParty:false,services},{intake:true});
  assert.equal(r.code,200);
  const item=run({action:'queue'}).find(x=>x.id===toId(701));
  assert.equal(item.status,'pendente');
@@ -440,4 +440,23 @@ test('os 11 serviços do formulário chegam juntos à fila conectada, sem reserv
   assert.deepEqual(slots.map(x=>x.person),Object.keys(people).filter(p=>people[p].includes(service)));
   assert.ok(slots.some(x=>x.duration===catalog[service]&&x.times.length));
  }
+});
+
+test('site conectado recusa pedido incompleto antes de escrever na fila; data e horário são obrigatórios',async()=>{
+ const {http,run,draft,toId}=harness();
+ const entrada={...draft,op:toId(750),thirdParty:true,contactName:'Contato teste Ana'};
+ for(const [alteracao,field] of [
+  [{day:''},'data'],[{day:'2026-02-30'},'data'],[{day:'2020-01-01'},'data'],
+  [{time:''},'hora'],[{time:'27:00'},'hora'],
+  [{customer:''},'nome-atendido'],[{phone:''},'whatsapp-contato'],
+  [{phone:'90000-0051'},'whatsapp-contato'],[{contactName:''},'nome-contato']
+ ]){
+  const r=await http({...entrada,...alteracao},{intake:true});
+  assert.equal(r.code,400);assert.equal(r.body.field,field);
+ }
+ assert.equal((await http({...entrada,services:[]},{intake:true})).code,400);
+ assert.equal((await http({...entrada,thirdParty:undefined},{intake:true})).code,400);
+ assert.deepEqual(run({action:'queue'}),[]);
+ assert.equal((await http({...entrada,thirdParty:false,contactName:''},{intake:true})).code,200);
+ assert.equal(run({action:'queue'})[0].status,'pendente');
 });

@@ -1,4 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
+import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
 const sessionName='__Host-tay-hml';
 const ba=s=>Buffer.from(s).toString('base64url');
 const nonce=()=>randomBytes(24).toString('base64url');
@@ -62,8 +64,20 @@ export function makeHandler(env=process.env, fetcher=fetch){
     return response(res,200,{ok:true});
    }
    if(op==='intake'&&c.siteIntake){
+    const {day,time,customer,thirdParty,contactName,phone,services}=input;
+    if(!Array.isArray(services)||!services.length)return response(res,400,{error:'Escolha pelo menos um serviço.'});
+    const horario=erroDataHorario(day,time);
+    if(horario)return response(res,400,{error:horario.mensagem,field:horario.campo});
+    if(typeof customer!=='string'||!pacienteFicticio(customer.trim()))
+     return response(res,400,{error:'Informe o nome fictício de quem vai ser atendido.',field:'nome-atendido'});
+    if(typeof thirdParty!=='boolean')return response(res,400,{error:'Indique se o pedido é para outra pessoa.'});
+    if(thirdParty&&(typeof contactName!=='string'||!contactName.trim()||!contatoFicticio(contactName.trim())))
+     return response(res,400,{error:'Informe o nome fictício de quem vai receber a confirmação.',field:'nome-contato'});
+    if(typeof phone!=='string'||!telefoneFicticio(phone.replace(/\D/g,'')))
+     return response(res,400,{error:'Use o WhatsApp fictício (00) 90000-0051.',field:'whatsapp-contato'});
+    const dados={op:input.op,customer,contactName:thirdParty?contactName:'',phone,services,day,time};
     const source=String(req.headers['x-vercel-forwarded-for']||'unknown').slice(0,80);
-    const result=await send({kind:'intake',source:hmac(c.secret,source),input});
+    const result=await send({kind:'intake',source:hmac(c.secret,source),input:dados});
     if(result?.code==='LIMIT'){res.setHeader('Retry-After','300');return response(res,429,{error:'Muitos pedidos de teste. Aguarde antes de repetir.'});}
     if(result?.ok===true&&/^[a-f0-9-]{36}$/i.test(result.data?.id||''))return response(res,200,{data:{id:result.data.id}});
     if(result?.code==='INVALID')return response(res,400,{error:'Revise os dados fictícios, os serviços e a data.'});

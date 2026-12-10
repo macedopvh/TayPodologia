@@ -161,6 +161,7 @@ def testa_tela_conectada(browser):
     ctx = browser.new_context(locale="pt-BR",service_workers="block")
     tab = ctx.new_page()
     tab.route("**/*",lambda r:r.continue_() if r.request.url.startswith(BASE+"/") else r.abort())
+    tab.clock.install(time=datetime(2026, 12, 9, 13, 0, tzinfo=timezone.utc))
     entradas=[]
     def capturar(r):
         entradas.append(r.request.post_data_json)
@@ -179,12 +180,29 @@ def testa_tela_conectada(browser):
     tab.get_by_label("Nome de quem vai ser atendido").fill(NOME)
     tab.get_by_role("checkbox",name="Estou marcando para outra pessoa").check()
     tab.get_by_label("Seu nome (contato para confirmação)").fill(CONTATO)
-    tab.get_by_label("WhatsApp para confirmação (com DDD)").fill(FONE)
-    tab.get_by_role("button", name="Enviar pedido de teste").click()
+    whats = tab.get_by_label("WhatsApp para confirmação (com DDD)")
+    whats.fill("00900000051")
+    expect(whats).to_have_value(FONE)
+    enviar = tab.get_by_role("button", name="Enviar pedido de teste")
+    enviar.click()
+    expect(tab.get_by_role("alert")).to_contain_text("Informe a data desejada.")
+    assert not entradas
+    tab.get_by_label("Data desejada").fill(DIA)
+    enviar.click()
+    expect(tab.get_by_role("alert")).to_contain_text("Informe o horário desejado.")
+    assert not entradas
+    tab.get_by_label("Horário desejado").fill("13:30")
+    tab.get_by_label("Seu nome (contato para confirmação)").fill("")
+    enviar.click()
+    expect(tab.get_by_role("alert")).to_contain_text("Informe o seu nome")
+    assert not entradas
+    tab.get_by_label("Seu nome (contato para confirmação)").fill(CONTATO)
+    enviar.click()
     expect(tab.get_by_text("Pedido recebido na fila de teste.",exact=True)).to_be_visible()
     expect(tab.get_by_role("link",name="Abrir a fila na recepção")).to_have_attribute("href","/recepcao/conectada/")
     assert len(entradas)==1
     assert entradas[0]["services"] == catalogo
+    assert [entradas[0][k] for k in ("day","time","thirdParty")] == [DIA,"13:30",True]
     assert [entradas[0][k] for k in ("customer","contactName","phone")] == [NOME,CONTATO,"5500900000051"]
     assert tab.evaluate("localStorage.getItem('tay-hml-pedidos-site-v1')===null")
     ctx.close()
