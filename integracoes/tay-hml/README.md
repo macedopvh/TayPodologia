@@ -26,6 +26,15 @@ A demonstração local permanece em `/recepcao/`. A versão Google vive em `/rec
 - [Permissões oficiais do Google Agenda](https://support.google.com/calendar/answer/37082?hl=pt-BR). Antes de dar acesso real, verifique permissões e grupos herdados nos calendários existentes, além dos detalhes que seus eventos antigos exibem. Não altere agendas reais durante a homologação.
 - No teste conectado, a dona dos recursos define esse compartilhamento manualmente com duas contas de teste autorizadas. Entre em A, confirme que vê o próprio atendimento sem acesso a B, à planilha ou ao admin, e que não consegue editar o atendimento. Crie um bloqueio em A: o painel deve excluir a faixa da busca de A, não da de B. Repita com evento marcado **Disponível** (não deve bloquear) e com um bloqueio criado após uma proposta (confirmar deve recusar). Se o bloqueio for feito depois de confirmar, o alerta deve preservar o atendimento original. Revogue o acesso de teste e verifique novamente. Esses passos no Google real são necessários mesmo após a suíte com simulações passar.
 
+### Atualizar o catálogo fictício
+Se o piloto conectado já foi inicializado, atualize `Configurar.gs` e `Code.gs` no editor.
+Execute `atualizarCatalogoTayHml` uma vez e reedite o deployment Web App existente
+para uma nova versão. A rotina exige a mesma planilha marcada e agendas de teste
+de A e B; preserva IDs, horários, acessos e operações. Apenas muda o catálogo e os
+vínculos fictícios. O formulário e a recepção oferecem os mesmos 11 serviços.
+Manicure e Pedicure são selecionados em separado; o fluxo simultâneo permanece.
+As durações e habilitações para a operação real devem ser validadas pela TAY.
+
 ### Busca e propostas
 `availability-search` consulta a ocupação em lote em até sete dias. Configuração opcional `services` em cada item de `TAY_HML_PEOPLE` limita os serviços elegíveis; sem atribuição, todos do catálogo de teste são aceitos. A ação `proposal` revalida a opção e salva só uma proposta na fila, sem criar eventos. A confirmação posterior confere horário, duração por serviço e conflito outra vez. A recepção pode copiar a proposta para o WhatsApp; nada é enviado pelo aplicativo.
 

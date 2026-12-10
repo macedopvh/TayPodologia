@@ -35,7 +35,8 @@ function prepararTayHml(){
   else if(user_({sheet:sheetId,people:{}},admin)?.role!=='admin')throw Error('Primeiro admin não está ativo na aba Usuarios.');
   const hours={'1':[['08:00','18:00']],'2':[['08:00','18:00']],'3':[['08:00','18:00']],'4':[['08:00','18:00']],'5':[['08:00','18:00']],'6':[['08:00','15:00']]};
   const people=JSON.parse(p.getProperty('TAY_HML_PEOPLE')||'{}');
-  for(const [id,suffix,services] of [['a','A',['Podologia','Manicure']],['b','B',['Podologia','Pedicure']]]){
+  for(const [id,suffix] of [['a','A'],['b','B']]){
+   const services=TAY_HML_CATALOGO_POR_PROFISSIONAL[id];
    const professional='Profissional teste '+suffix,name='TAY HML | '+professional, previous=people[id];
    const cal=previous?.calendar?CalendarApp.getCalendarById(previous.calendar):CalendarApp.createCalendar(name,{timeZone:TZ});
    if(!cal||cal.getName()!==name||cal.getTimeZone()!==TZ)throw Error('Agenda fora da homologação.');
@@ -47,10 +48,41 @@ function prepararTayHml(){
    people[id].blockCalendar=blocks.getId();
    p.setProperty('TAY_HML_PEOPLE',JSON.stringify(people));
   }
-  p.setProperty('TAY_HML_SERVICES',JSON.stringify({Podologia:45,Manicure:30,Pedicure:45}));
+  p.setProperty('TAY_HML_SERVICES',JSON.stringify(TAY_HML_CATALOGO));
   p.setProperty('TAY_HML_MODE','synthetic');
   p.deleteProperty('TAY_HML_PRIMEIRO_VERIFICADOR');
   p.deleteProperty('TAY_HML_PRIMEIRO_ADMIN');
   console.log('Planilha privada para gestão: '+book.getUrl());
+ }finally{lock.releaseLock();}
+}
+
+// Durações em minutos e vínculos fictícios. Não usar para a grade real da clínica.
+const TAY_HML_CATALOGO=Object.freeze({
+ Podologia:45,Manicure:30,Pedicure:45,'Spa dos pés':45,
+ 'Esmaltação simples':15,'Esmaltação em gel nas mãos':45,'Esmaltação em gel nos pés':45,
+ 'Blindagem em gel':60,'Alongamento de unhas':90,'Manutenção de alongamento':75,'Remoção de gel':30
+});
+const TAY_HML_CATALOGO_POR_PROFISSIONAL=Object.freeze({
+ a:['Podologia','Manicure','Esmaltação simples','Esmaltação em gel nas mãos','Blindagem em gel','Alongamento de unhas','Manutenção de alongamento','Remoção de gel'],
+ b:['Podologia','Pedicure','Spa dos pés','Esmaltação simples','Esmaltação em gel nos pés','Remoção de gel']
+});
+function atualizarCatalogoTayHml(){
+ const lock=LockService.getScriptLock();
+ lock.waitLock(10000);
+ try{
+  const c=config_();
+  tab_(c);
+  if(Object.keys(c.people).sort().join(',')!=='a,b')fail_('UNAVAILABLE');
+  for(const [id,suffix] of [['a','A'],['b','B']]){
+   const p=person_(c,id),name='Profissional teste '+suffix;
+   if(p.name!==name||calendar_(c,id).getName()!=='TAY HML | '+name)fail_('UNAVAILABLE');
+   blockCalendar_(c,id);
+   p.services=TAY_HML_CATALOGO_POR_PROFISSIONAL[id];
+  }
+  PropertiesService.getScriptProperties().setProperties({
+   TAY_HML_SERVICES:JSON.stringify(TAY_HML_CATALOGO),
+   TAY_HML_PEOPLE:JSON.stringify(c.people)
+  });
+  console.log('Catálogo de homologação: 11 serviços. Somente a configuração fictícia foi atualizada.');
  }finally{lock.releaseLock();}
 }

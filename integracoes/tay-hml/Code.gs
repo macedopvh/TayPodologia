@@ -156,7 +156,7 @@ function time_(s){if(typeof s!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))f
 function hr_(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 function dateTime_(d,t){return new Date(d+'T'+t+':00-04:00');}
 function services_(c,ss){
- if(!Array.isArray(ss)||ss.length<1||ss.length>8||new Set(ss).size!==ss.length||ss.some(s=>typeof s!=='string'||!own_(c.services,s)||!Number.isInteger(c.services[s])||c.services[s]<5||c.services[s]>180))fail_('INVALID');
+ if(!Array.isArray(ss)||ss.length<1||ss.length>Object.keys(c.services).length||new Set(ss).size!==ss.length||ss.some(s=>typeof s!=='string'||!own_(c.services,s)||!Number.isInteger(c.services[s])||c.services[s]<5||c.services[s]>180))fail_('INVALID');
  return ss;
 }
 function contact_(a){

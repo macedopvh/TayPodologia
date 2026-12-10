@@ -414,3 +414,30 @@ test('pré-agendamento do site entra uma vez na fila sem conta, não reserva e n
  assert.equal(actual.phone,'5500900000051');
  assert.equal(actual.contactName,'Contato teste Ana');
 });
+
+test('os 11 serviços do formulário chegam juntos à fila conectada, sem reservar nem restaurar o combo',async()=>{
+ const {run,http,draft,toId,calendarA,calendarB,day,c}=harness();
+ const code=readFileSync(new URL('./Configurar.gs',import.meta.url),'utf8');
+ const {catalog,people}=vm.runInNewContext(code+'\n;({catalog:TAY_HML_CATALOGO,people:TAY_HML_CATALOGO_POR_PROFISSIONAL})');
+ const html=readFileSync(new URL('../../pre-agendamento/index.html',import.meta.url),'utf8');
+ const services=[...html.matchAll(/name="servico" value="([^"]+)"/g)].map(match=>match[1]);
+ assert.equal(services.length,11);
+ assert.deepEqual(services,Object.keys(catalog));
+ c.services=catalog;
+ for(const [id,entries] of Object.entries(people))c.people[id].services=entries;
+ assert.deepEqual(run({action:'profile'}).services,services);
+ const r=await http({...draft,op:toId(701),services},{intake:true});
+ assert.equal(r.code,200);
+ const item=run({action:'queue'}).find(x=>x.id===toId(701));
+ assert.equal(item.status,'pendente');
+ assert.deepEqual(item.services,services);
+ assert.deepEqual(item.remaining,services);
+ assert.deepEqual(calendarA.getEvents(new Date(0),new Date('2100-01-01')),[]);
+ assert.deepEqual(calendarB.getEvents(new Date(0),new Date('2100-01-01')),[]);
+ assert.throws(()=>run({action:'request',...draft,op:toId(702),services:['Manicure e pedicure']}),/INVALID/);
+ for(const service of services){
+  const slots=run({action:'availability-search',day,services:[service]})[0].slots;
+  assert.deepEqual(slots.map(x=>x.person),Object.keys(people).filter(p=>people[p].includes(service)));
+  assert.ok(slots.some(x=>x.duration===catalog[service]&&x.times.length));
+ }
+});

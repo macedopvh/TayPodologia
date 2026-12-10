@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { limparServicos, montarPedido } from './pedido.mjs';
 const whatsappContato='(69) 91234-5678';
 const combo='Manicure e pedicure';
-test('combo e serviços avulsos são mutuamente exclusivos, preservando outros serviços',()=>{
- assert.deepEqual(limparServicos(['Podologia','Manicure','Pedicure',combo],combo),['Podologia',combo]);
- assert.deepEqual(limparServicos([combo,'Manicure','Pedicure'],'Pedicure'),['Manicure','Pedicure']);
+test('rascunho legado vira dois serviços avulsos sem duplicar nem descartar serviços',()=>{
+ assert.deepEqual(limparServicos(['Podologia',combo,'Spa dos pés']),['Podologia','Manicure','Pedicure','Spa dos pés']);
+ assert.deepEqual(limparServicos([combo,'Manicure','Pedicure']),['Manicure','Pedicure']);
  assert.deepEqual(limparServicos(['Manicure','Pedicure','Manicure']),['Manicure','Pedicure']);
 });
-test('pedido do WhatsApp não duplica o combo nem vira confirmação',()=>{
+test('pedido do WhatsApp lista Manicure e Pedicure separados e não confirma horário',()=>{
  const agora={data:'2026-12-05',hora:'08:00'};
  const {mensagem,url}=montarPedido({whatsappContato,nomeAtendido:'Clara Souza',servicos:['Manicure','Pedicure',combo],profissionais:['Yasmim'],agora});
- assert.deepEqual(mensagem.split('\n').filter(x=>x.startsWith('• ')),[ '• '+combo ]);
+ assert.deepEqual(mensagem.split('\n').filter(x=>x.startsWith('• ')),['• Manicure','• Pedicure']);
  assert.match(mensagem,/Profissional de preferência: Yasmim/);
  assert.match(mensagem,/este pedido não reserva horário/);
  assert.match(mensagem,/Aguardo a confirmação da recepção/);

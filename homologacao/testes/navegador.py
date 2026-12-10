@@ -169,10 +169,13 @@ def testa_tela_conectada(browser):
     tab.goto(BASE+"/pre-agendamento/?teste=conectado&servico=podologia")
     if tab.locator("#seletor-servicos").get_attribute("open") is None:
         tab.locator("#seletor-servicos summary").click()
-    for nome in ("Podologia", "Manicure", "Pedicure"):
-        expect(tab.get_by_role("checkbox", name=nome, exact=True)).to_be_visible()
-    expect(tab.get_by_role("checkbox", name="Spa dos pés", exact=True)).to_be_hidden()
-    expect(tab.locator(".servico-com-foto img:visible")).to_have_count(3)
+    catalogo = ["Podologia", "Manicure", "Pedicure", "Spa dos pés", "Esmaltação simples",
+                "Esmaltação em gel nas mãos", "Esmaltação em gel nos pés", "Blindagem em gel",
+                "Alongamento de unhas", "Manutenção de alongamento", "Remoção de gel"]
+    for nome in catalogo:
+        tab.get_by_role("checkbox", name=nome, exact=True).check()
+    expect(tab.get_by_role("checkbox", name="Manicure e pedicure", exact=True)).to_have_count(0)
+    expect(tab.locator("#seletor-servicos img:visible")).to_have_count(5)
     tab.get_by_label("Nome de quem vai ser atendido").fill(NOME)
     tab.get_by_role("checkbox",name="Estou marcando para outra pessoa").check()
     tab.get_by_label("Seu nome (contato para confirmação)").fill(CONTATO)
@@ -181,6 +184,7 @@ def testa_tela_conectada(browser):
     expect(tab.get_by_text("Pedido recebido na fila de teste.",exact=True)).to_be_visible()
     expect(tab.get_by_role("link",name="Abrir a fila na recepção")).to_have_attribute("href","/recepcao/conectada/")
     assert len(entradas)==1
+    assert entradas[0]["services"] == catalogo
     assert [entradas[0][k] for k in ("customer","contactName","phone")] == [NOME,CONTATO,"5500900000051"]
     assert tab.evaluate("localStorage.getItem('tay-hml-pedidos-site-v1')===null")
     ctx.close()

@@ -9,14 +9,9 @@ export function agoraEmPortoVelho(agora = new Date()) {
   return { data: partes.year + '-' + partes.month + '-' + partes.day, hora: partes.hour + ':' + partes.minute };
 }
 
-const combo='Manicure e pedicure';
-const avulsos=['Manicure','Pedicure'];
-export function limparServicos(servicos, ultimaEscolha){
-  const lista=[...new Set(servicos)];
-  if(!lista.includes(combo))return lista;
-  return avulsos.includes(ultimaEscolha)
-    ? lista.filter(servico=>servico!==combo)
-    : lista.filter(servico=>!avulsos.includes(servico));
+export function limparServicos(servicos){
+  // Rascunhos anteriores podem conter a opção antiga; preserve ambos os serviços.
+  return [...new Set(servicos.flatMap(s=>s==='Manicure e pedicure'?['Manicure','Pedicure']:[s]))];
 }
 
 function identificarPessoa(valor, campo, mensagem) {
@@ -116,15 +111,9 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const resumo = raiz.querySelector('#resumo-servicos');
   const fechar = raiz.querySelector('#fechar-servicos');
   const erroServicos = raiz.querySelector('#erro-servicos');
-  const todasOpcoes=[...form.querySelectorAll('input[name="servico"]')];
-  const opcoes=conectado?todasOpcoes.filter(x=>['Podologia','Manicure','Pedicure'].includes(x.value)):todasOpcoes;
-  for(const x of todasOpcoes)if(!opcoes.includes(x)){x.closest('label').hidden=true;x.disabled=true;}
+  const opcoes=[...form.querySelectorAll('input[name="servico"]')];
   const selecionados = () => opcoes.filter((opcao) => opcao.checked);
   const resumir=(lista,vazio)=>!lista.length?vazio:lista.length<=2?lista.join(' + '):lista.slice(0,2).join(' + ')+' e mais '+(lista.length-2);
-  const sincronizarServicos=(ultimaEscolha)=>{
-    const corrigidos=new Set(limparServicos(selecionados().map(x=>x.value),ultimaEscolha));
-    for(const x of opcoes)x.checked=corrigidos.has(x.value);
-  };
   const limitarProfissionais=(ultima)=>{
     if(selecionados().length>=2)return false;
     const marcadas=opcoesProfissionais.filter(x=>x.checked);
@@ -178,20 +167,19 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const inicial = opcoes.find((opcao) => opcao.dataset.chave === escolha);
   if (inicial) inicial.checked = true;
   if(rascunho){
-    for(const opcao of opcoes)opcao.checked=rascunho.servicos.includes(opcao.value);
+    const restaurados=limparServicos(rascunho.servicos);
+    for(const opcao of opcoes)opcao.checked=restaurados.includes(opcao.value);
     for(const opcao of opcoesProfissionais)opcao.checked=rascunho.profissionais.includes(opcao.value);
     data.value=rascunho.data>=data.min?rascunho.data:'';
     hora.value=rascunho.data&&!data.value?'':rascunho.hora;
   }
   if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;
-  sincronizarServicos();
   atualizarResumo(limitarProfissionais());
 
 
   form.addEventListener('change', (event) => {
     if(!enviando)idTeste=null;
     const opcao=event.target;
-    if(opcao.name==='servico'&&opcao.checked)sincronizarServicos(opcao.value);
     atualizarResumo(limitarProfissionais(opcao.name==='profissional'&&opcao.checked?opcao:null));
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);

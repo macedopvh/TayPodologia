@@ -1,7 +1,7 @@
 import { agoraEmPortoVelho } from '../pre-agendamento/pedido.mjs';
 export { agoraEmPortoVelho };
 export const PROFISSIONAIS = Object.freeze(['Profissional teste A','Profissional teste B','Profissional teste C']);
-export const SERVICOS = Object.freeze(['Podologia','Manicure','Pedicure','Manicure e pedicure','Spa dos pés','Esmaltação simples','Esmaltação em gel nas mãos','Esmaltação em gel nos pés','Blindagem em gel','Alongamento de unhas','Manutenção de alongamento','Remoção de gel']);
+export const SERVICOS = Object.freeze(['Podologia','Manicure','Pedicure','Spa dos pés','Esmaltação simples','Esmaltação em gel nas mãos','Esmaltação em gel nos pés','Blindagem em gel','Alongamento de unhas','Manutenção de alongamento','Remoção de gel']);
 export const CLIENTES = Object.freeze(Array.from({length:20}, (_, i) => 'Cliente teste ' + String(i + 1).padStart(2,'0')));
 export const DURACOES = Object.freeze([15,30,45,60,75,90,105,120,150,180]);
 const fmt = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
