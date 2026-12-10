@@ -1,0 +1,81 @@
+/*
+ * O modo "Versão para computador" pode informar uma largura de desktop em
+ * uma tela estreita. Proteja o banner pela proporção da janela, sem usar o
+ * user agent. A composição flutuante permanece nas telas horizontais.
+ */
+@media (min-width: 801px) and (max-aspect-ratio: 4/5) {
+  :root { --header-height: 104px; }
+
+  html:not(.tay-scrolled) header { z-index: 1000 !important; }
+  header .container {
+    min-height: var(--header-height);
+    justify-content: flex-start;
+    gap: 18px;
+  }
+  header .brand { margin-inline-end: auto; }
+  header .btn { font-size: clamp(18px, 2.4vw, 26px); padding: 16px 26px; }
+  #mobile-menu-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 60px;
+    height: 60px;
+    border: 1px solid #ffffff40;
+    border-radius: 12px;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+  }
+  #main-nav {
+    display: none !important;
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    padding: 12px clamp(24px, 5vw, 56px) 20px;
+    background: var(--wine);
+    box-shadow: 0 12px 18px #0003;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  #main-nav.mobile-open { display: flex !important; }
+  #main-nav a { padding-block: 17px; border-bottom: 1px solid #ffffff20; font-size: clamp(20px, 2.7vw, 28px); }
+
+  #topo .editorial,
+  html.tay-snap #topo .editorial {
+    width: min(100%, 940px);
+    min-height: 0 !important;
+    padding: calc(var(--header-height) + 40px) clamp(28px, 6vw, 72px) 50px !important;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    gap: clamp(18px, 2.8vw, 38px);
+  }
+  #topo .editorial > div:first-child, #topo .founder-copy { padding: 0; z-index: 2; }
+  #topo .editorial h1 { font-size: clamp(52px, 6.8vw, 82px); text-wrap: balance; }
+  #topo .eyebrow { font-size: clamp(14px, 1.9vw, 20px); }
+  #topo .lead, #topo .founder-copy p { font-size: clamp(20px, 2.8vw, 28px); }
+  #topo .lead { max-width: 34ch; margin-inline: auto; margin-bottom: 22px; }
+  #topo .hours { font-size: clamp(18px, 2.2vw, 24px); }
+  #topo .btn { font-size: clamp(20px, 2.5vw, 29px); padding: 17px 30px; }
+  #topo .founder-copy h2 { font-size: clamp(32px, 4.3vw, 48px); }
+  #topo .founder-copy p { max-width: 36ch; margin-inline: auto; }
+  #topo .founder-copy strong { font-size: clamp(50px, 7vw, 76px); }
+  #topo .founder-photo {
+    width: min(100%, 540px);
+    align-self: auto;
+    z-index: 1;
+  }
+  #topo .founder-photo img {
+    position: static;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: clamp(380px, 64vw, 610px) !important;
+    transform: none !important;
+    object-fit: contain;
+    object-position: center bottom;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 87%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 87%, transparent 100%);
+  }
+  #destaques .slider { height: clamp(420px, 72vw, 630px); }
+}
