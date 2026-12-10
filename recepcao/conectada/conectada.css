@@ -10,3 +10,6 @@
 #entrada #acesso h2{margin-bottom:4px}
 #mapa>p{font-size:.9rem;color:var(--dica)}
 #tab-relatorio .lista{margin-top:12px}
+.agenda-acoes-topo { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+#voltar-modulos { color:#5c1524; font-weight:750; padding:8px 0; }
+#voltar-modulos:hover { text-decoration:underline; }

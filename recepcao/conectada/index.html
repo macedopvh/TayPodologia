@@ -4,13 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Agenda conectada | Tay HML</title>
 <link rel="stylesheet" href="../../pre-agendamento/marca.css"><link rel="stylesheet" href="../recepcao.css"><link rel="stylesheet" href="../painel-dia.css"><link rel="stylesheet" href="conectada.css">
-<link rel="stylesheet" href="../../equipe-site/equipe.css"><link rel="stylesheet" href="equipe.css">
 <script type="module" src="conectada.mjs"></script>
 </head>
 <body class="painel-tay">
 <header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Homologação</strong></div></header>
 <main class="wrap">
-<div class="intro"><div><h1>Agenda da TAY</h1><p class="sub">Ambiente de teste. Não use dados reais.</p></div><button id="sair" hidden>Sair</button></div>
+<div class="intro"><div><h1>Agenda da TAY</h1><p class="sub">Ambiente de teste. Não use dados reais.</p></div><div class="agenda-acoes-topo"><a id="voltar-modulos" href="/gestao/" hidden>‹ Módulos</a><button id="sair" hidden>Sair</button></div></div>
 <p id="msg" class="aviso" role="status" aria-live="polite">Verificando conexão…</p>
 <section id="entrada" hidden aria-label="Acesso à agenda de homologação">
  <form id="acesso">
@@ -24,7 +23,7 @@
  <a class="abrir-whatsapp" href="../">Testar com dados fictícios</a>
 </section>
 <div id="sessao" hidden>
-<nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda</button><button data-tab="fila" aria-pressed="false">Pedidos</button><button data-tab="relatorio" aria-pressed="false">Relatórios</button><button type="button" data-tab="equipe" aria-pressed="false" hidden>Equipe do site</button></nav>
+<nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda</button><button data-tab="fila" aria-pressed="false">Pedidos</button><button data-tab="relatorio" aria-pressed="false">Relatórios</button></nav>
 <section class="agenda" id="tab-agenda" aria-label="Agenda">
  <div class="cabecalho-agenda"><div><h2>Consultar o dia</h2></div><button id="criar" class="primario">Buscar por serviço</button></div>
  <div class="agenda-ferramentas">
@@ -51,26 +50,7 @@
  <div class="filtros"><div class="campo"><label for="de">De</label><input id="de" type="date"></div><div class="campo"><label for="ate">Até</label><input id="ate" type="date"></div><button id="relatorio">Ver resultados</button></div>
  <ul id="contagens" class="lista"></ul>
 </section>
-<section class="equipe-painel" id="tab-equipe" aria-labelledby="equipe-titulo" hidden>
- <header class="equipe-topo"><div><h2 id="equipe-titulo">Equipe do site</h2>
-  <p>Cadastre as profissionais da TAY. Os serviços do perfil não alteram a agenda. Use somente dados fictícios nesta prévia.</p></div>
-  <a href="/?teste=conectado#equipe" target="_blank" rel="noopener">Ver seção no site ↗</a>
- </header>
- <div class="equipe-colunas">
-  <form id="equipe-form">
-   <div class="equipe-cabecalho-form"><h3 id="equipe-titulo-form">Nova profissional</h3><div id="equipe-amostra"></div></div>
-   <div class="campo"><label for="equipe-nome">Nome da profissional</label><input id="equipe-nome" required maxlength="80" placeholder="Ex.: Marina Duarte" autocomplete="off"></div>
-   <fieldset><legend>Serviços que atende</legend><div id="equipe-servicos" class="equipe-opcoes"></div></fieldset>
-   <div class="campo"><label for="equipe-instagram">Instagram profissional (opcional)</label><input id="equipe-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-   <label class="equipe-publicar"><input type="checkbox" id="equipe-publicar">Exibir no site de homologação</label>
-   <div class="equipe-botoes"><button class="primario" type="submit" id="equipe-salvar" disabled>Salvar perfil</button><button type="button" id="equipe-limpar" hidden>Novo perfil</button></div>
-   <p id="equipe-msg" role="status" aria-live="polite"></p>
-  </form>
-  <div><div class="equipe-topo"><h3>Perfis cadastrados</h3><button type="button" id="equipe-recarregar">Atualizar lista</button></div>
-   <p id="equipe-carregando" role="status"></p><ul id="equipe-lista"></ul>
-  </div>
- </div>
-</section>
+
 </div>
 </main>
 <dialog id="editor" aria-labelledby="titulo">

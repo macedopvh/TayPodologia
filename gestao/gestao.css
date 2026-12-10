@@ -1,0 +1,36 @@
+.gestao-tay { background:#f5f0ed; }
+.gestao-tay main { padding-top:30px; padding-bottom:42px; }
+.gestao-tay [hidden] { display:none !important; }
+.gestao-tay #entrada,.gestao-bloco { max-width:470px; margin:12px auto; }
+.gestao-bloco { padding:24px; border:1px solid #e5d8d4; border-radius:16px; background:white; }
+.gestao-bloco a { display:inline-block; padding:12px 4px 12px 0; text-decoration:underline; color:#5c1524; }
+.gestao-bloco button { margin-left:10px; }
+.gestao-intro { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:24px; }
+.gestao-intro h1 { margin:3px 0 4px; color:#5c1524; font-size:clamp(28px,4vw,43px); line-height:1.13; }
+.gestao-intro p:not(.gestao-kicker) { max-width:55ch; color:#5f504f; }
+.gestao-kicker { color:#795616; font-size:11px; font-weight:850; letter-spacing:.16em; }
+.gestao-acoes { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.gestao-acoes a,.gestao-trilha a { color:#5c1524; font-weight:750; text-decoration:underline; }
+.gestao-trilha { display:flex; gap:9px; align-items:center; color:#665655; font-size:14px; margin-bottom:18px; }
+.gestao-modulos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.gestao-card { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:183px; padding:clamp(16px,3vw,26px); border:1px solid #e7d8d4; border-radius:15px; background:#fff; text-decoration:none; color:#332426; }
+.gestao-card h2 { color:#5c1524; font-size:clamp(19px,2.4vw,27px); margin:0; }
+.gestao-card p { color:#625452; line-height:1.4; margin:0 0 4px; }
+a.gestao-card:hover { border-color:#a9832e; box-shadow:0 6px 16px #5c152415; }
+a.gestao-card:focus-visible { outline:2px solid #5c1524; outline-offset:3px; }
+.gestao-icone { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#f1e4e7; color:#5c1524; margin-bottom:2px; }
+.gestao-icone svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.gestao-link { margin-top:auto; color:#5c1524; font-weight:800; }
+.gestao-futuro { background:#fcfaf9; }
+.gestao-tag { margin-top:auto; color:#624a44; font-size:.77rem; font-weight:750; background:#f1e7df; border-radius:999px; padding:3px 9px; }
+.gestao-nota { color:#685957; font-size:.87rem; margin-top:18px; }
+.equipe-menu { max-width:590px; }
+.equipe-retorno { background:#efe0e3;color:#5c1524;border-radius:8px;padding:11px 14px;margin:10px 0; }
+@media(max-width:540px){
+ .gestao-tay main { padding-top:22px; }
+ .gestao-modulos { gap:9px; }
+ .gestao-card { padding:12px; min-height:182px; gap:5px; }
+ .gestao-card p,.gestao-link { font-size:.83rem; }
+ .gestao-intro:has(.gestao-acoes) { flex-wrap:wrap; }
+ .gestao-acoes { width:100%; justify-content:space-between; }
+}

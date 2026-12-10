@@ -4,8 +4,13 @@ export function instalarEquipe(api){
  const form=get('equipe-form'), name=get('equipe-nome'), handle=get('equipe-instagram'), mounted=get('equipe-servicos');
  const published=get('equipe-publicar'), msg=get('equipe-msg'), list=get('equipe-lista'), saving=get('equipe-salvar');
  const preview=get('equipe-amostra'), cancel=get('equipe-limpar');
+ const viewList=get('equipe-tela-lista'),viewForm=get('equipe-tela-form'),menuList=get('equipe-menu-lista'),menuNew=get('equipe-menu-novo'),retorno=get('equipe-retorno');
  let selected=null,services=[],ready=false;
- const clean=()=>{selected=null;form.reset();preview.replaceChildren(thumb('Profissional TAY'));cancel.hidden=true;get('equipe-titulo-form').textContent='Nova profissional';};
+ function tela(editor){
+  viewList.hidden=editor;viewForm.hidden=!editor;
+  menuList.setAttribute('aria-pressed',String(!editor));menuNew.setAttribute('aria-pressed',String(editor));
+ }
+ const clean=()=>{selected=null;form.reset();preview.replaceChildren(thumb('Profissional TAY'));get('equipe-titulo-form').textContent='Nova profissional';};
  function renderOptions(){
   mounted.replaceChildren(...services.map(value=>{
    const label=elemento('label','equipe-opcao');
@@ -14,8 +19,8 @@ export function instalarEquipe(api){
   }));
  }
  function edit(p){
-  selected=p;name.value=p.name;handle.value=p.instagram?'@'+p.instagram:'';
-  published.checked=p.published;cancel.hidden=false;
+  tela(true);retorno.hidden=true;selected=p;name.value=p.name;handle.value=p.instagram?'@'+p.instagram:'';
+  published.checked=p.published;
   get('equipe-titulo-form').textContent='Editar profissional';
   for(const input of mounted.querySelectorAll('input'))input.checked=p.services.includes(input.value);
   preview.replaceChildren(thumb(p.name));msg.textContent='';name.focus();
@@ -43,9 +48,11 @@ export function instalarEquipe(api){
    ready=services.length>0;saving.disabled=!ready;
   }catch(e){get('equipe-carregando').textContent=e.message;ready=false;}
  }
- clean();
+ clean();tela(false);
+ menuList.addEventListener('click',()=>{tela(false);carregar();});
+ menuNew.addEventListener('click',()=>{clean();retorno.hidden=true;tela(true);msg.textContent='';name.focus();});
  name.addEventListener('input',()=>preview.replaceChildren(thumb(name.value.trim()||'Profissional TAY')));
- cancel.addEventListener('click',()=>{clean();msg.textContent='';name.focus();});
+ cancel.addEventListener('click',()=>{clean();msg.textContent='';tela(false);menuList.focus();});
  get('equipe-recarregar').addEventListener('click',carregar);
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(!ready||saving.disabled)return;
@@ -53,12 +60,14 @@ export function instalarEquipe(api){
   if(!chosen.length){msg.textContent='Selecione pelo menos um serviço.';mounted.querySelector('input')?.focus();return;}
   const instagram=handleInstagram(handle.value);
   if(handle.value.trim()&&!instagram){msg.textContent='Informe só o arroba profissional, por exemplo @perfil, ou deixe em branco.';handle.focus();return;}
-  saving.disabled=true;msg.textContent='Salvando…';
+  saving.disabled=menuNew.disabled=menuList.disabled=cancel.disabled=true;msg.textContent='Salvando…';
   try{
    await api({action:'site-team-save',name:name.value,services:chosen,instagram,published:published.checked,...(selected?{id:selected.id,rev:selected.rev}:{})});
-   msg.textContent=published.checked?'Perfil salvo e visível no site de teste.':'Perfil salvo como rascunho.';
-   clean();await carregar();
+   retorno.textContent=published.checked?'Perfil salvo e visível no site de teste.':'Perfil salvo como rascunho.';
+   retorno.hidden=false;msg.textContent='';
+   clean();tela(false);await carregar();
   }catch(e){msg.textContent=e.message;saving.disabled=false;}
+  finally{menuNew.disabled=menuList.disabled=cancel.disabled=false;if(viewForm.hidden)menuList.focus();}
  });
  return {carregar};
 }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Equipe | TAY Homologação</title>
+<link rel="stylesheet" href="/pre-agendamento/marca.css"><link rel="stylesheet" href="/recepcao/recepcao.css">
+<link rel="stylesheet" href="/gestao/gestao.css"><link rel="stylesheet" href="/equipe-site/equipe.css"><link rel="stylesheet" href="/gestao/equipe/equipe.css">
+<script type="module" src="/gestao/gestao.mjs"></script>
+</head>
+<body class="painel-tay gestao-tay" data-modulo="equipe">
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Homologação</strong></div></header>
+<main class="wrap">
+<p id="gestao-msg" class="aviso" role="status" aria-live="polite">Verificando acesso à gestão…</p>
+<section id="entrada" hidden aria-label="Acesso à gestão de homologação">
+ <form id="acesso">
+  <h2>Entrar na gestão</h2>
+  <p class="modal-dica">Use o usuário e o código de administrador da homologação.</p>
+  <div class="campo"><label for="acesso-usuario">Usuário</label><input id="acesso-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="45" required></div>
+  <div class="campo"><label for="acesso-codigo">Código de acesso</label><input id="acesso-codigo" type="password" autocomplete="current-password" maxlength="32" required></div>
+  <p id="acesso-erro" class="erro" role="alert" hidden></p>
+  <button id="acesso-enviar" class="primario" type="submit">Entrar</button>
+ </form>
+</section>
+<section id="gestao-negado" class="gestao-bloco" hidden>
+ <h1>Área administrativa</h1><p>Este módulo está disponível somente para o perfil administrador.</p>
+ <a href="/recepcao/conectada/">Voltar para a Agenda</a><button type="button" data-sair>Sair</button>
+</section>
+<div id="gestao-workspace" hidden>
+<nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Equipe</span></nav>
+<div class="gestao-intro">
+ <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Equipe</h1><p>Gerencie os perfis das profissionais da TAY. Isso não altera a agenda.</p></div>
+ <div class="gestao-acoes"><a href="/?teste=conectado#equipe" target="_blank" rel="noopener">Ver seção no site ↗</a><button type="button" data-sair>Sair</button></div>
+</div>
+<nav class="visoes equipe-menu" aria-label="Menu da equipe">
+ <button type="button" id="equipe-menu-lista" aria-pressed="true" aria-controls="equipe-tela-lista">Perfis cadastrados</button>
+ <button type="button" id="equipe-menu-novo" aria-pressed="false" aria-controls="equipe-tela-form">Cadastro</button>
+</nav>
+<p id="equipe-retorno" class="equipe-retorno" role="status" aria-live="polite" hidden></p>
+<section class="equipe-painel" id="equipe-tela-lista" aria-labelledby="equipe-titulo-lista">
+ <div class="equipe-topo"><h2 id="equipe-titulo-lista">Perfis cadastrados</h2><button type="button" id="equipe-recarregar">Atualizar lista</button></div>
+ <p id="equipe-carregando" role="status"></p><ul id="equipe-lista"></ul>
+</section>
+<section class="equipe-painel" id="equipe-tela-form" aria-label="Cadastro de profissionais" hidden>
+  <form id="equipe-form">
+   <div class="equipe-cabecalho-form"><h3 id="equipe-titulo-form">Nova profissional</h3><div id="equipe-amostra"></div></div>
+   <div class="campo"><label for="equipe-nome">Nome da profissional</label><input id="equipe-nome" required maxlength="80" placeholder="Ex.: Marina Duarte" autocomplete="off"></div>
+   <fieldset><legend>Serviços que atende</legend><div id="equipe-servicos" class="equipe-opcoes"></div></fieldset>
+   <div class="campo"><label for="equipe-instagram">Instagram profissional (opcional)</label><input id="equipe-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+   <label class="equipe-publicar"><input type="checkbox" id="equipe-publicar">Exibir no site de homologação</label>
+   <div class="equipe-botoes"><button class="primario" type="submit" id="equipe-salvar" disabled>Salvar perfil</button><button type="button" id="equipe-limpar">Voltar à lista</button></div>
+   <p id="equipe-msg" role="status" aria-live="polite"></p>
+  </form>
+</section>
+<p class="gestao-nota">Ambiente de homologação. Use somente dados fictícios.</p>
+</div>
+</main>
+</body>
+</html>

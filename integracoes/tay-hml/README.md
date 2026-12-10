@@ -59,7 +59,7 @@ recepção pode reservar o horário. Enquanto a ponte estiver desligada, use
 `/homologacao/` para testar o mesmo fluxo no navegador, sem conectar contas reais.
 
 ### Equipe do site
-No painel conectado, somente o perfil admin vê **Equipe do site**. Cadastre um
+Na tela **Gestão da TAY** (`/gestao/`), acesse o módulo **Equipe** (`/gestao/equipe/`). Só o perfil admin tem acesso; o menu interno de Agenda não inclui conteúdo do site. Cadastre um
 nome fictício, escolha serviços do catálogo, acrescente opcionalmente o arroba
 profissional e marque **Exibir no site de homologação** para publicar na prévia
 (`/?teste=conectado#equipe`). Perfis não modificam agendas nem regras de

@@ -2,8 +2,7 @@
 .equipe-painel .equipe-topo { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
 .equipe-topo p { max-width:58ch; }
 .equipe-topo a { color:#5c1524; font-weight:700; text-decoration:underline; }
-.equipe-colunas { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); gap:24px; }
-#equipe-form { display:grid; gap:12px; padding:16px; border:1px solid #e9dcda; border-radius:12px; background:#fbf8f8; }
+#equipe-form { max-width:720px; display:grid; gap:12px; padding:16px; border:1px solid #e9dcda; border-radius:12px; background:#fbf8f8; }
 #equipe-form > .campo { margin:0; }
 .equipe-cabecalho-form { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 #equipe-amostra { width:100px; flex:none; }
@@ -24,5 +23,4 @@
 .equipe-registro-info h3 { font-size:1rem; }
 .equipe-registro-info p,.equipe-situacao { overflow-wrap:anywhere; font-size:.8rem; }
 .equipe-situacao { font-weight:700; color:#5c1524; }
-@media (max-width:780px) { .equipe-colunas { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:420px) { .equipe-opcoes { grid-template-columns:minmax(0,1fr); } }

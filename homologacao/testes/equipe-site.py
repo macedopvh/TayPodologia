@@ -12,6 +12,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--no-proxy-server'])
  for width in [390,1440]:
   records=[]
+  role="recepcao"
   ctx=browser.new_context(viewport={'width':width,'height':940},locale='pt-BR',reduced_motion='reduce',service_workers='block')
   def route(r):
    url=r.request.url
@@ -21,7 +22,6 @@ with sync_playwright() as p:
    payload=json.loads(r.request.post_data or '{}')
    if '?op=site-team' in url:
     return r.fulfill(json={'data':[{key:p[key] for key in ['name','services','instagram']} for p in records if p['published']]})
-   role='recepcao' if r.request.headers.get('referer','').endswith('?recepcao=1') else 'admin'
    if action=='profile':
     return r.fulfill(json={'data':{'role':role,'services':SERVICES,'people':[]}})
    if action=='day':
@@ -35,11 +35,29 @@ with sync_playwright() as p:
    return r.fulfill(status=403,json={'error':'Não autorizado'})
   ctx.route('**/*',route)
   panel=ctx.new_page()
-  panel.goto(BASE+'/recepcao/conectada/?recepcao=1')
-  expect(panel.get_by_role('button',name='Buscar por serviço')).to_be_visible()
-  expect(panel.get_by_role('button',name='Equipe do site')).not_to_be_visible()
   panel.goto(BASE+'/recepcao/conectada/')
-  panel.get_by_role('button',name='Equipe do site').click()
+  expect(panel.get_by_role('button',name='Buscar por serviço')).to_be_visible()
+  expect(panel.get_by_role('link',name='Módulos')).not_to_be_visible()
+  panel.goto(BASE+'/gestao/equipe/')
+  expect(panel.get_by_role('heading',name='Área administrativa')).to_be_visible()
+  expect(panel.locator('#equipe-form')).not_to_be_visible()
+  role='admin'
+  panel.goto(BASE+'/recepcao/conectada/')
+  expect(panel.get_by_role('button',name='Buscar por serviço')).to_be_visible()
+  assert panel.locator('[data-tab]').all_text_contents()==['Agenda','Pedidos','Relatórios']
+  assert panel.locator('#equipe-form').count()==0
+  panel.get_by_role('link',name='Módulos').click()
+  expect(panel.get_by_role('heading',name='Gestão da TAY')).to_be_visible()
+  assert [x for x in panel.get_by_role('navigation',name='Módulos da TAY').get_by_role('heading').all_text_contents()]==['Agenda','Equipe','Blog','Parceiros']
+  expect(panel.get_by_text('Planejado')).to_have_count(2)
+  assert panel.evaluate('innerWidth===document.documentElement.scrollWidth')
+  if SHOTS: panel.screenshot(path=f'{SHOTS}/gestao-{width}.png',full_page=True)
+  panel.get_by_role('link',name=re.compile('Abrir equipe')).click()
+  expect(panel.get_by_role('heading',name='Equipe',exact=True)).to_be_visible()
+  expect(panel.locator('#equipe-tela-lista')).to_be_visible()
+  expect(panel.locator('#equipe-form')).not_to_be_visible()
+  panel.get_by_role('button',name='Cadastro',exact=True).click()
+  expect(panel.locator('#equipe-tela-lista')).not_to_be_visible()
   expect(panel.locator('#equipe-servicos input')).to_have_count(11)
   panel.get_by_label('Nome da profissional').fill('Marina Duarte')
   expect(panel.locator('#equipe-amostra span')).to_have_text('MD')
@@ -48,7 +66,8 @@ with sync_playwright() as p:
   panel.get_by_label('Podologia',exact=True).check()
   panel.get_by_label('Pedicure',exact=True).check()
   panel.get_by_role('button',name='Salvar perfil').click()
-  expect(panel.locator('#equipe-registro, #equipe-lista')).to_contain_text('Rascunho')
+  expect(panel.locator('#equipe-lista')).to_contain_text('Rascunho')
+  expect(panel.locator('#equipe-form')).not_to_be_visible()
   site=ctx.new_page()
   site.goto(BASE+'/?teste=conectado#equipe')
   expect(site.locator('#equipe-publicada')).not_to_be_visible()
@@ -74,6 +93,6 @@ with sync_playwright() as p:
   expect(panel.locator('#equipe-lista')).to_contain_text('Rascunho')
   site.reload()
   expect(team).not_to_be_visible()
-  print(width, 'px: Admin → catálogo → rascunho → publicação com MD → ocultar; recepção sem acesso.')
+  print(width, 'px: Agenda independente → Módulos → Equipe → lista/cadastro → publicar e ocultar; recepção negada.')
   ctx.close()
  browser.close()

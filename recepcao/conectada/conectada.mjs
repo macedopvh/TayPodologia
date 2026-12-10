@@ -1,19 +1,12 @@
 import { agruparAtendimentos, agoraEmPortoVelho, mudarDia, podeAvisarAtraso } from '../agenda.mjs';
 import { instalarBuscador, rotuloVaga, textoProposta } from '../vagas.mjs';
 import { mostrarMapa, instalarModos } from '../painel-dia.mjs';
-import { instalarEquipe } from './equipe.mjs';
+import { api } from '../../homologacao/conexao.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
 const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
 const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendimento:'Em atendimento',concluido:'Concluído',falta:'Não compareceu',cancelado:'Cancelado',aguardando:'Aguardando retorno',pendente:'Pendente',encerrado:'Encerrado'};
 let profile=null,ctx=null,view='agenda',requestSeq=0,slotSeq=0,mutating=false,pauseActions=false;
 function node(tag,s){const n=document.createElement(tag);n.textContent=s;return n;}
-async function api(data={},op=''){
- const r=await fetch('/api/tay-hml'+(op?'?op='+op:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
- const j=await r.json().catch(()=>null);
- if(!r.ok){const e=new Error(j?.error||'Integração indisponível. Não confirme pelo painel.');e.status=r.status;throw e;}
- return j.data;
-}
-const equipe=instalarEquipe(api);
 function person(id){return profile.people.find(x=>x.id===id)?.name||'Profissional';}
 function message(s){msg.textContent=s;msg.classList.toggle('aviso-discreto',['Agendas de teste consultadas.','Fila compartilhada de homologação.','Relatório de homologação.'].includes(s));}
 const modos=instalarModos();
@@ -97,7 +90,6 @@ function listQueue(x){
  return line(x.customer,[x.source==='site'?'Recebido pelo site':'',x.contactName?'Contato: '+x.contactName:'',x.phone?'WhatsApp de teste: '+x.phone:'','Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada. Confirme o horário só depois de combinar com o cliente.',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras,x.status==='encerrado'?'encerrado':pending,parts.length?parts.length+1:1);
 }
 async function refresh(){
- if(view==='equipe'){requestSeq++;return equipe.carregar();}
  const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';
  $(key).replaceChildren(node('li','Consultando…'));
  if(target==='agenda')$('mapa').replaceChildren(node('p','Consultando agendas…'));
@@ -130,7 +122,6 @@ async function refresh(){
  }catch(e){if(seq===requestSeq){$(key).replaceChildren();$('turno').hidden=true;if(target==='agenda')$('mapa').replaceChildren(node('p','Horários indisponíveis para consulta. Troque a data ou tente novamente.'));message(e.message);}}
 }
 function tab(name){
- if(name==='equipe'&&profile?.role!=='admin')return;
  view=name;
  for(const n of document.querySelectorAll('[data-tab]')){const is=n.dataset.tab===name;n.setAttribute('aria-pressed',String(is));$('tab-'+n.dataset.tab).hidden=!is;}
  return refresh();
@@ -242,7 +233,8 @@ try{
  for(const id of ['filtro','prof','pref'])$(id).append(...opts.map(x=>new Option(x.name,x.id)));
  $('filtro').prepend(new Option('Todas as profissionais','',true,true));
  $('prof').prepend(new Option('Selecione','',true,true));
- for(const n of document.querySelectorAll('[data-tab]'))n.hidden=n.dataset.tab==='equipe'?profile.role!=='admin':profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
+ for(const n of document.querySelectorAll('[data-tab]'))n.hidden=profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
+ $('voltar-modulos').hidden=profile.role!=='admin';
  $('filtro-profissional').hidden=profile.people.length<2;
  $('criar').hidden=!recepcao();$('sessao').hidden=false;$('sair').hidden=false;
  tab(profile.role==='financeiro'?'relatorio':'agenda');
