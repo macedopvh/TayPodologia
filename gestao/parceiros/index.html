@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Parceiros | TAY Homologação</title>
+<link rel="stylesheet" href="/pre-agendamento/marca.css"><link rel="stylesheet" href="/recepcao/recepcao.css">
+<link rel="stylesheet" href="/gestao/gestao.css"><link rel="stylesheet" href="/equipe-site/equipe.css">
+<link rel="stylesheet" href="/gestao/parceiros/parceiros.css">
+<script type="module" src="/gestao/gestao.mjs"></script>
+</head>
+<body class="painel-tay gestao-tay" data-modulo="parceiros">
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Homologação</strong></div></header>
+<main class="wrap">
+<p id="gestao-msg" class="aviso" role="status" aria-live="polite">Verificando acesso à gestão…</p>
+<section id="entrada" hidden aria-label="Acesso à gestão de homologação">
+ <form id="acesso">
+  <h2>Entrar na gestão</h2>
+  <p class="modal-dica">Use o usuário e o código de administrador da homologação.</p>
+  <div class="campo"><label for="acesso-usuario">Usuário</label><input id="acesso-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="45" required></div>
+  <div class="campo"><label for="acesso-codigo">Código de acesso</label><input id="acesso-codigo" type="password" autocomplete="current-password" maxlength="32" required></div>
+  <p id="acesso-erro" class="erro" role="alert" hidden></p>
+  <button id="acesso-enviar" class="primario" type="submit">Entrar</button>
+ </form>
+</section>
+<section id="gestao-negado" class="gestao-bloco" hidden>
+ <h1>Área administrativa</h1><p>Este módulo está disponível somente para o perfil administrador.</p>
+ <a href="/recepcao/conectada/">Voltar para a Agenda</a><button type="button" data-sair>Sair</button>
+</section>
+<div id="gestao-workspace" hidden>
+<nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Parceiros</span></nav>
+<div class="gestao-intro">
+ <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Parceiros</h1><p>Cadastre os negócios independentes que atendem na TAY. O agendamento é feito no WhatsApp de cada parceiro, fora da agenda da clínica.</p></div>
+ <div class="gestao-acoes"><a href="/?teste=conectado#parceiros" target="_blank" rel="noopener">Ver seção no site ↗</a><button type="button" data-sair>Sair</button></div>
+</div>
+<nav class="visoes parceiro-menu" aria-label="Menu de parceiros">
+ <button type="button" id="parceiro-menu-lista" aria-pressed="true" aria-controls="parceiro-tela-lista">Perfis cadastrados</button>
+ <button type="button" id="parceiro-menu-novo" aria-pressed="false" aria-controls="parceiro-tela-form">Cadastro</button>
+</nav>
+<p id="parceiro-retorno" class="aviso" role="status" aria-live="polite" hidden></p>
+<section class="parceiro-painel" id="parceiro-tela-lista" aria-labelledby="parceiro-titulo-lista">
+ <div class="parceiro-topo"><h2 id="parceiro-titulo-lista">Perfis cadastrados</h2><button type="button" id="parceiro-recarregar">Atualizar lista</button></div>
+ <p class="parceiro-dica">Os cartões institucionais atuais são preservados. Para complementar um deles, use o mesmo nome que aparece no site.</p>
+ <p id="parceiro-carregando" role="status" aria-live="polite"></p><ul id="parceiro-lista"></ul>
+</section>
+<section class="parceiro-painel" id="parceiro-tela-form" aria-label="Cadastro de parceiros" hidden>
+  <form id="parceiro-form">
+   <div class="parceiro-cabecalho-form"><h2 id="parceiro-titulo-form">Novo parceiro</h2><div id="parceiro-amostra"></div></div>
+   <div class="campo"><label for="parceiro-nome">Nome no site</label><input id="parceiro-nome" required maxlength="80" placeholder="Nome do profissional ou negócio" autocomplete="off"></div>
+   <div class="campo"><label for="parceiro-especialidade">Especialidade</label><input id="parceiro-especialidade" required maxlength="80" placeholder="Ex.: Cabelos" autocomplete="off"></div>
+   <div class="campo"><label for="parceiro-descricao">Breve descrição</label><textarea id="parceiro-descricao" rows="3" required maxlength="260" placeholder="Conte o que o parceiro oferece." aria-describedby="parceiro-descricao-limite"></textarea><small id="parceiro-descricao-limite">Até 260 caracteres.</small></div>
+   <div class="campo"><label for="parceiro-whatsapp">WhatsApp profissional com DDD</label><input id="parceiro-whatsapp" required type="tel" inputmode="tel" maxlength="24" placeholder="(69) 90000-0000" autocomplete="tel" aria-describedby="parceiro-whatsapp-dica"><small id="parceiro-whatsapp-dica">O número vai aparecer como link no cartão.</small></div>
+   <div class="campo"><label for="parceiro-instagram">Instagram profissional (opcional)</label><input id="parceiro-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+   <fieldset id="parceiro-foto-bloco" class="parceiro-foto-bloco" hidden>
+    <legend>Foto do parceiro (opcional)</legend>
+    <p class="parceiro-dica">A miniatura acima mostra o recorte. Sem foto, o cartão mostra as iniciais.</p>
+    <label for="parceiro-foto">Escolher ou trocar foto</label>
+    <input id="parceiro-foto" type="file" accept="image/jpeg,image/png,image/webp">
+    <div id="parceiro-foto-ajuste" hidden>
+     <label>Posição horizontal <input type="range" id="parceiro-foto-x" min="0" max="100" value="50"></label>
+     <label>Posição vertical <input type="range" id="parceiro-foto-y" min="0" max="100" value="50"></label>
+    </div>
+    <button type="button" id="parceiro-foto-remover" hidden>Remover foto</button>
+    <p id="parceiro-foto-status" aria-live="polite"></p>
+   </fieldset>
+   <p id="parceiro-foto-pendente" class="parceiro-dica" hidden>O envio de fotos ainda não está ativo nesta homologação. Você pode salvar o cadastro sem foto.</p>
+   <label class="parceiro-publicar"><input type="checkbox" id="parceiro-publicar">Exibir os dados no site de homologação</label>
+   <div class="parceiro-botoes"><button class="primario" type="submit" id="parceiro-salvar" disabled>Salvar perfil</button><button type="button" id="parceiro-limpar">Voltar à lista</button></div>
+   <p id="parceiro-msg" role="status" aria-live="polite"></p>
+  </form>
+</section>
+<p class="gestao-nota">Ambiente de homologação. Use somente dados fictícios.</p>
+</div>
+</main>
+</body>
+</html>

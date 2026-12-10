@@ -1,0 +1,31 @@
+.parceiro-painel{background:#fff;padding:clamp(16px,3vw,28px);border:1px solid #e9dcda;border-radius:16px}
+.parceiro-topo,.parceiro-cabecalho-form{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.parceiro-topo{flex-wrap:wrap;margin-bottom:12px}
+.parceiro-dica,.parceiro-painel small,#parceiro-foto-status{color:#5f504f;font-size:.84rem;margin:0}
+#parceiro-form{max-width:720px;display:grid;gap:12px;padding:clamp(12px,3vw,20px);border:1px solid #e9dcda;border-radius:12px;background:#fbf8f8}
+#parceiro-form>.campo{margin:0}
+#parceiro-form fieldset{border:0;padding:0;min-width:0;margin:0}
+#parceiro-form legend{color:#5c1524;font-weight:700;padding:0}
+#parceiro-form textarea{resize:vertical;min-height:90px}
+#parceiro-amostra{width:clamp(92px,27%,160px);flex:none}
+#parceiro-amostra .equipe-thumb{border-radius:8px}
+#parceiro-amostra .equipe-thumb>span{width:52%;font-size:18px}
+#parceiro-form .parceiro-foto-bloco{display:grid;gap:8px;border-top:1px solid #e9dcda;margin-top:4px;padding-top:10px}
+.parceiro-foto-bloco label{font-size:.89rem;font-weight:680}
+#parceiro-foto{width:100%;padding:7px;background:#fff;border:1px solid #d8c8c6;border-radius:7px;font-size:14px}
+#parceiro-foto::file-selector-button{background:#f1e4e7;color:#5c1524;padding:8px 9px;border:0;border-radius:5px;margin-right:6px;font-weight:720}
+#parceiro-foto-ajuste label{display:block;margin-top:6px}
+#parceiro-foto-ajuste input{width:100%;accent-color:#5c1524}
+#parceiro-foto-remover{justify-self:start;color:#5c1524}
+.parceiro-publicar{display:flex;gap:9px;align-items:center;min-height:40px;font-weight:700}
+#parceiro-publicar{width:18px;height:18px;min-height:0;padding:0;flex:none;accent-color:#5c1524}
+.parceiro-botoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#parceiro-msg:not(:empty){color:#5c1524;font-size:.9rem}
+#parceiro-lista{display:grid;gap:8px;list-style:none;padding:0;margin:12px 0 0}
+.parceiro-registro{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid #e9dcda;border-radius:9px;padding:10px}
+.parceiro-registro .equipe-thumb{border-radius:6px}
+.parceiro-registro .equipe-thumb>span{width:62%;font-size:13px}
+.parceiro-registro h3{font-size:1rem;margin:0;overflow-wrap:anywhere}
+.parceiro-registro p,.parceiro-situacao{overflow-wrap:anywhere;font-size:.8rem;margin:0}
+.parceiro-situacao{font-weight:700;color:#5c1524}
+@media(max-width:375px){.parceiro-registro{grid-template-columns:42px minmax(0,1fr) auto;gap:6px;padding:7px}.parceiro-registro button{padding-inline:7px}}

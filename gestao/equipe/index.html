@@ -48,10 +48,11 @@
    <div class="campo"><label for="equipe-instagram">Instagram profissional (opcional)</label><input id="equipe-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
    <fieldset id="equipe-foto-bloco" class="equipe-foto-bloco" hidden>
     <legend>Foto profissional (opcional)</legend>
-    <p class="equipe-foto-dica">A miniatura acima mostra o recorte. Sem foto, ficam as iniciais.</p>
+    <p class="equipe-foto-dica">Escolha da galeria do celular ou do computador. Confira o recorte acima; sem foto, ficam as iniciais.</p>
     <label for="equipe-foto">Escolher ou trocar foto</label>
-    <input id="equipe-foto" type="file" accept="image/jpeg,image/png,image/webp">
+    <input id="equipe-foto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="equipe-foto-status">
     <div id="equipe-foto-ajuste" hidden>
+     <label>Zoom do recorte <input type="range" id="equipe-foto-zoom" min="1" max="2" step=".05" value="1"></label>
      <label>Posição horizontal <input type="range" id="equipe-foto-x" min="0" max="100" value="50"></label>
      <label>Posição vertical <input type="range" id="equipe-foto-y" min="0" max="100" value="50"></label>
     </div>

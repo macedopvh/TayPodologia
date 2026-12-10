@@ -26,9 +26,16 @@ try{
  const profile=await api({action:'profile'});
  if(profile?.role!=='admin'){status('');denied.hidden=false;}
  else{
-  if(document.body.dataset.modulo==='equipe'){
+  const modulo=document.body.dataset.modulo;
+  if(modulo==='equipe'){
    const { instalarEquipe }=await import('./equipe/formulario.mjs');
    instalarEquipe(api).carregar();
+  }else if(modulo==='parceiros'){
+   const { instalarParceiros }=await import('./parceiros/formulario.mjs');
+   instalarParceiros(api).carregar();
+  }else if(modulo==='blog'){
+   const { instalarBlog }=await import('./blog/editor.mjs');
+   instalarBlog(api).carregar();
   }
   status('');workspace.hidden=false;
  }

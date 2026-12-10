@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#5C1524">
+<title>Blog | Gestão TAY Homologação</title>
+<link rel="icon" href="/icons/favicon.png">
+<link rel="stylesheet" href="/pre-agendamento/marca.css">
+<link rel="stylesheet" href="/recepcao/recepcao.css">
+<link rel="stylesheet" href="/gestao/gestao.css">
+<link rel="stylesheet" href="/equipe-site/equipe.css">
+<link rel="stylesheet" href="/gestao/blog/editor.css">
+<script type="module" src="/gestao/gestao.mjs"></script>
+</head>
+<body class="painel-tay gestao-tay" data-modulo="blog">
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Homologação</strong></div></header>
+<main class="wrap">
+<p id="gestao-msg" class="aviso" role="status" aria-live="polite">Verificando acesso à gestão…</p>
+<section id="entrada" hidden aria-label="Acesso à gestão de homologação">
+  <form id="acesso">
+    <h2>Entrar na gestão</h2>
+    <p class="modal-dica">Use o usuário e o código de administrador da homologação.</p>
+    <div class="campo"><label for="acesso-usuario">Usuário</label><input id="acesso-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="45" required></div>
+    <div class="campo"><label for="acesso-codigo">Código de acesso</label><input id="acesso-codigo" type="password" autocomplete="current-password" maxlength="32" required></div>
+    <p id="acesso-erro" class="erro" role="alert" hidden></p>
+    <button id="acesso-enviar" class="primario" type="submit">Entrar</button>
+  </form>
+</section>
+<section id="gestao-negado" class="gestao-bloco" hidden>
+  <h1>Área administrativa</h1><p>Este módulo está disponível somente para o perfil administrador.</p>
+  <a href="/recepcao/conectada/">Voltar para a Agenda</a><button type="button" data-sair>Sair</button>
+</section>
+<div id="gestao-workspace" hidden>
+  <nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Blog</span></nav>
+  <div class="gestao-intro">
+    <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Blog</h1><p>Escreva artigos, prepare as imagens e confira a prévia antes de publicar.</p></div>
+    <div class="gestao-acoes"><a href="/blog/" target="_blank" rel="noopener">Ver blog de homologação ↗</a><button type="button" data-sair>Sair</button></div>
+  </div>
+  <nav class="visoes blog-menu" aria-label="Menu do blog">
+    <button type="button" id="blog-menu-lista" aria-pressed="true" aria-controls="blog-tela-lista">Artigos</button>
+    <button type="button" id="blog-menu-novo" aria-pressed="false" aria-controls="blog-tela-form">Novo artigo</button>
+  </nav>
+  <p id="blog-retorno" class="blog-retorno" role="status" aria-live="polite" hidden></p>
+  <section class="blog-painel" id="blog-tela-lista" aria-labelledby="blog-titulo-lista">
+    <div class="blog-painel-topo"><h2 id="blog-titulo-lista">Seus artigos</h2><button type="button" id="blog-atualizar">Atualizar lista</button></div>
+    <p id="blog-lista-status" role="status"></p><ul id="blog-lista" class="blog-lista"></ul>
+  </section>
+  <section class="blog-painel" id="blog-tela-form" aria-labelledby="blog-titulo-form" hidden>
+    <div class="blog-painel-topo"><h2 id="blog-titulo-form">Novo artigo</h2><span id="blog-estado" class="blog-badge">Rascunho</span></div>
+    <a class="blog-atalho-midia" href="#blog-imagens">Ir para as imagens ↓</a>
+    <form id="blog-form">
+      <div class="blog-grade-form">
+        <div class="blog-texto-editor">
+          <div class="campo"><label for="blog-title">Título</label><input id="blog-title" required maxlength="120" placeholder="Ex.: Como escolher calçados mais confortáveis"></div>
+          <div class="campo"><label for="blog-slug">Endereço do artigo</label><input id="blog-slug" required maxlength="70" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="como-escolher-calcados" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="blog-slug-dica"><small id="blog-slug-dica">Gerado a partir do título. Use letras minúsculas, números e hífens. Se já compartilhou o artigo, mantenha o endereço.</small></div>
+          <div class="campo"><label for="blog-excerpt">Resumo curto</label><textarea id="blog-excerpt" maxlength="280" rows="3" placeholder="Duas ou três linhas que ajudem a escolher a leitura."></textarea></div>
+          <div class="campo"><label for="blog-body">Texto do artigo</label><textarea id="blog-body" maxlength="16000" rows="13" aria-describedby="blog-body-dica" placeholder="Separe os parágrafos com uma linha em branco."></textarea><small id="blog-body-dica">O texto e o resumo são necessários para publicar. A formatação usa texto simples e mantém os parágrafos.</small></div>
+        </div>
+        <aside class="blog-midia-editor" aria-label="Imagens do artigo">
+          <h3 id="blog-imagens">Imagens do artigo</h3>
+          <p id="blog-midia-desligada" class="blog-info" role="status" hidden>O upload não está disponível nesta conexão. Você pode salvar e revisar o texto sem enviar fotos novas.</p>
+          <fieldset id="blog-capa-foto-bloco" class="blog-foto-bloco" hidden>
+            <legend>Capa <span>Opcional</span></legend>
+            <p>Aparece na lista do blog e no início do artigo.</p>
+            <div id="blog-capa-amostra" class="blog-imagem-amostra blog-imagem-capa"></div>
+            <label for="blog-capa-foto">Escolher ou trocar capa</label><input id="blog-capa-foto" type="file" accept="image/jpeg,image/png,image/webp">
+            <div id="blog-capa-foto-ajuste" class="blog-recorte" hidden>
+              <label>Aproximar <input type="range" id="blog-capa-foto-zoom" min="1" max="2" step=".05" value="1"></label>
+              <label>Posição horizontal <input type="range" id="blog-capa-foto-x" min="0" max="100" value="50"></label>
+              <label>Posição vertical <input type="range" id="blog-capa-foto-y" min="0" max="100" value="50"></label>
+            </div>
+            <p id="blog-capa-foto-status" class="blog-midia-status" aria-live="polite"></p>
+            <button type="button" id="blog-capa-foto-remover" hidden>Remover capa</button>
+          </fieldset>
+          <div class="campo" id="blog-alt-bloco"><label for="blog-alt">Descrição da capa</label><input id="blog-alt" maxlength="180" placeholder="Descreva o que aparece na imagem" aria-describedby="blog-alt-dica"><small id="blog-alt-dica">Obrigatória para publicar com capa. É lida pelos leitores de tela.</small></div>
+          <fieldset id="blog-editorial-foto-bloco" class="blog-foto-bloco" hidden>
+            <legend>Imagem no texto <span>Opcional</span></legend>
+            <p>Aparece depois do primeiro parágrafo.</p>
+            <div id="blog-editorial-amostra" class="blog-imagem-amostra blog-imagem-editorial"></div>
+            <label for="blog-editorial-foto">Escolher ou trocar imagem</label><input id="blog-editorial-foto" type="file" accept="image/jpeg,image/png,image/webp">
+            <div id="blog-editorial-foto-ajuste" class="blog-recorte" hidden>
+              <label>Aproximar <input type="range" id="blog-editorial-foto-zoom" min="1" max="2" step=".05" value="1"></label>
+              <label>Posição horizontal <input type="range" id="blog-editorial-foto-x" min="0" max="100" value="50"></label>
+              <label>Posição vertical <input type="range" id="blog-editorial-foto-y" min="0" max="100" value="50"></label>
+            </div>
+            <p id="blog-editorial-foto-status" class="blog-midia-status" aria-live="polite"></p>
+            <button type="button" id="blog-editorial-foto-remover" hidden>Remover imagem</button>
+          </fieldset>
+          <div class="campo" id="blog-body-alt-bloco"><label for="blog-body-alt">Descrição da imagem no texto</label><input id="blog-body-alt" maxlength="180" placeholder="Descreva o que aparece na imagem"></div>
+          <p class="blog-observacao">JPG, PNG ou WebP de até 12 MB. A foto é recortada e reduzida antes de salvar. Use apenas imagens autorizadas e fictícias em homologação.</p>
+        </aside>
+      </div>
+      <div class="blog-acoes">
+        <button type="submit" id="blog-salvar" class="primario" disabled>Salvar rascunho</button>
+        <button type="button" id="blog-preview">Prévia do artigo</button>
+        <button type="submit" id="blog-publicar" data-publicar disabled>Publicar em homologação</button>
+        <button type="button" id="blog-ocultar" hidden>Tirar do ar</button>
+        <button type="button" id="blog-voltar">Voltar à lista</button>
+      </div>
+      <p id="blog-msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <p class="gestao-nota">Ambiente de homologação. Use somente dados fictícios. Nenhuma publicação aparece no site oficial.</p>
+</div>
+</main>
+<dialog id="blog-previsao" class="blog-dialog blog-dialog-preview" aria-labelledby="blog-previsao-label">
+  <header><h2 id="blog-previsao-label">Prévia privada</h2><form method="dialog"><button type="submit" autofocus>Fechar prévia</button></form></header>
+  <p>Esta prévia não publica nem salva o artigo.</p>
+  <article id="blog-previsao-article" class="blog-leitura"></article>
+</dialog>
+<dialog id="blog-confirmar" class="blog-dialog" aria-labelledby="blog-confirmar-titulo" aria-describedby="blog-confirmar-texto">
+  <h2 id="blog-confirmar-titulo">Confirmar alteração</h2><p id="blog-confirmar-texto"></p>
+  <form method="dialog" class="blog-acoes"><button value="cancel" autofocus>Voltar</button><button class="primario" id="blog-confirmar-acao" value="ok">Confirmar</button></form>
+</dialog>
+</body>
+</html>

@@ -20,15 +20,17 @@ function doPost(e){
  let lock;
  try{
   const c=config_(),raw=e?.postData?.contents;
-  if(typeof raw!=='string'||raw.length>410000)fail_('DENIED');
+  if(typeof raw!=='string'||raw.length>890000)fail_('DENIED');
   const {p,sig}=JSON.parse(raw);
   if(typeof p!=='string'||!/^[-\w]+$/.test(p))fail_('DENIED');
   const expected=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p,c.key)).replace(/=+$/,'');
   if(!eq_(sig,expected))fail_('DENIED');
   const q=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p)).getDataAsString());
   if(!Number.isFinite(q.ts)||Math.abs(Date.now()-q.ts)>90000||!/^[-\w]{32}$/.test(q.nonce))fail_('DENIED');
-  if(raw.length>14000&&(q.kind!=='session'||q.input?.action!=='site-team-save'||typeof q.input?.photo!=='string'))fail_('DENIED');
+  if(raw.length>14000&&(q.kind!=='session'||!['site-team-save','site-partner-save','site-blog-save'].includes(q.input?.action)))fail_('DENIED');
   if(q.kind==='site-team-photo')return out_({ok:true,data:teamPhotoPublic_(c,q)});
+  if(q.kind==='site-partner-photo')return out_({ok:true,data:editorialPhotoPublic_(c,'partner',q)});
+  if(q.kind==='site-blog-photo')return out_({ok:true,data:editorialPhotoPublic_(c,'blog',q)});
   lock=LockService.getScriptLock();
   if(!lock.tryLock(3500))fail_('UNAVAILABLE');
   const cache=CacheService.getScriptCache();
@@ -62,6 +64,8 @@ function doPost(e){
    })});
   }
   if(q.kind==='site-team')return out_({ok:true,data:publishedTeam_(c)});
+  if(q.kind==='site-partners')return out_({ok:true,data:editorialPublished_(c,'partner')});
+  if(q.kind==='site-blog')return out_({ok:true,data:editorialPublished_(c,'blog',q.slug)});
   if(q.kind!=='session')fail_('DENIED');
   const user=user_(c,q.actor);
   if(!user||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
@@ -266,6 +270,8 @@ function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
  const reception=['admin','recepcao'].includes(p.role);
  if(['site-team-list','site-team-save','site-team-photo-preview'].includes(a.action))return teamAdmin_(c,p,actor,a);
+ if(['site-partner-list','site-partner-save','site-partner-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'partner',a);
+ if(['site-blog-list','site-blog-save','site-blog-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'blog',a);
  if(a.action==='profile')return {role:p.role,services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
@@ -522,7 +528,21 @@ function teamJpeg_(b64){
  if(typeof b64!=='string'||b64.length>Math.ceil(TEAM_JPEG_LIMIT/3)*4||!/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(b64)||b64.length%4)fail_('INVALID');
  const bytes=Utilities.base64Decode(b64);
  const at=i=>bytes[i]&255;
- if(bytes.length<64||bytes.length>TEAM_JPEG_LIMIT||at(bytes.length-2)!==255||at(bytes.length-1)!==217)fail_('INVALID');
+ if(bytes.length<64||bytes.length>TEAM_JPEG_LIMIT||at(0)!==255||at(1)!==216||at(bytes.length-2)!==255||at(bytes.length-1)!==217)fail_('INVALID');
+ let offset=2, validSize=false;
+ while(offset+4<bytes.length&&at(offset)===255){
+  while(offset<bytes.length&&at(offset)===255)offset++;
+  if(offset+2>=bytes.length)break;
+  const marker=at(offset++),size=(at(offset)<<8)|at(offset+1);
+  if(marker===218||size<2||offset+size>bytes.length)break;
+  if([192,193,194].includes(marker)&&size>=8){
+   const height=(at(offset+3)<<8)|at(offset+4),width=(at(offset+5)<<8)|at(offset+6);
+   validSize=at(offset+2)===8&&width>=150&&height>=150&&width<=1280&&height<=1280&&width*height<=1200000;
+   break;
+  }
+  offset+=size;
+ }
+ if(!validSize)fail_('INVALID');
  return bytes;
 }
 function teamPhotoWrite_(row,value){
@@ -553,4 +573,186 @@ function teamPhotoPublic_(c,q){
  const row=teamRows_(c,teamTab_(c,false)).find(x=>x.id===q.id&&x.rev===q.rev&&x.published&&x.services.length&&x.photoFile);
  if(!row)fail_('NOT_FOUND');
  return {jpeg:teamPhotoRead_(row)};
+}
+
+// Publishing records are separate from service eligibility, access and calendars.
+const EDITORIAL_DATA={
+ partner:{tab:'Parceiros do site',marker:'tay-hml-partners-v1',folder:'TAY HML | Fotos dos parceiros',prop:'TAY_HML_PARTNER_PHOTOS_FOLDER'},
+ blog:{tab:'Blog do site',marker:'tay-hml-blog-v1',folder:'TAY HML | Imagens do blog',prop:'TAY_HML_BLOG_PHOTOS_FOLDER'}
+};
+const EDITORIAL_HEADERS=['ID','Conteúdo JSON','Publicado','Revisão','Alterado em','Alterado por','Publicado em','Imagem principal privada','Imagem do artigo privada'];
+const EDITORIAL_LIMIT=200;
+const ARTICLE_SLUG=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function editorialText_(v,max,{required=false,multiline=false}={}){
+ if(typeof v!=='string'){if(!required&&(v===undefined||v===null))return '';fail_('INVALID');}
+ let result=v.normalize('NFC').replace(/\r\n?/g,'\n').replace(/\t/g,' ').trim();
+ if(multiline)result=result.replace(/[ ]+\n/g,'\n');
+ else result=result.replace(/\s+/gu,' ');
+ if((required&&!result)||result.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(result))fail_('INVALID');
+ return result;
+}
+function editorialSlug_(v){
+ if(typeof v!=='string'||v.length>70||!ARTICLE_SLUG.test(v))fail_('INVALID');
+ return v;
+}
+function partnerPhone_(v){
+ if(typeof v!=='string'||!/^[+()0-9 .-]{10,24}$/.test(v))fail_('INVALID');
+ let d=v.replace(/\D/g,'');
+ if(d.length>=12&&d.startsWith('55'))d=d.slice(2);
+ if(!/^[1-9][0-9][2-9]\d{7,8}$/.test(d))fail_('INVALID');
+ return d;
+}
+function editorialTab_(c,kind,create){
+ tab_(c);
+ const spec=EDITORIAL_DATA[kind], book=book_(c);
+ let tab=book.getSheetByName(spec.tab);
+ if(!tab&&create){
+  tab=book.insertSheet(spec.tab);
+  tab.getRange('A1').setValue(spec.marker);
+  tab.getRange(2,1,1,EDITORIAL_HEADERS.length).setValues([EDITORIAL_HEADERS]);
+  tab.setFrozenRows(2);
+ }
+ if(tab){
+  const values=tab.getRange(2,1,1,EDITORIAL_HEADERS.length).getValues()[0];
+  if(tab.getRange('A1').getValue()!==spec.marker||tab.getLastRow()>EDITORIAL_LIMIT+2||!EDITORIAL_HEADERS.every((label,i)=>label===values[i]))fail_('UNAVAILABLE');
+ }
+ return tab;
+}
+function editorialRows_(tab){
+ if(!tab||tab.getLastRow()<3)return [];
+ return tab.getRange(3,1,tab.getLastRow()-2,EDITORIAL_HEADERS.length).getValues().map(([id,encoded,published,rev,_at,_actor,publishedAt,coverFile,bodyFile],i)=>{
+  if(!UUID.test(id)||!Number.isInteger(rev)||rev<1||typeof published!=='boolean')fail_('UNAVAILABLE');
+  const data=JSON.parse(encoded);
+  if(!data||typeof data!=='object'||Array.isArray(data))fail_('UNAVAILABLE');
+  return {id,data,published,rev,publishedAt:STR(publishedAt),coverFile:STR(coverFile),bodyFile:STR(bodyFile),sheetRow:i+3};
+ });
+}
+function editorialCompact_(row){
+ return {...row.data,id:row.id,rev:row.rev,published:row.published,publishedAt:row.publishedAt,hasPhoto:Boolean(row.coverFile),hasBodyPhoto:Boolean(row.bodyFile)};
+}
+function editorialPublished_(c,kind,slug){
+ if(kind==='blog'&&slug!==undefined)editorialSlug_(slug);
+ const rows=editorialRows_(editorialTab_(c,kind,false)).filter(x=>x.published);
+ if(kind==='blog')rows.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
+ const ready=editorialMediaEnabled_(kind),compact=row=>{
+  const ref=ready?{id:row.id,rev:row.rev}:null;
+  const {body,...summary}=row.data;
+  return {...summary,...(slug!==undefined?{body}:{}),publishedAt:row.publishedAt,
+   ...(ref&&row.coverFile?{photo:ref}:{}),
+   ...(ref&&row.bodyFile&&slug!==undefined?{bodyPhoto:ref}:{})};
+ };
+ if(kind==='blog'&&slug!==undefined){
+  const row=rows.find(x=>x.data.slug===slug);
+  if(!row)fail_('NOT_FOUND');
+  return compact(row);
+ }
+ return rows.map(compact);
+}
+function editorialAdmin_(c,p,actor,kind,a){
+ if(p.role!=='admin')fail_('DENIED');
+ const prefix='site-'+kind+'-';
+ if(a.action===prefix+'list')return {rows:editorialRows_(editorialTab_(c,kind,false)).map(editorialCompact_),photosEnabled:editorialMediaEnabled_(kind)};
+ if(a.action===prefix+'photo-preview'){
+  const slot=a.slot??'cover';
+  if(!UUID.test(a.id)||kind==='partner'&&slot!=='cover'||!['cover','body'].includes(slot))fail_('INVALID');
+  const row=editorialRows_(editorialTab_(c,kind,false)).find(x=>x.id===a.id);
+  if(!row||!editorialMediaEnabled_(kind)||!editorialFile_(row,slot))return {jpeg:null};
+  return {jpeg:editorialPhotoRead_(kind,row,slot)};
+ }
+ const blog=kind==='blog';
+ if(a.action!==prefix+'save'||typeof a.published!=='boolean'||(!blog&&own_(a,'bodyPhoto')))fail_('INVALID');
+ const update=a.id!==undefined;
+ if(update&&(!UUID.test(a.id)||!Number.isInteger(a.rev)))fail_('INVALID');
+ const data=blog?{
+  title:editorialText_(a.title,120,{required:true}),slug:editorialSlug_(a.slug),
+  excerpt:editorialText_(a.excerpt,280,{required:a.published}),
+  body:editorialText_(a.body,16000,{required:a.published,multiline:true}),
+  alt:editorialText_(a.alt,180),bodyAlt:editorialText_(a.bodyAlt,180)
+ }:{
+  name:teamName_(a.name),specialty:editorialText_(a.specialty,100,{required:true}),
+  bio:editorialText_(a.bio,400,{required:true,multiline:true}),phone:partnerPhone_(a.phone),
+  instagram:teamInstagram_(a.instagram)
+ };
+ const oldTab=editorialTab_(c,kind,false),rows=editorialRows_(oldTab),old=rows.find(x=>x.id===a.id);
+ if(update&&(!old||old.rev!==a.rev))fail_('CONFLICT');
+ if(!update&&rows.length>=EDITORIAL_LIMIT)fail_('LIMIT');
+ const matchKey=blog?'slug':'name',folded=v=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ if(rows.some(x=>x.id!==a.id&&folded(x.data[matchKey])===folded(data[matchKey])))fail_('CONFLICT');
+ const revised={id:old?.id||Utilities.getUuid(),data,rev:(old?.rev||0)+1,published:a.published,
+  publishedAt:a.published?(old?.publishedAt||new Date().toISOString()):'',
+  coverFile:old?.coverFile||'',bodyFile:old?.bodyFile||''};
+ const updates=[];
+ for(const [field,slot,key] of [['photo','cover','coverFile'],['bodyPhoto','body','bodyFile']]){
+  const incoming=own_(a,field);
+  if(incoming){
+   if(!editorialMediaEnabled_(kind))fail_('MEDIA_UNAVAILABLE');
+   if(a[field]!==null&&typeof a[field]!=='string')fail_('INVALID');
+   updates.push({slot,key,bytes:a[field]===null?null:teamJpeg_(a[field])});
+  }
+  if(blog&&a.published&&(incoming?a[field]!==null:revised[key])&&!data[slot==='cover'?'alt':'bodyAlt'])fail_('INVALID');
+ }
+ // Validate both files and metadata before touching the Sheet row.
+ for(const up of updates)revised[up.key]=up.bytes?editorialPhotoWrite_(kind,revised,up.slot,up.bytes):'';
+ const target=oldTab||editorialTab_(c,kind,true);
+ target.getRange(old?.sheetRow||target.getLastRow()+1,1,1,EDITORIAL_HEADERS.length).setValues([
+  [revised.id,JSON.stringify(data),revised.published,revised.rev,new Date().toISOString(),actor,revised.publishedAt,revised.coverFile,revised.bodyFile]
+ ]);
+ SpreadsheetApp.flush();
+ return editorialCompact_(revised);
+}
+function editorialMediaEnabled_(kind){
+ const id=PropertiesService.getScriptProperties().getProperty(EDITORIAL_DATA[kind].prop)||'';
+ return TEAM_DRIVE_ID.test(id);
+}
+function editorialFolder_(kind){
+ const config=EDITORIAL_DATA[kind],id=PropertiesService.getScriptProperties().getProperty(config.prop)||'';
+ if(!TEAM_DRIVE_ID.test(id))fail_('MEDIA_UNAVAILABLE');
+ const stored=Drive.Files.get(id,{fields:'mimeType,trashed,appProperties,shared'});
+ if(stored.trashed||stored.shared||stored.mimeType!=='application/vnd.google-apps.folder'||stored.appProperties?.purpose!==config.marker)fail_('MEDIA_UNAVAILABLE');
+ return id;
+}
+// Execute once in the TAY account, using drive.file (only app-created/selected files).
+function ativarMidiasSiteTayHml(){
+ ativarFotosEquipeTayHml();
+ const c=config_();tab_(c);
+ const lock=LockService.getScriptLock();
+ lock.waitLock(5000);
+ try{
+  const props=PropertiesService.getScriptProperties();
+  for(const [kind,spec] of Object.entries(EDITORIAL_DATA)){
+   if(editorialMediaEnabled_(kind)){editorialFolder_(kind);continue;}
+   const folder=Drive.Files.create({name:spec.folder,mimeType:'application/vnd.google-apps.folder',appProperties:{purpose:spec.marker}});
+   if(!TEAM_DRIVE_ID.test(folder.id))fail_('MEDIA_UNAVAILABLE');
+   props.setProperty(spec.prop,folder.id);
+  }
+  console.log('Três pastas privadas de mídia da TAY prontas em homologação.');
+ }finally{lock.releaseLock();}
+}
+function editorialFile_(row,slot){return slot==='cover'?row.coverFile:row.bodyFile;}
+function editorialPhotoWrite_(kind,row,slot,bytes){
+ const folder=editorialFolder_(kind),purpose=EDITORIAL_DATA[kind].marker;
+ const name=row.id+'-'+row.rev+'-'+slot+'.jpg';
+ const image=Drive.Files.create({name,mimeType:'image/jpeg',parents:[folder],appProperties:{purpose,profile:row.id,slot}},Utilities.newBlob(bytes,'image/jpeg',name),{fields:'id'});
+ if(!TEAM_DRIVE_ID.test(image.id))fail_('MEDIA_UNAVAILABLE');
+ return image.id;
+}
+function editorialPhotoRead_(kind,row,slot){
+ const file=editorialFile_(row,slot),folder=editorialFolder_(kind),purpose=EDITORIAL_DATA[kind].marker;
+ if(!TEAM_DRIVE_ID.test(file))fail_('NOT_FOUND');
+ const image=Drive.Files.get(file,{fields:'mimeType,trashed,parents,size,appProperties,shared'});
+ if(image.trashed||image.shared||image.mimeType!=='image/jpeg'||!image.parents?.includes(folder)||image.appProperties?.purpose!==purpose||image.appProperties?.profile!==row.id||image.appProperties?.slot!==slot||!(Number(image.size)>0&&Number(image.size)<=TEAM_JPEG_LIMIT))fail_('NOT_FOUND');
+ const response=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file)+'?alt=media',{
+  headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false,muteHttpExceptions:true
+ });
+ if(response.getResponseCode()!==200)fail_('MEDIA_UNAVAILABLE');
+ const b64=Utilities.base64Encode(response.getBlob().getBytes());
+ teamJpeg_(b64);
+ return b64;
+}
+function editorialPhotoPublic_(c,kind,q){
+ const slot=kind==='partner'?'cover':q.slot;
+ if(!editorialMediaEnabled_(kind)||!UUID.test(q.id)||!Number.isInteger(q.rev)||!['cover','body'].includes(slot))fail_('NOT_FOUND');
+ const rec=editorialRows_(editorialTab_(c,kind,false)).find(x=>x.id===q.id&&x.rev===q.rev&&x.published);
+ if(!rec||!editorialFile_(rec,slot))fail_('NOT_FOUND');
+ return {jpeg:editorialPhotoRead_(kind,rec,slot)};
 }

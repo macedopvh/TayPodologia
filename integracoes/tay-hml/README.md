@@ -88,3 +88,12 @@ os metadados do arquivo original. A aba de equipe registra apenas o ID privado
 da foto; o site recebe uma URL própria válida apenas para a revisão publicada.
 Fotos removidas ou substituídas deixam de ser servidas e permanecem privadas
 no Drive. As iniciais continuam disponíveis se não houver foto ou ela falhar.
+
+
+### Mídias do site em homologação
+
+- Execute `ativarMidiasSiteTayHml` na conta de homologação. A função cria três pastas privadas identificadas no Drive; a permissão `drive.file` não dá acesso ao restante do Drive. Reexecutar confere as pastas existentes. As agendas ficam intactas.
+- Equipe, Parceiros e Blog têm seus próprios formulários. A planilha guarda conteúdo e uma referência privada. As imagens JPG de até 210 KB são geradas pelo formulário, com recorte e sem metadados da câmera. Não publique pastas ou arquivos do Drive.
+- O site de homologação só serve imagens de itens publicados no domínio autorizado. Voltar a rascunho, ocultar ou trocar a foto invalida a URL anterior. A imagem anterior permanece privada para recuperação; não é mostrada no site.
+- Blog: capa e imagem editorial opcionais, descrições obrigatórias na publicação quando presentes. A API pública entrega apenas título/resumo e capa na listagem; detalhes do conteúdo só para artigo publicado.
+- Parceiros: número com DDD próprio e independente da recepção. O catálogo do site e a agenda são separados. Atualização de perfis não cria disponibilidade nem mexe nas agendas.

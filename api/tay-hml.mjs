@@ -22,6 +22,26 @@ const stampRE=/^[\w-]{43}$/;
 const jpegRE=/^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const profileIdRE=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const validJpeg=input=>typeof input==='string'&&input.length<=286720&&input.length%4===0&&jpegRE.test(input);
+const photoOps=new Set(['site-team-photo','site-partner-photo','site-blog-photo']);
+const slugRE=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const validSlug=s=>typeof s==='string'&&s.length<=70&&slugRE.test(s);
+function photoUrl(op,ref,slot){
+ if(!ref||!profileIdRE.test(ref.id)||!Number.isInteger(ref.rev)||ref.rev<1||ref.rev>99999999)return '';
+ return '/api/tay-hml?op='+op+'&id='+ref.id+'&v='+ref.rev+(slot?'&slot='+slot:'');
+}
+const cleanText=(v,max)=>typeof v==='string'?v.slice(0,max):'';
+function publicPartner(raw){
+ const {name,specialty,bio,phone,instagram,photo}=raw??{};
+ return {name:cleanText(name,80),specialty:cleanText(specialty,100),bio:cleanText(bio,400),
+  phone:typeof phone==='string'&&/^\d{10,11}$/.test(phone)?phone:'',
+  instagram:cleanText(instagram,30),photo:photoUrl('site-partner-photo',photo)};
+}
+function publicBlog(raw,detail){
+ const {title,slug,excerpt,body,photo,alt,bodyPhoto,bodyAlt,publishedAt}=raw??{};
+ return {title:cleanText(title,120),slug:validSlug(slug)?slug:'',excerpt:cleanText(excerpt,280),
+  publishedAt:cleanText(publishedAt,32),photo:photoUrl('site-blog-photo',photo,'cover'),alt:cleanText(alt,180),
+  ...(detail?{body:cleanText(body,16000),bodyPhoto:photoUrl('site-blog-photo',bodyPhoto,'body'),bodyAlt:cleanText(bodyAlt,180)}:{})};
+}
 
 function response(res,status,data){return res.status(status).json(data);}
 function cfg(env){
@@ -47,23 +67,44 @@ export function makeHandler(env=process.env, fetcher=fetch){
    return r.json();
   };
   const op=req.query?.op, input=req.body;
-  if(req.method==='GET'&&op==='site-team-photo'){
-   const id=req.query?.id, version=req.query?.v;
+  if(req.method==='GET'&&photoOps.has(op)){
+   const id=req.query?.id, version=req.query?.v, slot=req.query?.slot;
    if(typeof id!=='string'||!profileIdRE.test(id)||typeof version!=='string'||!/^\d{1,8}$/.test(version))return response(res,404,{error:'Foto indisponível.'});
+   if(op==='site-blog-photo'&&!['cover','body'].includes(slot))return response(res,404,{error:'Foto indisponível.'});
    try{
-    const result=await send({kind:'site-team-photo',id,rev:Number(version)});
+    const result=await send({kind:op,id,rev:Number(version),...(op==='site-blog-photo'?{slot}:{})});
     const payload=result?.data?.jpeg;
     if(!result?.ok||!validJpeg(payload))return response(res,404,{error:'Foto indisponível.'});
     res.setHeader('Content-Type','image/jpeg');
     return res.status(200).send(Buffer.from(payload,'base64'));
    }catch{return response(res,404,{error:'Foto indisponível.'});}
   }
+  if(req.method==='GET'&&['site-partners','site-blog'].includes(op)){
+   const slug=req.query?.slug;
+   if(slug!==undefined&&(op!=='site-blog'||!validSlug(slug)))return response(res,404,{error:'Artigo não encontrado.'});
+   try{
+    const result=await send({kind:op,...(slug!==undefined?{slug}:{})});
+    if(slug!==undefined&&(result?.code==='NOT_FOUND'||result?.code==='INVALID'))return response(res,404,{error:'Artigo não encontrado.'});
+    if(result?.ok===true){
+     if(op==='site-partners'&&Array.isArray(result.data))return response(res,200,{data:result.data.map(publicPartner).filter(x=>x.name&&x.phone)});
+     if(slug===undefined&&Array.isArray(result.data))return response(res,200,{data:result.data.map(x=>publicBlog(x,false)).filter(x=>x.slug)});
+     if(slug!==undefined&&result.data?.slug===slug)return response(res,200,{data:publicBlog(result.data,true)});
+    }
+   }catch{}
+   return response(res,503,{error:'Conteúdo de homologação indisponível.'});
+  }
   if(req.method!=='POST')return response(res,405,{error:'Método não permitido.'});
   if(req.headers.origin!==c.origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
   if(op==='logout'){res.setHeader('Set-Cookie',cookie('',0));return response(res,200,{ok:true});}
-  const withPhoto=!op&&input?.action==='site-team-save'&&Object.hasOwn(input,'photo');
-  if(!input||typeof input!=='object'||Array.isArray(input)||JSON.stringify(input).length>(withPhoto?294000:8000))return response(res,400,{error:'Pedido inválido.'});
-  if(withPhoto&&input.photo!==null&&!validJpeg(input.photo))return response(res,400,{error:'Escolha novamente a foto. O recorte precisa ser JPG e ter até 210 KB.'});
+  if(!input||typeof input!=='object'||Array.isArray(input))return response(res,400,{error:'Pedido inválido.'});
+  const isBlogSave=!op&&input.action==='site-blog-save';
+  const editorialSave=isBlogSave||!op&&['site-team-save','site-partner-save'].includes(input.action);
+  const fields=isBlogSave?['photo','bodyPhoto']:editorialSave?['photo']:[];
+  const photoFields=fields.filter(key=>Object.hasOwn(input,key));
+  const withoutPhotos=Object.fromEntries(Object.entries(input).filter(([key])=>!photoFields.includes(key)));
+  const limit=isBlogSave?23000:8000;
+  if(JSON.stringify(withoutPhotos).length>limit)return response(res,400,{error:'Revise os dados e o tamanho dos textos.'});
+  if(photoFields.some(key=>input[key]!==null&&!validJpeg(input[key])))return response(res,400,{error:'Escolha novamente a imagem. O recorte precisa ser JPG e ter até 210 KB.'});
   try{
    if(op==='login'){
     const actor=typeof input.login==='string'?input.login.trim().toLowerCase():'';
@@ -119,9 +160,11 @@ export function makeHandler(env=process.env, fetcher=fetch){
     return response(res,401,{error:'Acesso encerrado. Entre novamente ou fale com a administração.'});
    }
    const error=Object.hasOwn(errors,result?.code)?errors[result.code]:null;
-   if(input.action==='site-team-save'&&result?.code==='CONFLICT')
-    return response(res,409,{error:'Já existe um perfil com esse nome ou alguém alterou este cadastro. Atualize a lista e confira.'});
-   if(result?.code==='MEDIA_UNAVAILABLE')return response(res,503,{error:'Não foi possível guardar ou carregar a foto. A agenda não foi alterada.'});
+   if(editorialSave&&result?.code==='CONFLICT')
+    return response(res,409,{error:'Já existe um cadastro com esse nome ou endereço, ou alguém editou o registro. Atualize e confira.'});
+   if(result?.code==='MEDIA_UNAVAILABLE')return response(res,503,{error:'Não foi possível guardar ou carregar a imagem. Nada foi publicado com a nova imagem.'});
+   if(input.action==='site-blog-save'&&result?.code==='INVALID')return response(res,400,{error:'Confira título, endereço, resumo e texto. Para publicar com imagens, preencha suas descrições.'});
+   if(result?.code==='LIMIT'&&editorialSave)return response(res,409,{error:'Limite de cadastros de homologação atingido.'});
    if(error)return response(res,error[0],{error:error[1]});
    return response(res,503,{error:unavailable});
   }catch{return response(res,503,{error:unavailable});}

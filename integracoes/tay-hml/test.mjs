@@ -89,11 +89,17 @@ function harness({photos=false}={}){
   ['profissional-a','profissional','SIM','a',hash('b'.repeat(32))],
   ['profissional-b','profissional','SIM','b',hash('c'.repeat(32))]
  ];
- const teamRows=[], drive=new Map(), prop=new Map();
+ const teamRows=[], drive=new Map(), prop=new Map(), editorialTabs=new Map(), editorialRows=new Map();
+ let nextUuid=998;
  const folder='folder_hml_test_qwerty12345', purpose='tay-hml-team-photos-v1';
  if(photos){
   prop.set('TAY_HML_TEAM_PHOTOS_FOLDER',folder);
   drive.set(folder,{mimeType:'application/vnd.google-apps.folder',appProperties:{purpose},shared:false,trashed:false});
+  for(const [kind,mark] of [['PARTNER','tay-hml-partners-v1'],['BLOG','tay-hml-blog-v1']]){
+   const id=folder+'_'+kind;
+   prop.set('TAY_HML_'+kind+'_PHOTOS_FOLDER',id);
+   drive.set(id,{mimeType:'application/vnd.google-apps.folder',appProperties:{purpose:mark},shared:false,trashed:false});
+  }
  }
  const sheetOf=(items)=>({
   getLastRow:()=>items.length,setFrozenRows(){},
@@ -120,12 +126,12 @@ function harness({photos=false}={}){
    return {getResponseCode:()=>image?200:404,getBlob:()=>({getBytes:()=>image.blob})};
   }},
   CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
-  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:n==='Equipe do site'?team:tab,insertSheet:n=>{assert.equal(n,'Equipe do site');return team=sheetOf(teamRows);}}),flush(){}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:n==='Equipe do site'?team:n==='Operacoes'?tab:editorialTabs.get(n)??(n==='Operações'?tab:null),insertSheet:n=>{if(n==='Equipe do site')return team=sheetOf(teamRows);assert.ok(['Parceiros do site','Blog do site'].includes(n));const rows=[];const made=sheetOf(rows);editorialTabs.set(n,made);editorialRows.set(n,rows);return made;}}),flush(){}},
   PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]??prop.get(k)})},
   LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
   CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x),remove:k=>cache.delete(k)})},
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>s})},
-  Utilities:{formatDate:()=>day,getUuid:()=>toId(999),
+  Utilities:{formatDate:()=>day,getUuid:()=>toId(++nextUuid),
    base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest(),
    newBlob:(b,mime)=>mime?b:({getDataAsString:()=>b.toString()}),base64Decode:b=>Buffer.from(b,'base64'),base64Encode:b=>Buffer.from(b).toString('base64'),base64DecodeWebSafe:s=>Buffer.from(s,'base64url')
   }
@@ -138,8 +144,9 @@ function harness({photos=false}={}){
   headers:{host:new URL(origin).host,origin,'content-type':'application/json',...(cookie?{cookie}:{})}
  },bridge);
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
- const fetchPhoto=(id,rev)=>request(env,{method:'GET',query:{op:'site-team-photo',id,v:String(rev)}},bridge);
- return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows};
+ const getPublic=query=>request(env,{method:'GET',query},bridge);
+ const fetchPhoto=(id,rev)=>getPublic({op:'site-team-photo',id,v:String(rev)});
+ return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows,editorialRows,getPublic};
 }
 test('fila compartilhada, serviços parciais, conflito e remarcação/cancelamento auditados',()=>{
  const {run,draft,toId,day,rows,calendarA}=harness();
@@ -527,7 +534,7 @@ test('iniciais do primeiro e último nome e Instagram opcional',async()=>{
 
 test('fotos de perfil: armazenamento privado, revisão, remoção e rascunho',async()=>{
  const {run,http,fetchPhoto,teamRows,drive}=harness({photos:true});
- const jpeg=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(80,4),Buffer.from([255,217])]).toString('base64');
+ const jpeg=readFileSync(new URL('./fixture-editorial.jpg',import.meta.url)).toString('base64');
  const record={action:'site-team-save',name:'Laura Teste Moraes',services:['Podologia'],published:false,photo:jpeg};
  assert.throws(()=>run(record,'recepcao'),/DENIED/);
  assert.throws(()=>run({...record,photo:'bGFsbGE='},'admin'),/INVALID/);
@@ -550,4 +557,86 @@ test('fotos de perfil: armazenamento privado, revisão, remoção e rascunho',as
  assert.equal((await fetchPhoto(b.id,b.rev)).code,404);
  assert.ok(!Object.hasOwn((await http({}, {publicTeam:true})).body.data[0],'photo'));
  assert.ok(drive.has(stored)&&!drive.get(stored).shared);
+});
+
+const sampleJpeg=()=>readFileSync(new URL('./fixture-editorial.jpg',import.meta.url)).toString('base64');
+test('fotos e textos de parceiros respeitam rascunho, revisão, dados privados e agenda separada',async()=>{
+ const {http,run,getPublic,calendarA,calendarB,day,editorialRows,drive}=harness({photos:true});
+ const session=cookieOf(await http(credentials,{login:true}));
+ const input={action:'site-partner-save',name:'Rosa Teste Nogueira',specialty:'Atendimento fictício',bio:'Perfil usado apenas em homologação.',phone:'(69) 90000-0000',instagram:'@teste_tay',published:false,photo:sampleJpeg()};
+ const available={action:'availability-search',day,services:['Podologia']};
+ const before=run(available),beforeLanes=run({action:'day',day}).lanes;
+ assert.ok(before[0].slots.length);
+ assert.equal((await http(input)).code,401);
+ assert.throws(()=>run(input,'recepcao'),/DENIED/);
+ assert.equal((await http({...input,phone:'90000-0000'},{cookie:session})).code,400);
+ const draft=(await http(input,{cookie:session})).body.data;
+ assert.ok(draft.hasPhoto);
+ assert.deepEqual((await getPublic({op:'site-partners'})).body.data,[]);
+ const originalFile=editorialRows.get('Parceiros do site')[2][7];
+ const original=drive.get(originalFile);
+ assert.equal(original.shared,false);
+ assert.equal(original.appProperties.purpose,'tay-hml-partners-v1');
+ assert.equal((await getPublic({op:'site-partner-photo',id:draft.id,v:String(draft.rev)})).code,404);
+ const fields={...input,id:draft.id,rev:draft.rev,published:true};delete fields.photo;
+ const published=(await http(fields,{cookie:session})).body.data;
+ const [result]=(await getPublic({op:'site-partners'})).body.data;
+ assert.equal(result.name,input.name);assert.equal(result.phone,'69900000000');
+ assert.ok(!JSON.stringify(result).includes(originalFile));
+ assert.equal(result.photo,'/api/tay-hml?op=site-partner-photo&id='+published.id+'&v='+published.rev);
+ const image=await getPublic({op:'site-partner-photo',id:published.id,v:String(published.rev)});
+ assert.equal(image.body.toString('base64'),input.photo);
+ assert.equal((await getPublic({op:'site-blog-photo',id:published.id,v:String(published.rev),slot:'cover'})).code,404);
+ assert.equal((await http({...fields,rev:published.rev,photo:null},{cookie:session})).code,200);
+ assert.equal((await getPublic({op:'site-partner-photo',id:published.id,v:String(published.rev)})).code,404);
+ assert.deepEqual(run(available),before);
+ assert.deepEqual(run({action:'day',day}).lanes,beforeLanes);
+ const frame=[new Date(day+'T00:00:00-04:00'),new Date(day+'T23:59:00-04:00')];
+ assert.deepEqual(calendarA.getEvents(...frame),[]);
+ assert.deepEqual(calendarB.getEvents(...frame),[]);
+});
+test('Blog: duas imagens privadas, textos alternativos obrigatórios na publicação e links revogados ao ocultar',async()=>{
+ const {http,run,getPublic,editorialRows,drive}=harness({photos:true});
+ const session=cookieOf(await http(credentials,{login:true}));
+ const article={action:'site-blog-save',title:'Cuidados no dia a dia',slug:'cuidados-no-dia-a-dia',excerpt:'Resumo de homologação.',
+  body:'Orientação editorial fictícia.\n\nSegundo parágrafo.',published:false,photo:sampleJpeg(),bodyPhoto:sampleJpeg()};
+ assert.throws(()=>run(article,'profissional'),/DENIED/);
+ const draft=(await http(article,{cookie:session})).body.data;
+ assert.equal(draft.hasPhoto,true);assert.equal(draft.hasBodyPhoto,true);
+ const [cover,inner]=editorialRows.get('Blog do site')[2].slice(7,9);
+ assert.notEqual(cover,inner);
+ assert.equal(drive.get(cover).appProperties.slot,'cover');
+ assert.equal(drive.get(inner).appProperties.slot,'body');
+ const link=(record,slot)=>({op:'site-blog-photo',id:record.id,v:String(record.rev),slot});
+ assert.equal((await getPublic({op:'site-blog',slug:article.slug})).code,404);
+ assert.equal((await getPublic(link(draft,'cover'))).code,404);
+ const asAdmin=(await http({action:'site-blog-photo-preview',id:draft.id,slot:'body'},{cookie:session})).body.data;
+ assert.equal(asAdmin.jpeg,article.bodyPhoto);
+ const edit={...article,id:draft.id,rev:draft.rev,published:true};
+ delete edit.photo;delete edit.bodyPhoto;
+ assert.equal((await http(edit,{cookie:session})).code,400);
+ const sent=(await http({...edit,alt:'Padrão abstrato',bodyAlt:'Cartão de teste'},{cookie:session})).body.data;
+ const index=(await getPublic({op:'site-blog'})).body.data;
+ assert.ok(!Object.hasOwn(index[0],'body')&&!Object.hasOwn(index[0],'bodyPhoto'));
+ const detail=(await getPublic({op:'site-blog',slug:article.slug})).body.data;
+ assert.equal(detail.body,article.body);
+ assert.ok(!JSON.stringify(detail).includes(cover)&&!JSON.stringify(detail).includes(inner));
+ assert.equal((await getPublic(link(sent,'cover'))).body.toString('base64'),article.photo);
+ assert.equal((await getPublic(link(sent,'body'))).body.toString('base64'),article.bodyPhoto);
+ assert.equal((await getPublic(link(sent,'not-a-slot'))).code,404);
+ assert.equal((await http({...edit,rev:sent.rev,published:false},{cookie:session})).code,200);
+ assert.equal((await getPublic(link(sent,'cover'))).code,404);
+ assert.equal((await getPublic({op:'site-blog',slug:article.slug})).code,404);
+ assert.equal((await getPublic({op:'site-blog',slug:['cuidados-no-dia-a-dia']})).code,404);
+});
+test('editorial não publica arquivo compartilhado no Drive e rejeita formato inválido',async()=>{
+ const {http,run,getPublic,editorialRows,drive}=harness({photos:true});
+ const login=cookieOf(await http(credentials,{login:true}));
+ const body={action:'site-partner-save',name:'Pessoa Teste',specialty:'Serviço fictício',bio:'Descrição fictícia.',phone:'69900000000',published:true};
+ const headerOnly=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(80,4),Buffer.from([255,217])]).toString('base64');
+ assert.equal((await http({...body,photo:headerOnly},{cookie:login})).code,400);
+ const rec=run({...body,photo:sampleJpeg()},'admin');
+ const file=editorialRows.get('Parceiros do site')[2][7];
+ drive.get(file).shared=true;
+ assert.equal((await getPublic({op:'site-partner-photo',id:rec.id,v:String(rec.rev)})).code,404);
 });
