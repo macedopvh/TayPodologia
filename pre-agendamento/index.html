@@ -35,13 +35,25 @@
           <summary><span id="resumo-servicos">Selecionar serviços</span></summary>
           <p class="dica" id="dica-servicos">Marque um ou mais serviços. Para fazer mãos e pés, selecione Manicure e Pedicure.</p>
           <div class="servicos servico-podologia">
-            <label><input type="checkbox" name="servico" value="Podologia" data-chave="podologia"> <span>Podologia</span></label>
+            <label class="servico-com-foto servico-destaque">
+              <input type="checkbox" name="servico" value="Podologia" data-chave="podologia" aria-labelledby="servico-podologia-nome" aria-describedby="servico-podologia-detalhe">
+              <img src="/images/podologia-1-CHHiCI4d.jpg" alt="" width="104" height="72" loading="lazy" decoding="async">
+              <span class="servico-texto"><strong id="servico-podologia-nome">Podologia</strong><small id="servico-podologia-detalhe">Cuidado com a saúde dos pés</small></span>
+            </label>
           </div>
           <div class="catalogo-grupo" aria-labelledby="grupo-maos">
             <p class="grupo-titulo" id="grupo-maos">Mãos e pés</p>
             <div class="servicos">
-              <label><input type="checkbox" name="servico" value="Manicure"> <span>Manicure</span></label>
-              <label><input type="checkbox" name="servico" value="Pedicure" data-pedicure> <span>Pedicure</span></label>
+              <label class="servico-com-foto">
+                <input type="checkbox" name="servico" value="Manicure" aria-labelledby="servico-manicure-nome" aria-describedby="servico-manicure-detalhe">
+                <img src="/images/unhas-1-Bn9kZRAY.jpg" alt="" width="56" height="52" loading="lazy" decoding="async">
+                <span class="servico-texto"><strong id="servico-manicure-nome">Manicure</strong><small id="servico-manicure-detalhe">Mãos</small></span>
+              </label>
+              <label class="servico-com-foto servico-pedicure">
+                <input type="checkbox" name="servico" value="Pedicure" data-pedicure aria-labelledby="servico-pedicure-nome" aria-describedby="servico-pedicure-detalhe">
+                <img src="/images/spa-pes-DI55yYzd.jpg" alt="" width="56" height="52" loading="lazy" decoding="async">
+                <span class="servico-texto"><strong id="servico-pedicure-nome">Pedicure</strong><small id="servico-pedicure-detalhe">Unhas dos pés</small></span>
+              </label>
               <label><input type="checkbox" name="servico" value="Spa dos pés"> <span>Spa dos pés</span></label>
               <label><input type="checkbox" name="servico" value="Esmaltação simples"> <span>Esmaltação simples</span></label>
               <label><input type="checkbox" name="servico" value="Esmaltação em gel nas mãos"> <span>Esmaltação em gel nas mãos</span></label>
