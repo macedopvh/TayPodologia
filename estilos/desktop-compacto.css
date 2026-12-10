@@ -1,0 +1,47 @@
+/*
+ * Preserve a composição de computador em janelas altas e estreitas.
+ * Limite a altura do banner pela largura disponível, sem transformar
+ * "Versão para computador" em uma pilha de elementos de celular.
+ */
+@media (min-width: 801px) and (max-aspect-ratio: 1/1) {
+  :root { --header-height: 82px; }
+
+  header .container {
+    min-height: var(--header-height);
+    gap: 20px;
+    padding-inline: clamp(20px, 3.5vw, 76px);
+  }
+  header #main-nav {
+    display: flex;
+    gap: clamp(12px, 1.8vw, 28px);
+  }
+  header #main-nav a { font-size: clamp(13px, 1.2vw, 18px); }
+
+  #topo .editorial,
+  html.tay-snap #topo .editorial {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, .8fr);
+    gap: clamp(14px, 2vw, 30px);
+    min-height: clamp(462px, 53vw, 860px) !important;
+    padding: var(--header-height) clamp(20px, 3.5vw, 76px) 0 !important;
+    text-align: start;
+  }
+  #topo .editorial > div:first-child, #topo .founder-copy { padding-block: 28px; }
+  #topo .editorial h1 { font-size: clamp(32px, 4.35vw, 64px); text-wrap: balance; }
+  #topo .lead, #topo .founder-copy p { font-size: clamp(15px, 1.35vw, 21px); line-height: 1.55; }
+  #topo .lead { margin-bottom: 24px; }
+  #topo .founder-copy h2 { font-size: clamp(24px, 2.3vw, 38px); }
+  #topo .founder-copy strong { font-size: clamp(48px, 6vw, 92px); }
+
+  #topo .founder-photo img {
+    width: auto !important;
+    max-width: 108% !important;
+    height: auto !important;
+    max-height: calc(100% + 26px) !important;
+    bottom: 0 !important;
+    object-fit: contain;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  #destaques .slider { height: clamp(420px, 56vw, 640px); }
+}
