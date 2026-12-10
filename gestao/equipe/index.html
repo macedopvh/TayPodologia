@@ -46,6 +46,18 @@
    <div class="campo"><label for="equipe-nome">Nome da profissional</label><input id="equipe-nome" required maxlength="80" placeholder="Ex.: Marina Duarte" autocomplete="off"></div>
    <fieldset><legend>Serviços que atende</legend><div id="equipe-servicos" class="equipe-opcoes"></div></fieldset>
    <div class="campo"><label for="equipe-instagram">Instagram profissional (opcional)</label><input id="equipe-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+   <fieldset id="equipe-foto-bloco" class="equipe-foto-bloco" hidden>
+    <legend>Foto profissional (opcional)</legend>
+    <p class="equipe-foto-dica">A miniatura acima mostra o recorte. Sem foto, ficam as iniciais.</p>
+    <label for="equipe-foto">Escolher ou trocar foto</label>
+    <input id="equipe-foto" type="file" accept="image/jpeg,image/png,image/webp">
+    <div id="equipe-foto-ajuste" hidden>
+     <label>Posição horizontal <input type="range" id="equipe-foto-x" min="0" max="100" value="50"></label>
+     <label>Posição vertical <input type="range" id="equipe-foto-y" min="0" max="100" value="50"></label>
+    </div>
+    <button type="button" id="equipe-foto-remover" hidden>Remover foto</button>
+    <p id="equipe-foto-status" aria-live="polite"></p>
+   </fieldset>
    <label class="equipe-publicar"><input type="checkbox" id="equipe-publicar">Exibir no site de homologação</label>
    <div class="equipe-botoes"><button class="primario" type="submit" id="equipe-salvar" disabled>Salvar perfil</button><button type="button" id="equipe-limpar">Voltar à lista</button></div>
    <p id="equipe-msg" role="status" aria-live="polite"></p>

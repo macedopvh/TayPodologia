@@ -72,3 +72,19 @@ de teste, usando a autorização de Sheets já existente. A versão da ponte dev
 incluir o novo `Code.gs`; o manifesto e os escopos não mudam. O endpoint de
 leitura entrega apenas nome, serviços e Instagram dos perfis publicados no
 Preview; não o ID da planilha, nem os rascunhos ou campos de auditoria.
+
+### Fotos de Equipe
+A ponte de homologação com fotos usa o serviço avançado Drive v3, `drive.file`
+e conexão HTTPS apenas com a API do próprio Google para ler a mídia aprovada.
+Mantenha a versão anterior do Web App ativa durante a revisão das permissões.
+No editor, depois que a conta da TAY revisar a autorização, execute
+`ativarFotosEquipeTayHml` para criar (ou verificar) a pasta privada, marcada,
+de homologação. Não reutilize uma pasta pública e não troque a conta ou as
+configurações da agenda. Depois implante a ponte na mesma implantação de teste.
+O campo de foto só aparece no painel depois de configurar a pasta.
+
+O painel corta e converte JPG/PNG/WebP para JPEG 720×540, até 210 KB, descartando
+os metadados do arquivo original. A aba de equipe registra apenas o ID privado
+da foto; o site recebe uma URL própria válida apenas para a revisão publicada.
+Fotos removidas ou substituídas deixam de ser servidas e permanecem privadas
+no Drive. As iniciais continuam disponíveis se não houver foto ou ela falhar.

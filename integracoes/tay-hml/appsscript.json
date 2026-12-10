@@ -1,7 +1,24 @@
 {
- "timeZone":"America/Porto_Velho",
- "runtimeVersion":"V8",
- "exceptionLogging":"NONE",
- "oauthScopes":["https://www.googleapis.com/auth/calendar","https://www.googleapis.com/auth/spreadsheets"],
- "webapp":{"access":"ANYONE_ANONYMOUS","executeAs":"USER_DEPLOYING"}
+ "timeZone": "America/Porto_Velho",
+ "runtimeVersion": "V8",
+ "exceptionLogging": "NONE",
+ "oauthScopes": [
+  "https://www.googleapis.com/auth/calendar",
+  "https://www.googleapis.com/auth/spreadsheets",
+  "https://www.googleapis.com/auth/drive.file",
+  "https://www.googleapis.com/auth/script.external_request"
+ ],
+ "webapp": {
+  "access": "ANYONE_ANONYMOUS",
+  "executeAs": "USER_DEPLOYING"
+ },
+ "dependencies": {
+  "enabledAdvancedServices": [
+   {
+    "userSymbol": "Drive",
+    "version": "v3",
+    "serviceId": "drive"
+   }
+  ]
+ }
 }

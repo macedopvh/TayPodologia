@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tay-podologia-v2';
+const CACHE_NAME = 'tay-podologia-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin === self.location.origin && requestUrl.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

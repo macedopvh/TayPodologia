@@ -17,7 +17,14 @@ if(grid&&new URLSearchParams(location.search).get('teste')==='conectado'){
       link.href='https://www.instagram.com/'+handle+'/';link.target='_blank';link.rel='noopener noreferrer';
       box.append(link);
      }
-     card.append(thumb(p.name),box);return card;
+     const tile=thumb(p.name);
+     if(typeof p.photo==='string'&&/^\/api\/tay-hml\?op=site-team-photo&id=[a-f0-9-]{36}&v=\d{1,8}$/i.test(p.photo)){
+      const img=elemento('img');img.alt='';img.decoding='async';img.loading='lazy';
+      img.addEventListener('load',()=>tile.replaceChildren(img),{once:true});
+      // Keep the initials visible until the private media proxy responds.
+      img.loading='eager';img.src=p.photo;
+     }
+     card.append(tile,box);return card;
     }));
     grid.closest('#equipe').querySelectorAll('[data-equipe-generica]').forEach(card=>{card.hidden=true;});
     grid.hidden=false;

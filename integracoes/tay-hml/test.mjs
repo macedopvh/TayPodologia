@@ -8,7 +8,7 @@ import { makeHandler, seal, unseal } from '../../api/tay-hml.mjs';
 const origin='https://tay-preview.vercel.app', secret='s'.repeat(40);
 const env={TAY_HML_ENABLED:'1',TAY_HML_ORIGIN:origin,TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:'https://script.google.com/macros/s/TEST/exec',TAY_HML_BRIDGE_SECRET:'b'.repeat(41)};
 const request=async(env,override={},transport=()=>{throw Error('unexpected network');})=>{
- const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(body){this.body=body;},end(){}};
+ const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(body){this.body=body;},send(blob){this.body=blob;},end(){}};
  await makeHandler(env,transport)({method:'POST',query:{},headers:{host:new URL(origin).host,origin,'content-type':'application/json'},body:{action:'profile'},...override},res);
  return res;
 };
@@ -66,7 +66,7 @@ test('proxy envia identidade assinada, encerra acesso revogado e falha fechada n
  assert.equal(revoked.code,401);assert.match(revoked.headers['Set-Cookie'],/Max-Age=0/);
 });
 
-function harness(){
+function harness({photos=false}={}){
  const rows=['tay-hml-v1'], data=new Map(), logs=[];
  let time=new Date(),day=new Date(+time+3*86400000).toISOString().slice(0,10);
  const toId=n=>'cb57b543-aaae-4e04-9eb0-'+String(n).padStart(12,'0');
@@ -89,7 +89,12 @@ function harness(){
   ['profissional-a','profissional','SIM','a',hash('b'.repeat(32))],
   ['profissional-b','profissional','SIM','b',hash('c'.repeat(32))]
  ];
- const teamRows=[];
+ const teamRows=[], drive=new Map(), prop=new Map();
+ const folder='folder_hml_test_qwerty12345', purpose='tay-hml-team-photos-v1';
+ if(photos){
+  prop.set('TAY_HML_TEAM_PHOTOS_FOLDER',folder);
+  drive.set(folder,{mimeType:'application/vnd.google-apps.folder',appProperties:{purpose},shared:false,trashed:false});
+ }
  const sheetOf=(items)=>({
   getLastRow:()=>items.length,setFrozenRows(){},
   getRange:(row,col,n=1,m=1)=>{
@@ -104,15 +109,25 @@ function harness(){
  const cache=new Map();
  let locked=false;
  const v=vm.createContext({
+  Drive:{Files:{get:id=>drive.get(id),create:(meta,blob)=>{
+   const id='photo_hml_test_'+String(drive.size).padStart(12,'0');drive.set(id,{...meta,id,shared:false,trashed:false,size:String(blob.length),blob});return {id};
+  }}},
+  ScriptApp:{getOAuthToken:()=>'mock-token'},
+  UrlFetchApp:{fetch:(u,opts)=>{
+   assert.match(u,/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\/photo_hml_test_[0-9]+\?alt=media$/);
+   assert.equal(opts.followRedirects,false);
+   const id=u.split('/').pop().split('?')[0], image=drive.get(id);
+   return {getResponseCode:()=>image?200:404,getBlob:()=>({getBytes:()=>image.blob})};
+  }},
   CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
   SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:n==='Equipe do site'?team:tab,insertSheet:n=>{assert.equal(n,'Equipe do site');return team=sheetOf(teamRows);}}),flush(){}},
-  PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]})},
+  PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]??prop.get(k)})},
   LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
   CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x),remove:k=>cache.delete(k)})},
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>s})},
   Utilities:{formatDate:()=>day,getUuid:()=>toId(999),
    base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest(),
-   newBlob:b=>({getDataAsString:()=>b.toString()}),base64DecodeWebSafe:s=>Buffer.from(s,'base64url')
+   newBlob:(b,mime)=>mime?b:({getDataAsString:()=>b.toString()}),base64Decode:b=>Buffer.from(b,'base64'),base64Encode:b=>Buffer.from(b).toString('base64'),base64DecodeWebSafe:s=>Buffer.from(s,'base64url')
   }
  });
  vm.runInContext(readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),v);
@@ -123,7 +138,8 @@ function harness(){
   headers:{host:new URL(origin).host,origin,'content-type':'application/json',...(cookie?{cookie}:{})}
  },bridge);
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
- return {run,http,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c};
+ const fetchPhoto=(id,rev)=>request(env,{method:'GET',query:{op:'site-team-photo',id,v:String(rev)}},bridge);
+ return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows};
 }
 test('fila compartilhada, serviços parciais, conflito e remarcação/cancelamento auditados',()=>{
  const {run,draft,toId,day,rows,calendarA}=harness();
@@ -507,4 +523,31 @@ test('iniciais do primeiro e último nome e Instagram opcional',async()=>{
  assert.equal(iniciais('Ana'),'A');
  assert.equal(handleInstagram('@Perfil.Teste'),'perfil.teste');
  assert.equal(handleInstagram('https://instagram.com/perfil'),'');
+});
+
+test('fotos de perfil: armazenamento privado, revisão, remoção e rascunho',async()=>{
+ const {run,http,fetchPhoto,teamRows,drive}=harness({photos:true});
+ const jpeg=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(80,4),Buffer.from([255,217])]).toString('base64');
+ const record={action:'site-team-save',name:'Laura Teste Moraes',services:['Podologia'],published:false,photo:jpeg};
+ assert.throws(()=>run(record,'recepcao'),/DENIED/);
+ assert.throws(()=>run({...record,photo:'bGFsbGE='},'admin'),/INVALID/);
+ const a=run(record,'admin');
+ assert.equal(a.hasPhoto,true);assert.ok(!Object.hasOwn(a,'photoFile'));
+ const stored=teamRows[2][8], f=drive.get(stored);
+ assert.equal(f.shared,false);assert.equal(f.appProperties.profile,a.id);
+ assert.deepEqual((await http({}, {publicTeam:true})).body.data,[]);
+ assert.equal((await fetchPhoto(a.id,a.rev)).code,404);
+ assert.throws(()=>run({action:'site-team-photo-preview',id:a.id},'profissional'),/DENIED/);
+ assert.equal(run({action:'site-team-photo-preview',id:a.id},'admin').jpeg,jpeg);
+ const b=run({action:'site-team-save',id:a.id,rev:a.rev,name:a.name,services:a.services,published:true},'admin');
+ const data=(await http({}, {publicTeam:true})).body.data[0];
+ assert.equal(data.photo,'/api/tay-hml?op=site-team-photo&id='+b.id+'&v='+b.rev);
+ assert.ok(!JSON.stringify(data).includes(stored));
+ const bytes=await fetchPhoto(b.id,b.rev);
+ assert.equal(bytes.code,200);assert.equal(bytes.headers['Content-Type'],'image/jpeg');assert.equal(bytes.body.toString('base64'),jpeg);
+ assert.equal((await fetchPhoto(b.id,a.rev)).code,404);
+ run({action:'site-team-save',id:b.id,rev:b.rev,name:b.name,services:b.services,published:true,photo:null},'admin');
+ assert.equal((await fetchPhoto(b.id,b.rev)).code,404);
+ assert.ok(!Object.hasOwn((await http({}, {publicTeam:true})).body.data[0],'photo'));
+ assert.ok(drive.has(stored)&&!drive.get(stored).shared);
 });

@@ -1,16 +1,17 @@
 import { elemento, thumb, handleInstagram } from '../../equipe-site/visual.mjs';
+import { instalarFoto } from './foto.mjs';
 export function instalarEquipe(api){
  const get=id=>document.getElementById(id);
  const form=get('equipe-form'), name=get('equipe-nome'), handle=get('equipe-instagram'), mounted=get('equipe-servicos');
  const published=get('equipe-publicar'), msg=get('equipe-msg'), list=get('equipe-lista'), saving=get('equipe-salvar');
- const preview=get('equipe-amostra'), cancel=get('equipe-limpar');
+ const cancel=get('equipe-limpar'), foto=instalarFoto(api,name);
  const viewList=get('equipe-tela-lista'),viewForm=get('equipe-tela-form'),menuList=get('equipe-menu-lista'),menuNew=get('equipe-menu-novo'),retorno=get('equipe-retorno');
  let selected=null,services=[],ready=false;
  function tela(editor){
   viewList.hidden=editor;viewForm.hidden=!editor;
   menuList.setAttribute('aria-pressed',String(!editor));menuNew.setAttribute('aria-pressed',String(editor));
  }
- const clean=()=>{selected=null;form.reset();preview.replaceChildren(thumb('Profissional TAY'));get('equipe-titulo-form').textContent='Nova profissional';};
+ const clean=()=>{selected=null;form.reset();foto.reset();get('equipe-titulo-form').textContent='Nova profissional';};
  function renderOptions(){
   mounted.replaceChildren(...services.map(value=>{
    const label=elemento('label','equipe-opcao');
@@ -23,7 +24,7 @@ export function instalarEquipe(api){
   published.checked=p.published;
   get('equipe-titulo-form').textContent='Editar profissional';
   for(const input of mounted.querySelectorAll('input'))input.checked=p.services.includes(input.value);
-  preview.replaceChildren(thumb(p.name));msg.textContent='';name.focus();
+  foto.reset(p);msg.textContent='';name.focus();
  }
  async function carregar(){
   get('equipe-carregando').textContent='Consultando cadastros…';saving.disabled=true;
@@ -31,7 +32,7 @@ export function instalarEquipe(api){
    const d=await api({action:'site-team-list'});
    if(!Array.isArray(d?.services)||!Array.isArray(d?.rows))throw new Error('Não foi possível consultar a equipe.');
    const changed=JSON.stringify(d.services)!==JSON.stringify(services);
-   services=d.services;
+   services=d.services;foto.enable(d.photosEnabled===true);
    if(changed){
     const checked=new Set([...mounted.querySelectorAll('input:checked')].map(x=>x.value));
     renderOptions();
@@ -51,18 +52,18 @@ export function instalarEquipe(api){
  clean();tela(false);
  menuList.addEventListener('click',()=>{tela(false);carregar();});
  menuNew.addEventListener('click',()=>{clean();retorno.hidden=true;tela(true);msg.textContent='';name.focus();});
- name.addEventListener('input',()=>preview.replaceChildren(thumb(name.value.trim()||'Profissional TAY')));
  cancel.addEventListener('click',()=>{clean();msg.textContent='';tela(false);menuList.focus();});
  get('equipe-recarregar').addEventListener('click',carregar);
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(!ready||saving.disabled)return;
   const chosen=[...mounted.querySelectorAll('input:checked')].map(x=>x.value);
+  if(foto.saving()){msg.textContent='Aguarde a prévia da foto ficar pronta.';return;}
   if(!chosen.length){msg.textContent='Selecione pelo menos um serviço.';mounted.querySelector('input')?.focus();return;}
   const instagram=handleInstagram(handle.value);
   if(handle.value.trim()&&!instagram){msg.textContent='Informe só o arroba profissional, por exemplo @perfil, ou deixe em branco.';handle.focus();return;}
   saving.disabled=menuNew.disabled=menuList.disabled=cancel.disabled=true;msg.textContent='Salvando…';
   try{
-   await api({action:'site-team-save',name:name.value,services:chosen,instagram,published:published.checked,...(selected?{id:selected.id,rev:selected.rev}:{})});
+   await api({action:'site-team-save',name:name.value,services:chosen,instagram,published:published.checked,...foto.payload(),...(selected?{id:selected.id,rev:selected.rev}:{})});
    retorno.textContent=published.checked?'Perfil salvo e visível no site de teste.':'Perfil salvo como rascunho.';
    retorno.hidden=false;msg.textContent='';
    clean();tela(false);await carregar();

@@ -20,13 +20,15 @@ function doPost(e){
  let lock;
  try{
   const c=config_(),raw=e?.postData?.contents;
-  if(typeof raw!=='string'||raw.length>14000)fail_('DENIED');
+  if(typeof raw!=='string'||raw.length>410000)fail_('DENIED');
   const {p,sig}=JSON.parse(raw);
   if(typeof p!=='string'||!/^[-\w]+$/.test(p))fail_('DENIED');
   const expected=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p,c.key)).replace(/=+$/,'');
   if(!eq_(sig,expected))fail_('DENIED');
   const q=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p)).getDataAsString());
   if(!Number.isFinite(q.ts)||Math.abs(Date.now()-q.ts)>90000||!/^[-\w]{32}$/.test(q.nonce))fail_('DENIED');
+  if(raw.length>14000&&(q.kind!=='session'||q.input?.action!=='site-team-save'||typeof q.input?.photo!=='string'))fail_('DENIED');
+  if(q.kind==='site-team-photo')return out_({ok:true,data:teamPhotoPublic_(c,q)});
   lock=LockService.getScriptLock();
   if(!lock.tryLock(3500))fail_('UNAVAILABLE');
   const cache=CacheService.getScriptCache();
@@ -65,7 +67,7 @@ function doPost(e){
   if(!user||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
   return out_({ok:true,data:dispatch_(c,{role:user.role,person:user.person},q.actor,q.input)});
  }catch(e){
-  const code=['DENIED','INVALID','UNAVAILABLE','CONFLICT','PENDING','REVOKED','LIMIT'].includes(e.message)?e.message:'UNAVAILABLE';
+  const code=['DENIED','INVALID','UNAVAILABLE','CONFLICT','PENDING','REVOKED','LIMIT','MEDIA_UNAVAILABLE','NOT_FOUND'].includes(e.message)?e.message:'UNAVAILABLE';
   return out_({ok:false,code});
  }finally{if(lock?.hasLock())lock.releaseLock();}
 }
@@ -263,7 +265,7 @@ function dayOccupancy_(c,p,day,rows){
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
  const reception=['admin','recepcao'].includes(p.role);
- if(a.action==='site-team-list'||a.action==='site-team-save')return teamAdmin_(c,p,actor,a);
+ if(['site-team-list','site-team-save','site-team-photo-preview'].includes(a.action))return teamAdmin_(c,p,actor,a);
  if(a.action==='profile')return {role:p.role,services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
@@ -403,7 +405,8 @@ function dispatch_(c,p,actor,a){
 // Site editorial: no calendar writes or operational relationships.
 const TEAM_SHEET='Equipe do site';
 const TEAM_MARKER='tay-hml-equipe-v1';
-const TEAM_CACHE='site-team:v1';
+const TEAM_CACHE='site-team:v2';
+const TEAM_PHOTO_COL=9;
 const TEAM_HEADER=['ID','Nome','Serviços','Instagram','Publicado','Revisão','Alterado em','Alterado por'];
 function teamTab_(c,create){
  tab_(c); // Confirm both the test workbook prefix and the existing environment marker.
@@ -434,25 +437,30 @@ function teamInstagram_(value){
 }
 function teamRows_(c,tab){
  if(!tab||tab.getLastRow()<3)return [];
- return tab.getRange(3,1,tab.getLastRow()-2,TEAM_HEADER.length).getValues().map(([id,name,data,instagram,published,rev],i)=>{
+ return tab.getRange(3,1,tab.getLastRow()-2,TEAM_PHOTO_COL).getValues().map(([id,name,data,instagram,published,rev,_at,_actor,photoFile],i)=>{
   if(!UUID.test(id)||!Number.isInteger(rev)||rev<1||typeof published!=='boolean')fail_('UNAVAILABLE');
   const services=JSON.parse(data);
   if(!Array.isArray(services))fail_('UNAVAILABLE');
-  return {id,name:teamName_(name),services:services.filter(s=>typeof s==='string'&&own_(c.services,s)),instagram:teamInstagram_(instagram),published,rev,row:i+3};
+  return {id,name:teamName_(name),services:services.filter(s=>typeof s==='string'&&own_(c.services,s)),instagram:teamInstagram_(instagram),published,rev,photoFile:STR(photoFile),row:i+3};
  });
 }
 function publishedTeam_(c){
  const cache=CacheService.getScriptCache();
  const prev=cache.get(TEAM_CACHE);
  if(prev)return JSON.parse(prev);
- const result=teamRows_(c,teamTab_(c,false)).filter(x=>x.published&&x.services.length).map(({name,services,instagram})=>({name,services,instagram}));
+ const result=teamRows_(c,teamTab_(c,false)).filter(x=>x.published&&x.services.length).map(({id,name,services,instagram,photoFile,rev})=>({name,services,instagram,...(photoFile&&teamPhotosEnabled_()?{photo:{id,rev}}:{})}));
  cache.put(TEAM_CACHE,JSON.stringify(result),45);
  return result;
 }
 function teamAdmin_(c,p,actor,a){
  if(p.role!=='admin')fail_('DENIED');
- const compact=({row,...item})=>item;
- if(a.action==='site-team-list')return {services:Object.keys(c.services),rows:teamRows_(c,teamTab_(c,false)).map(compact)};
+ const compact=({row,photoFile,...item})=>({...item,hasPhoto:Boolean(photoFile)});
+ if(a.action==='site-team-list')return {services:Object.keys(c.services),photosEnabled:teamPhotosEnabled_(),rows:teamRows_(c,teamTab_(c,false)).map(compact)};
+ if(a.action==='site-team-photo-preview'){
+  if(!UUID.test(a.id))fail_('INVALID');
+  const row=teamRows_(c,teamTab_(c,false)).find(x=>x.id===a.id);
+  return row?.photoFile&&teamPhotosEnabled_()?{jpeg:teamPhotoRead_(row)}:{jpeg:null};
+ }
  const name=teamName_(a.name), services=services_(c,a.services), instagram=teamInstagram_(a.instagram);
  if(typeof a.published!=='boolean')fail_('INVALID');
  const update=a.id!==undefined;
@@ -463,9 +471,86 @@ function teamAdmin_(c,p,actor,a){
  const folded=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  if(rows.some(x=>x.id!==a.id&&folded(x.name)===folded(name)))fail_('CONFLICT');
  const next={id:stored?.id||Utilities.getUuid(),name,services,instagram,published:a.published,rev:(stored?.rev||0)+1};
- tab.getRange(stored?.row||tab.getLastRow()+1,1,1,TEAM_HEADER.length)
-  .setValues([[next.id,name,JSON.stringify(services),instagram,next.published,next.rev,new Date().toISOString(),actor]]);
+ const wantsPhoto=own_(a,'photo');
+ let photoFile=stored?.photoFile||'';
+ if(wantsPhoto){
+  if(!teamPhotosEnabled_())fail_('MEDIA_UNAVAILABLE');
+  if(a.photo!==null&&typeof a.photo!=='string')fail_('INVALID');
+  photoFile=a.photo===null?'':teamPhotoWrite_(next,a.photo);
+ }
+ const header=tab.getRange(2,TEAM_PHOTO_COL);
+ if(header.getValue()&&header.getValue()!=='Foto (arquivo privado)')fail_('UNAVAILABLE');
+ if(!header.getValue())header.setValue('Foto (arquivo privado)');
+ tab.getRange(stored?.row||tab.getLastRow()+1,1,1,TEAM_PHOTO_COL)
+  .setValues([[next.id,name,JSON.stringify(services),instagram,next.published,next.rev,new Date().toISOString(),actor,photoFile]]);
  SpreadsheetApp.flush();
  CacheService.getScriptCache().remove(TEAM_CACHE);
- return next;
+ return {...next,hasPhoto:Boolean(photoFile)};
+}
+
+
+const TEAM_DRIVE_MARKER='tay-hml-team-photos-v1';
+const TEAM_DRIVE_PROP='TAY_HML_TEAM_PHOTOS_FOLDER';
+const TEAM_JPEG_LIMIT=210*1024;
+const TEAM_DRIVE_ID=/^[a-zA-Z0-9_-]{12,100}$/;
+function teamPhotosEnabled_(){return TEAM_DRIVE_ID.test(PropertiesService.getScriptProperties().getProperty(TEAM_DRIVE_PROP)||'');}
+function teamPhotoFolderId_(){
+ const id=PropertiesService.getScriptProperties().getProperty(TEAM_DRIVE_PROP)||'';
+ if(!TEAM_DRIVE_ID.test(id))fail_('MEDIA_UNAVAILABLE');
+ return id;
+}
+// Run in the project editor as the authorised TAY user, once, on synthetic data.
+function ativarFotosEquipeTayHml(){
+ const c=config_();
+ tab_(c);
+ const lock=LockService.getScriptLock();
+ lock.waitLock(5000);
+ try{
+  const props=PropertiesService.getScriptProperties();
+  if(teamPhotosEnabled_()){
+   const stored=Drive.Files.get(teamPhotoFolderId_(),{fields:'mimeType,trashed,appProperties,shared'});
+   if(stored.trashed||stored.shared||stored.mimeType!=='application/vnd.google-apps.folder'||stored.appProperties?.purpose!==TEAM_DRIVE_MARKER)fail_('MEDIA_UNAVAILABLE');
+  }else{
+   const folder=Drive.Files.create({name:'TAY HML | Fotos da equipe',mimeType:'application/vnd.google-apps.folder',appProperties:{purpose:TEAM_DRIVE_MARKER}});
+   if(!TEAM_DRIVE_ID.test(folder.id))fail_('MEDIA_UNAVAILABLE');
+   props.setProperty(TEAM_DRIVE_PROP,folder.id);
+  }
+  console.log('Pasta privada de fotos da equipe de homologação pronta.');
+ }finally{lock.releaseLock();}
+}
+function teamJpeg_(b64){
+ if(typeof b64!=='string'||b64.length>Math.ceil(TEAM_JPEG_LIMIT/3)*4||!/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(b64)||b64.length%4)fail_('INVALID');
+ const bytes=Utilities.base64Decode(b64);
+ const at=i=>bytes[i]&255;
+ if(bytes.length<64||bytes.length>TEAM_JPEG_LIMIT||at(bytes.length-2)!==255||at(bytes.length-1)!==217)fail_('INVALID');
+ return bytes;
+}
+function teamPhotoWrite_(row,value){
+ const bytes=teamJpeg_(value);
+ const folder=teamPhotoFolderId_();
+ const info=Drive.Files.get(folder,{fields:'mimeType,trashed,appProperties,shared'});
+ if(info.trashed||info.shared||info.mimeType!=='application/vnd.google-apps.folder'||info.appProperties?.purpose!==TEAM_DRIVE_MARKER)fail_('MEDIA_UNAVAILABLE');
+ const name=row.id+'-'+row.rev+'.jpg';
+ const image=Drive.Files.create({name,mimeType:'image/jpeg',parents:[folder],appProperties:{purpose:TEAM_DRIVE_MARKER,profile:row.id}},Utilities.newBlob(bytes,'image/jpeg',name),{fields:'id'});
+ if(!TEAM_DRIVE_ID.test(image.id))fail_('MEDIA_UNAVAILABLE');
+ return image.id;
+}
+function teamPhotoRead_(row){
+ const folder=teamPhotoFolderId_();
+ if(!TEAM_DRIVE_ID.test(row.photoFile))fail_('NOT_FOUND');
+ const image=Drive.Files.get(row.photoFile,{fields:'mimeType,trashed,parents,size,appProperties,shared'});
+ if(image.trashed||image.shared||image.mimeType!=='image/jpeg'||!image.parents?.includes(folder)||image.appProperties?.purpose!==TEAM_DRIVE_MARKER||image.appProperties?.profile!==row.id||!(Number(image.size)>0&&Number(image.size)<=TEAM_JPEG_LIMIT))fail_('NOT_FOUND');
+ const url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(row.photoFile)+'?alt=media';
+ const res=UrlFetchApp.fetch(url,{headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false,muteHttpExceptions:true});
+ if(res.getResponseCode()!==200)fail_('MEDIA_UNAVAILABLE');
+ const bytes=res.getBlob().getBytes();
+ const b64=Utilities.base64Encode(bytes);
+ teamJpeg_(b64);
+ return b64;
+}
+function teamPhotoPublic_(c,q){
+ if(!teamPhotosEnabled_()||!UUID.test(q.id)||!Number.isInteger(q.rev))fail_('NOT_FOUND');
+ const row=teamRows_(c,teamTab_(c,false)).find(x=>x.id===q.id&&x.rev===q.rev&&x.published&&x.services.length&&x.photoFile);
+ if(!row)fail_('NOT_FOUND');
+ return {jpeg:teamPhotoRead_(row)};
 }
