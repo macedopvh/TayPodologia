@@ -105,9 +105,13 @@ with sync_playwright() as playwright:
         expect(cta.get_by_role("link",name="Pré-agendar")).to_have_attribute("href","/pre-agendamento/")
         expect(cta).to_be_visible()
         assert cta.evaluate("el=>el.previousElementSibling.id==='blog-artigo'&&el.nextElementSibling.id==='blog-continue'")
+        current_url=page.url
         cta.get_by_role("link",name="Pré-agendar").click()
-        expect(page.get_by_role("heading",name="Pré-agendamento",exact=True)).to_be_visible()
-        page.go_back()
+        lightbox=page.get_by_role("dialog",name="Pré-agendamento Tay Podologia")
+        expect(lightbox.locator("#pedido")).to_be_visible()
+        assert page.url==current_url
+        expect(page.locator("#tay-contato-duvidas")).to_be_hidden()
+        lightbox.get_by_role("button",name="Fechar pré-agendamento").click()
         expect(page.locator("#blog-agendamento")).to_be_visible()
         expect(page.locator("#blog-outros > li")).to_have_count(3)
         expect(page.locator("#blog-outros a").first).to_have_text(rows[16]["title"])

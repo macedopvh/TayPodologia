@@ -6,3 +6,7 @@ html.tay-pedido-aberto{overflow:hidden}
 #tay-pedido-modal .tay-lightbox-fechar{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #ffffff80;border-radius:9px;background:transparent;color:#fff;font:400 1.65rem/1 Arial,sans-serif;cursor:pointer}
 #tay-pedido-modal .tay-lightbox-fechar:hover{background:#ffffff22}
 #tay-pedido-modal .tay-lightbox-fechar:focus-visible{outline:2px solid #efd6a8;outline-offset:2px}
+#tay-pedido-modal .tay-lightbox-aviso{padding:24px;color:#514844;font:600 .96rem/1.6 Manrope,system-ui,sans-serif}
+#tay-pedido-modal .tay-lightbox-aviso p{margin:0}
+#tay-pedido-modal .tay-lightbox-repetir{min-height:44px;margin-top:14px;padding:6px 14px;border:0;border-radius:8px;background:#5c1524;color:#fff;font:700 .93rem Manrope,system-ui,sans-serif;cursor:pointer}
+#tay-pedido-modal .tay-lightbox-repetir:focus-visible{outline:2px solid #a9832e;outline-offset:3px}

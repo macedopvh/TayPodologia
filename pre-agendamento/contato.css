@@ -1,0 +1,13 @@
+.tay-duvidas{
+ position:fixed;z-index:290;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+ display:inline-flex;align-items:center;gap:8px;min-height:46px;max-width:calc(100vw - 28px);
+ padding:9px 13px;color:#fff;background:#146441;border:1px solid #fff5;border-radius:28px;
+ text-decoration:none;font:750 .84rem/1.2 Manrope,system-ui,sans-serif;
+ box-shadow:0 9px 27px #163a2860;
+}
+.tay-duvidas svg{width:23px;height:23px;flex:0 0 23px}
+.tay-duvidas:hover{color:#fff;background:#104e33}
+.tay-duvidas:focus-visible{outline:3px solid #a9832e;outline-offset:3px}
+html.tay-pedido-aberto .tay-duvidas{visibility:hidden}
+body:has(#installBanner.show) .tay-duvidas{bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+@media(min-width:801px){.tay-duvidas{right:24px;bottom:24px}}
