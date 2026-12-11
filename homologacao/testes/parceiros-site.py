@@ -4,6 +4,7 @@ from io import BytesIO
 import os
 from PIL import Image
 import re
+from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.getenv("TAY_TEST_BASE", "http://127.0.0.1:9462")
@@ -127,7 +128,18 @@ with sync_playwright() as p:
         cards = page.locator("#parceiros-publicados article")
         expect(cards).to_have_count(1)
         card = cards.filter(has_text="Rita Teste Cardoso")
-        expect(card.get_by_role("link", name="Agendar pelo WhatsApp de Rita Teste Cardoso")).to_have_attribute("href", "https://wa.me/5569900000000")
+        wa=card.get_by_role("link", name="Agendar pelo WhatsApp de Rita Teste Cardoso")
+        href=urlparse(wa.get_attribute("href"))
+        assert (href.scheme,href.netloc,href.path)==("https","wa.me","/5569900000000")
+        assert parse_qs(href.query)=={"text": ["Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis."]}
+        # Verifica a nova aba e a mensagem sem abrir o WhatsApp real.
+        page.context.route("https://wa.me/**",lambda r:r.fulfill(status=200,body="Destino de teste"))
+        with page.expect_popup() as popup:
+            wa.click()
+        preview=popup.value
+        expect(preview.locator("body")).to_have_text("Destino de teste")
+        assert urlparse(preview.url)==href
+        preview.close()
         expect(card.get_by_role("link", name="Instagram de Rita Teste Cardoso")).to_have_attribute("href", "https://www.instagram.com/perfil_teste/")
         expect(card).to_contain_text("Descrição de homologação.")
         expect(card.locator('a[href*="pre-agendamento"]')).to_have_count(0)

@@ -5,6 +5,7 @@ import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs';
 
 const fotoInterna=/^\/api\/tay-hml\?op=site-partner-photo&id=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&v=[1-9]\d{0,7}$/i;
+const mensagemCoworking="Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis.";
 const newTab=link=>{link.target='_blank';link.rel='noopener noreferrer';return link;};
 function montarPerfil(p,phone){
  const card=elemento('article','people-card');
@@ -24,7 +25,7 @@ function montarPerfil(p,phone){
  copy.append(elemento('h3','',p.name),elemento('p','people-area',p.specialty),elemento('p','',p.bio));
  const actions=elemento('div','parceiro-publico-acoes');
  const whats=newTab(elemento('a','parceiro-whatsapp-link','Agendar pelo WhatsApp'));
- whats.href='https://wa.me/55'+phone;
+ whats.href='https://wa.me/55'+phone+'?text='+encodeURIComponent(mensagemCoworking);
  whats.setAttribute('aria-label','Agendar pelo WhatsApp de '+p.name);
  actions.append(whats);
  const instagram=handleInstagram(p.instagram);

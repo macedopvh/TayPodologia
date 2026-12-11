@@ -23,6 +23,7 @@ def abrir(browser, width, rows, reduced="no-preference"):
     return page
 
 TRACK = "#parceiros-publicados"
+COWORKING_WA = "Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis."
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ["CHROMIUM"], args=["--no-sandbox", "--disable-dev-shm-usage"])
     for width, cols in ((320, 1), (390, 1), (768, 2), (980, 3), (1440, 3)):
@@ -47,7 +48,13 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth") <= largura_base
         assert track.evaluate("el=>el.getBoundingClientRect().right") <= width
         first=track.locator("article").first
-        expect(first.get_by_role("link", name="Agendar pelo WhatsApp de Profissional QA 1")).to_have_attribute("href", "https://wa.me/5569900000001")
+        links = track.locator('a.parceiro-whatsapp-link').evaluate_all("(items)=>items.map(a=>a.href)")
+        assert len(links) == 7
+        for i, href in enumerate(links, 1):
+            parsed = urlparse(href)
+            assert parsed.netloc == "wa.me" and parsed.path == f"/556990000000{i}", parsed
+            assert parse_qs(parsed.query) == {"text": [COWORKING_WA]}, parsed
+        assert page.locator("#faq [data-tay-duvidas]").get_attribute("href") == "https://wa.me/5569999993889"
         expect(first.get_by_role("link", name="Instagram de Profissional QA 1")).to_have_attribute("href", "https://www.instagram.com/tayqa1/")
         expect(first.locator(".people-photo span")).to_have_text("P1")
         if width == 390:
