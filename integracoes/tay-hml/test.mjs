@@ -618,6 +618,12 @@ test('Blog: duas imagens privadas, textos alternativos obrigatórios na publica�
  const sent=(await http({...edit,alt:'Padrão abstrato',bodyAlt:'Cartão de teste'},{cookie:session})).body.data;
  const index=(await getPublic({op:'site-blog'})).body.data;
  assert.ok(!Object.hasOwn(index[0],'body')&&!Object.hasOwn(index[0],'bodyPhoto'));
+ const numbered=(await getPublic({op:'site-blog',pagina:'1'})).body;
+ assert.deepEqual(numbered.data,index);
+ assert.deepEqual(numbered.pagination,{page:1,totalPages:1,total:1});
+ assert.deepEqual((await getPublic({op:'site-blog',sugestoes:article.slug})).body.data,[]);
+ assert.equal((await getPublic({op:'site-blog',pagina:'0'})).code,400);
+ assert.equal((await getPublic({op:'site-blog',slug:article.slug,pagina:'1'})).code,400);
  const detail=(await getPublic({op:'site-blog',slug:article.slug})).body.data;
  assert.equal(detail.body,article.body);
  assert.ok(!JSON.stringify(detail).includes(cover)&&!JSON.stringify(detail).includes(inner));

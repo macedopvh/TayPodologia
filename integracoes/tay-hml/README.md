@@ -97,3 +97,8 @@ no Drive. As iniciais continuam disponíveis se não houver foto ou ela falhar.
 - O site de homologação só serve imagens de itens publicados no domínio autorizado. Voltar a rascunho, ocultar ou trocar a foto invalida a URL anterior. A imagem anterior permanece privada para recuperação; não é mostrada no site.
 - Blog: capa e imagem editorial opcionais, descrições obrigatórias na publicação quando presentes. A API pública entrega apenas título/resumo e capa na listagem; detalhes do conteúdo só para artigo publicado.
 - Parceiros: número com DDD próprio e independente da recepção. O catálogo do site e a agenda são separados. Atualização de perfis não cria disponibilidade nem mexe nas agendas.
+
+## Blog público e layout
+- A vitrine da home mostra até três artigos publicados. O arquivo em `/blog/` mostra dez por página, e os artigos incluem outras leituras quando disponíveis.
+- O cabeçalho e o rodapé têm a home como fonte. Se algum deles mudar, rode `node scripts/sincronizar-layout-blog.mjs`. Para apenas conferir: `node scripts/sincronizar-layout-blog.mjs --check`.
+- Testes editoriais locais: `node --test integracoes/tay-hml/test.mjs blog/catalogo.test.mjs`. O teste de navegador `homologacao/testes/blog-publico.py` usa dados fictícios, sem gravar na base.

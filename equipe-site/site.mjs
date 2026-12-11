@@ -1,11 +1,10 @@
 import { elemento, thumb, handleInstagram } from './visual.mjs';
+import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 const grid=document.getElementById('equipe-publicada');
-if(grid&&new URLSearchParams(location.search).get('teste')==='conectado'){
+if(grid){
  try{
-  const res=await fetch('/api/tay-hml?op=site-team',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  if(res.ok){
-   const {data}=await res.json();
-   const rows=Array.isArray(data)?data.filter(p=>typeof p.name==='string'&&Array.isArray(p.services)&&p.services.length):[];
+   const {data}=await conteudoPublico('site-team',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const rows=Array.isArray(data)?data.filter(p=>p&&p.published!==false&&typeof p.name==='string'&&p.name.trim()&&Array.isArray(p.services)&&p.services.length):[];
    if(rows.length){
     grid.replaceChildren(...rows.map(p=>{
      const card=elemento('article','people-card equipe-perfil'),box=elemento('div','people-copy');
@@ -26,9 +25,7 @@ if(grid&&new URLSearchParams(location.search).get('teste')==='conectado'){
      }
      card.append(tile,box);return card;
     }));
-    grid.closest('#equipe').querySelectorAll('[data-equipe-generica]').forEach(card=>{card.hidden=true;});
-    grid.hidden=false;
+    mostrarSecao('equipe',true);
    }
-  }
- }catch{/* Keep the current institutional team visible if the preview is unavailable. */}
+ }catch{/* Sem dados publicados confiáveis, a seção continua fechada. */}
 }

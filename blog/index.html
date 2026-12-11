@@ -5,32 +5,91 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#5C1524">
-<meta name="description" content="Artigos da TAY Podologia &amp; Estética sobre cuidados com os pés e bem-estar.">
+<meta name="description" content="Blog TAY: podologia, beleza e cuidados para a sua rotina.">
 <title>Blog | TAY Podologia &amp; Estética</title>
-<link rel="icon" href="/icons/favicon.png">
-<link rel="stylesheet" href="/pre-agendamento/marca.css">
+<link rel="icon" href="/icons/favicon.png?v=3.5.5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos/site.css">
+<link rel="stylesheet" href="/estilos/desktop-compacto.css">
 <link rel="stylesheet" href="/blog/blog.css">
+<script type="module" src="/scripts/navegacao-site.mjs"></script>
+<script type="module" src="/parceiros-site/site.mjs"></script>
 <script type="module" src="/blog/site.mjs"></script>
 </head>
-<body>
+<body class="tay-blog">
 <a class="blog-pular" href="#blog-conteudo">Ir para o conteúdo</a>
-<header class="blog-topo">
-  <div class="blog-largura">
-    <a class="tay-wordmark" href="/?teste=conectado" aria-label="TAY Podologia e Estética">TAY<span>Podologia &amp; Estética</span></a>
-    <nav aria-label="Navegação"><a href="/?teste=conectado">Início</a><a href="/blog/" aria-current="page">Blog TAY</a></nav>
+<!-- layout-site:header:start -->
+<header>
+  <div class="container">
+    <a href="/#topo" class="brand">
+      <!--<img src="images/logo.png" alt="Tay Podologia e Estética">-->
+      <div class="brand-name">TAY<span>Podologia &amp; Estética</span></div>
+    </a>
+    <nav id="main-nav" aria-label="Navegação principal"><a href="/#servicos">Serviços</a><a href="/#coworking" hidden data-when-section="coworking">Coworking</a><a href="/#sobre">Sobre</a><a href="/#seguranca">Biossegurança</a><a href="/#avaliacoes">Avaliações</a><a href="/blog/" hidden data-when-section="blog" aria-current="page">Blog</a><a href="/#localizacao">Localização</a></nav>
+    <a class="btn btn-whatsapp" href="/pre-agendamento/">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+      Pré-agendar
+    </a>
+    <button type="button" id="mobile-menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="main-nav"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </div>
 </header>
-<main id="blog-conteudo" class="blog-largura">
-  <section class="blog-abertura" id="blog-abertura">
-    <p class="blog-marcador">CUIDADO EM PALAVRAS</p>
+<!-- layout-site:header:end -->
+<main id="blog-conteudo" class="container" tabindex="-1">
+  <div id="blog-abertura" class="blog-abertura">
+    <span class="eyebrow">TAY Podologia &amp; Estética</span>
     <h1>Blog TAY</h1>
-    <p>Informação para cuidar melhor dos pés, da rotina e do seu bem-estar.</p>
-  </section>
-  <a class="blog-voltar" id="blog-voltar" href="/blog/" hidden>‹ Todos os artigos</a>
+    <p>Podologia, beleza e cuidados que fazem diferença no dia a dia.</p>
+  </div>
+  <a class="blog-voltar" id="blog-voltar" href="/blog/" hidden><span aria-hidden="true">←</span> Todos os artigos</a>
+  <h1 id="blog-aviso-titulo" hidden></h1>
   <p class="blog-vazio" id="blog-status" role="status" aria-live="polite">Carregando o blog…</p>
   <ul id="blog-artigos" class="blog-artigos" aria-label="Artigos publicados" hidden></ul>
+  <nav id="blog-paginacao" class="blog-paginacao" aria-label="Paginação do blog" hidden>
+    <p id="blog-contagem"></p>
+    <div id="blog-paginas" class="blog-paginas"></div>
+  </nav>
   <article id="blog-artigo" class="blog-leitura" hidden></article>
+  <section id="blog-continue" class="blog-continue" hidden aria-labelledby="blog-continue-titulo">
+    <div class="section-head">
+      <span class="eyebrow">Blog TAY</span>
+      <h2 id="blog-continue-titulo">Continue lendo</h2>
+    </div>
+    <ul id="blog-outros" class="blog-artigos" aria-label="Outros artigos do blog"></ul>
+  </section>
 </main>
-<footer class="blog-rodape"><div class="blog-largura"><span>TAY Podologia &amp; Estética</span><small>Homologação · conteúdo de teste</small></div></footer>
+<!-- layout-site:footer:start -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="/#topo" class="footer-brand brand" aria-label="Tay Podologia e Estética"><div class="brand-name">TAY<span>Podologia &amp; Estética</span></div></a>
+        <p class="desc">Cuidado profissional para a sua beleza e bem-estar em Porto Velho – RO. Podologia clínica e estética de alto padrão, com atendimento humanizado.</p>
+      </div>
+      <div>
+        <h5>Contato</h5>
+        <ul>
+          <li><a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Rua Paulo Leal, 1072<br>Nossa Senhora das Graças<br>Porto Velho – RO, CEP 76804-128</span></a></li>
+          <li><a href="https://wa.me/5569999993889" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> (69) 99999-3889</a></li>
+        </ul>
+      </div>
+      <div><h5>Especialidades</h5><ul><li><a href="/podologia.html">Podologia</a></li><li><a href="/maos-e-pes.html">Manicure e pedicure</a></li><li><a href="/estetica.html">Estética facial</a></li><li><a href="/cilios-e-sobrancelhas.html">Cílios e sobrancelhas</a></li><li><a href="/cabelos.html">Cabelos</a></li><li><a href="/maquiagem.html">Maquiagem</a></li><li hidden data-when-section="blog"><a href="/blog/">Blog da TAY</a></li></ul></div><div>
+        <h5>Redes sociais</h5>
+        <div class="social-row">
+          <a href="https://www.instagram.com/tay_podologia.estetica/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></a>
+          <a href="https://wa.me/5569999993889" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></a>
+          <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer" aria-label="Localização"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="tagline">Cuidando do seu bem-estar desde 2020</span>
+      <span class="sep">·</span>
+      <span>© <span id="year"></span> Tay Podologia e Estética</span><span class="sep">·</span><span class="developer-credit" style="font-size:12px;font-weight:400;color:#bdb5b2">Desenvolvido por <a href="https://wa.me/5569992207340?text=Ol%C3%A1!%20Conheci%20o%20trabalho%20da%20Evolyb%20Labs%20pelo%20site%20da%20Tay%20Podologia%20e%20Est%C3%A9tica.%20Gostaria%20de%20criar%20uma%20landing%20page%20para%20o%20meu%20neg%C3%B3cio.%20Podemos%20conversar%3F" target="_blank" rel="noopener noreferrer" style="color:#d4af61;font-weight:600;text-decoration:none">Evolyb Labs</a></span>
+    </div>
+  </div>
+</footer>
+<!-- layout-site:footer:end -->
 </body>
 </html>

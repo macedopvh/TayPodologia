@@ -45,6 +45,8 @@ with sync_playwright() as p:
                     data.append(item)
                 route.fulfill(json={"data": data})
                 return
+            if "op=site-blog" in req.url or "op=site-team" in req.url:
+                return route.fulfill(json={"data": []})
             req = req.post_data_json
             action = req.get("action")
             if action == "profile":
@@ -103,23 +105,14 @@ with sync_playwright() as p:
         with Image.open(BytesIO(jpg)) as picture:
             assert picture.format == "JPEG" and picture.size == (720, 540)
 
-        page.goto(BASE + "/?teste=conectado", wait_until="domcontentloaded")
-        if width == 390:
-            page.get_by_role("button", name="Abrir menu").click()
-        nav = page.get_by_role("navigation", name="Navegação principal")
-        nav.get_by_role("link", name="Coworking", exact=True).click()
-        assert page.url.endswith("#coworking")
-        expect(page.get_by_role("heading", name="Coworking de Beleza")).to_be_visible()
-        expect(page.locator("#coworking .section-head p")).to_have_text("Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.")
-        expect(page.locator("#coworking .section-head .eyebrow")).to_have_count(0)
-        expect(page.locator("#parceiros-publicados article")).to_have_count(4)
-        expect(page.locator('#equipe a[href*="pre-agendamento"]').first).to_have_attribute("href", re.compile("pre-agendamento"))
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        page.goto(BASE + "/?teste=conectado#parceiros", wait_until="domcontentloaded")
-        assert page.evaluate("Math.abs(document.querySelector('#parceiros').getBoundingClientRect().top - document.querySelector('#coworking').getBoundingClientRect().top)<2")
+        page.goto(BASE + "/", wait_until="domcontentloaded")
+        expect(page.locator('#coworking')).to_be_hidden()
+        expect(page.locator('#main-nav [data-when-section="coworking"]')).to_be_hidden()
+        expect(page.locator("#parceiros-publicados article")).to_have_count(0)
         page.goto(BASE + "/cabelos.html", wait_until="domcontentloaded")
-        expect(page.get_by_role("link", name="Conhecer profissionais do Coworking")).to_have_attribute("href", "/#coworking")
+        expect(page.locator('[data-when-section="coworking"]')).to_be_hidden()
         page.goto(site_url, wait_until="domcontentloaded")
+        expect(page.locator("#coworking")).to_be_hidden()
         expect(page.locator("#parceiros-publicados").get_by_text("Rita Teste Cardoso")).to_have_count(0)
 
         page.goto(admin_url, wait_until="domcontentloaded")
@@ -132,7 +125,7 @@ with sync_playwright() as p:
 
         page.goto(site_url, wait_until="domcontentloaded")
         cards = page.locator("#parceiros-publicados article")
-        expect(cards).to_have_count(5)
+        expect(cards).to_have_count(1)
         card = cards.filter(has_text="Rita Teste Cardoso")
         expect(card.get_by_role("link", name="Agendar pelo WhatsApp de Rita Teste Cardoso")).to_have_attribute("href", "https://wa.me/5569900000000")
         expect(card.get_by_role("link", name="Instagram de Rita Teste Cardoso")).to_have_attribute("href", "https://www.instagram.com/perfil_teste/")
@@ -151,11 +144,22 @@ with sync_playwright() as p:
 
         rows.append({"id": SECOND_ID, "rev": 1, "name": "Calebe Cabeleireiro", "specialty": "Cabelos", "bio": "Texto fictício de teste.", "phone": "+55 (69) 90000-0001", "instagram": "", "published": True, "untrusted": True})
         page.goto(site_url, wait_until="domcontentloaded")
-        expect(cards).to_have_count(5)
+        expect(cards).to_have_count(2)
         expect(card.locator(".people-photo span")).to_have_text("RC")
         expect(cards.filter(has_text="Calebe Cabeleireiro").get_by_role("link", name=re.compile("WhatsApp"))).to_be_visible()
         expect(cards.filter(has_text="Calebe Cabeleireiro").locator("img")).to_have_count(0)
-        expect(cards.filter(has_text="Joyce Esteticista")).to_have_count(1)
+        expect(cards.filter(has_text="Joyce Esteticista")).to_have_count(0)
+        expect(page.locator("#coworking .section-head p")).to_have_text("Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.")
+        page.goto(BASE + "/cabelos.html", wait_until="domcontentloaded")
+        expect(page.get_by_role("link", name="Conhecer profissionais do Coworking")).to_have_attribute("href", "/#coworking")
+        page.goto(BASE + "/#parceiros")
+        expect(page.get_by_role("heading", name="Coworking de Beleza")).to_be_visible()
+        page.goto(BASE + "/", wait_until="domcontentloaded")
+        if width == 390:
+            page.get_by_role("button", name="Abrir menu").click()
+        page.locator("#main-nav").get_by_role("link", name="Coworking", exact=True).click()
+        assert page.url.endswith("#coworking")
+        expect(page.get_by_role("heading", name="Coworking de Beleza")).to_be_visible()
         assert all(method == "GET" for method in fetched)
 
         role[0] = "recepcao"

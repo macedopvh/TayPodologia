@@ -1,3 +1,4 @@
+import { paginar, paginaValida, relacionados } from '../blog/catalogo.mjs';
 import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
 import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
@@ -80,14 +81,22 @@ export function makeHandler(env=process.env, fetcher=fetch){
    }catch{return response(res,404,{error:'Foto indisponível.'});}
   }
   if(req.method==='GET'&&['site-partners','site-blog'].includes(op)){
-   const slug=req.query?.slug;
+   const slug=req.query?.slug, pagina=req.query?.pagina, sugestoes=req.query?.sugestoes;
+   if((pagina!==undefined||sugestoes!==undefined)&&(op!=='site-blog'||slug!==undefined||
+      (pagina!==undefined&&(!paginaValida(pagina)||sugestoes!==undefined))||
+      (sugestoes!==undefined&&!validSlug(sugestoes))))return response(res,400,{error:'Seleção de artigos inválida.'});
    if(slug!==undefined&&(op!=='site-blog'||!validSlug(slug)))return response(res,404,{error:'Artigo não encontrado.'});
    try{
     const result=await send({kind:op,...(slug!==undefined?{slug}:{})});
     if(slug!==undefined&&(result?.code==='NOT_FOUND'||result?.code==='INVALID'))return response(res,404,{error:'Artigo não encontrado.'});
     if(result?.ok===true){
      if(op==='site-partners'&&Array.isArray(result.data))return response(res,200,{data:result.data.map(publicPartner).filter(x=>x.name&&x.phone)});
-     if(slug===undefined&&Array.isArray(result.data))return response(res,200,{data:result.data.map(x=>publicBlog(x,false)).filter(x=>x.slug)});
+     if(slug===undefined&&Array.isArray(result.data)){
+      const rows=result.data.filter(x=>x?.published!==false).map(x=>publicBlog(x,false)).filter(x=>x.slug&&x.title.trim());
+      if(pagina!==undefined)return response(res,200,paginar(rows,Number(pagina)));
+      if(sugestoes!==undefined)return response(res,200,{data:relacionados(rows,sugestoes)});
+      return response(res,200,{data:rows});
+     }
      if(slug!==undefined&&result.data?.slug===slug)return response(res,200,{data:publicBlog(result.data,true)});
     }
    }catch{}

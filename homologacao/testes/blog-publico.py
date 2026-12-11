@@ -1,0 +1,108 @@
+"""Vitrine, páginas e leitura em larguras reais usando dados fictícios."""
+from html import escape
+from urllib.parse import parse_qs, urlparse
+import os
+from playwright.sync_api import sync_playwright, expect
+
+BASE = os.getenv("TAY_BLOG_URL", "http://127.0.0.1:9489")
+CHROME = os.environ["CHROMIUM"]
+rows = [{
+    "title": f"Leitura de teste {n:02d}", "slug": f"leitura-{n}",
+    "excerpt": "Publicação fictícia para validar o blog.", "body": "Um parágrafo fictício de teste.",
+    "publishedAt": f"2026-12-{n:02d}T16:00:00Z",
+} for n in range(1, 24)]
+rows[22]["title"] = "Cuidados com os pés no dia a dia"
+rows[16]["title"] = "Cuidados com os pés depois da caminhada"
+rows[22]["photo"] = "/api/tay-hml?op=site-blog-photo&slot=cover"
+rows[22]["alt"] = "Capa de teste"
+draft = {"slug":"rascunho", "title":"Rascunho invisível", "body":"SEGREDO DE TESTE", "published":False}
+
+with sync_playwright() as playwright:
+    browser=playwright.chromium.launch(executable_path=CHROME,args=["--no-sandbox","--disable-dev-shm-usage"])
+    for width in (390, 834, 1440):
+        state={"published":[],"team":[],"cowork":[],"fail_suggestions":False}
+        ctx=browser.new_context(viewport={"width":width,"height":900}, reduced_motion="reduce", service_workers="block")
+        errors=[]
+        def mock(r):
+            params=parse_qs(urlparse(r.request.url).query)
+            op=params.get("op",[""])[0]
+            if op=="site-team": return r.fulfill(json={"data":state["team"]})
+            if op=="site-partners": return r.fulfill(json={"data":state["cowork"]})
+            if op=="site-blog-photo":
+                return r.fulfill(path="integracoes/tay-hml/fixture-editorial.jpg", content_type="image/jpeg")
+            if op!="site-blog": return r.fulfill(status=404)
+            data=state["published"]
+            if "slug" in params:
+                match=next((a for a in data if a["slug"]==params["slug"][0]), None)
+                return r.fulfill(status=200 if match else 404,json={"data":match})
+            if "sugestoes" in params:
+                if state["fail_suggestions"]: return r.fulfill(status=503)
+                collection=[x for x in list(data[16:17])+list(reversed(data)) if x["slug"]!=params["sugestoes"][0]]
+                uniques={}; [uniques.setdefault(x["slug"],x) for x in collection]
+                return r.fulfill(json={"data":list(uniques.values())[:3]})
+            total=len(data)
+            maximum=max(1,(total+9)//10)
+            page=min(maximum,int(params.get("pagina",["1"])[0]))
+            listed=list(reversed(data))[(page-1)*10:page*10]
+            return r.fulfill(json={"data":listed,"pagination":{"page":page,"total":total,"totalPages":maximum}})
+        ctx.route("**/api/tay-hml?*", mock)
+        ctx.route("https://www.google.com/maps**", lambda r:r.fulfill(status=204))
+        page=ctx.new_page()
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(BASE+"/")
+        for key in ("equipe","coworking","blog"):
+            expect(page.locator("#"+key)).to_be_hidden()
+        expect(page.locator('#main-nav [data-when-section="blog"]')).to_be_hidden()
+        expect(page.locator("footer [data-when-section='blog']")).to_be_hidden()
+        expect(page.get_by_role("link",name="Pré-agendar").first).to_be_visible()
+        state["published"]=rows
+        state["team"]=[{"name":"Bruna Teste","services":["Podologia"]}]
+        state["cowork"]=[{"name":"Ana Teste","specialty":"Maquiagem","bio":"Descrição fictícia.","phone":"69900000000"}]
+        page.reload()
+        expect(page.locator("#blog-vitrine-artigos > li")).to_have_count(3)
+        expect(page.locator("#blog-vitrine-artigos a").first).to_have_text(rows[22]["title"])
+        expect(page.get_by_role("heading",name="Bruna Teste")).to_be_visible()
+        expect(page.get_by_role("heading",name="Ana Teste")).to_be_visible()
+        assert page.locator("#blog").evaluate("el=>el.nextElementSibling.id")=="localizacao"
+        if width<801: page.get_by_role("button",name="Abrir menu").click()
+        page.locator("#main-nav").get_by_role("link",name="Blog",exact=True).click()
+        expect(page.locator("#blog-artigos > li")).to_have_count(10)
+        expect(page.locator("#blog-artigos a").first).to_have_text(rows[22]["title"])
+        expect(page.get_by_role("navigation",name="Navegação principal",include_hidden=True)).to_have_count(1)
+        expect(page.locator("footer").get_by_role("heading",name="Contato")).to_be_visible()
+        expect(page.locator("footer").get_by_role("heading",name="Redes sociais")).to_be_visible()
+        page.get_by_role("link",name="Página 2",exact=True).click()
+        expect(page.locator("#blog-artigos > li")).to_have_count(10)
+        expect(page.locator("#blog-artigos a").first).to_have_text(rows[12]["title"])
+        assert page.url.endswith("/blog/?pagina=2")
+        page.get_by_role("link",name="Próxima página").click()
+        expect(page.locator("#blog-artigos > li")).to_have_count(3)
+        expect(page.locator("#blog-artigos a").last).to_have_text(rows[0]["title"])
+        assert page.url.endswith("/blog/?pagina=3")
+        page.get_by_role("link",name="Página anterior").click()
+        expect(page.locator("#blog-artigos > li")).to_have_count(10)
+        page.get_by_role("link",name="Página 1",exact=True).click()
+        page.locator("#blog-artigos a").first.click()
+        expect(page.get_by_role("heading",name=rows[22]["title"])).to_be_visible()
+        expect(page.get_by_alt_text("Capa de teste")).to_be_visible()
+        expect(page.locator("#blog-outros > li")).to_have_count(3)
+        expect(page.locator("#blog-outros a").first).to_have_text(rows[16]["title"])
+        assert page.locator("#blog-outros").get_by_text(rows[22]["title"],exact=True).count()==0
+        assert page.evaluate("innerWidth === document.documentElement.scrollWidth")
+        if width>=801:
+            assert page.locator("header nav").bounding_box()["width"]+page.locator("header .brand").bounding_box()["width"]+page.locator("header .btn").bounding_box()["width"] < width
+        if os.getenv('TAY_BLOG_SCREENSHOTS'):
+            page.screenshot(path=f"/tmp/tay-blog-artigo-{width}.png",full_page=True)
+        if width<801: page.get_by_role("button",name="Abrir menu").click()
+        page.get_by_role("link",name="Serviços",exact=True).click()
+        assert page.url.endswith("/#servicos")
+        expect(page.get_by_role("heading",name="Nossos serviços")).to_be_visible()
+        state["published"]=[]
+        page.goto(BASE+"/blog/?artigo="+draft["slug"])
+        expect(page.get_by_role("heading",name="Artigo não encontrado")).to_be_visible()
+        expect(page.locator("#blog-continue")).to_be_hidden()
+        expect(page.locator("#blog-artigo")).to_be_hidden()
+        assert not errors, errors
+        ctx.close()
+        print(f"{width}px: seções vazias, primeira publicação, 10/10/3, capa, relacionados, menu e rodapé OK")
+    browser.close()

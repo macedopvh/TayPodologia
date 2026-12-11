@@ -1,4 +1,4 @@
-export const slugValido = slug => typeof slug === 'string' && slug.length <= 70 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+export { slugValido } from './catalogo.mjs';
 export const slugDeTitulo = titulo => titulo.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/g, '');
 export const enderecoArtigo = slug => '/blog/?artigo=' + encodeURIComponent(slug);

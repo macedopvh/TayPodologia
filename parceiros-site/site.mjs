@@ -1,11 +1,12 @@
 import { elemento, iniciais, handleInstagram } from '../equipe-site/visual.mjs';
 import { numeroWhatsApp, chaveNome } from './visual.mjs';
+import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 
 const fotoInterna=/^\/api\/tay-hml\?op=site-partner-photo&id=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&v=[1-9]\d{0,7}$/i;
 const newTab=link=>{link.target='_blank';link.rel='noopener noreferrer';return link;};
-function montarPerfil(p,phone,existing){
- const card=existing??elemento('article','people-card');
- const placeholder=existing?.querySelector('.people-photo span')?.textContent??iniciais(p.name);
+function montarPerfil(p,phone){
+ const card=elemento('article','people-card');
+ const placeholder=iniciais(p.name);
  const media=elemento('div','people-photo');
  media.setAttribute('aria-hidden','true');
  media.append(elemento('span','',placeholder));
@@ -37,21 +38,18 @@ function montarPerfil(p,phone,existing){
 }
 
 const grid=document.getElementById('parceiros-publicados');
-if(grid&&new URLSearchParams(location.search).get('teste')==='conectado'){
+if(grid || document.querySelector('[data-when-section="coworking"]')){
  try{
-  const r=await fetch('/api/tay-hml?op=site-partners',{cache:'no-store'});
-  if(r.ok){
-   const {data}=await r.json();
-   const cards=new Map([...grid.querySelectorAll(':scope > article')].map(card=>[chaveNome(card.querySelector('h3')?.textContent),card]));
-   const seen=new Set();
-   for(const p of Array.isArray(data)?data:[]){
-    if(!p||p.published===false||typeof p.name!=='string'||typeof p.specialty!=='string'||typeof p.bio!=='string')continue;
-    const phone=numeroWhatsApp(p.phone), key=chaveNome(p.name);
-    if(!key||!p.specialty.trim()||!p.bio.trim()||!phone||seen.has(key))continue;
-    seen.add(key);
-    const existing=cards.get(key), card=montarPerfil(p,phone,existing);
-    if(!existing)grid.append(card);
-   }
+  const {data}=await conteudoPublico('site-partners');
+  const seen=new Set(), cards=[];
+  for(const p of Array.isArray(data)?data:[]){
+   if(!p||p.published===false||typeof p.name!=='string'||typeof p.specialty!=='string'||typeof p.bio!=='string')continue;
+   const phone=numeroWhatsApp(p.phone), key=chaveNome(p.name);
+   if(!key||!p.specialty.trim()||!p.bio.trim()||!phone||seen.has(key))continue;
+   seen.add(key);
+   if(grid)cards.push(montarPerfil(p,phone));
   }
- }catch{/* Preview offline: keep every approved institutional card. */}
+  if(grid)grid.replaceChildren(...cards);
+  mostrarSecao('coworking',seen.size>0);
+ }catch{/* Sem perfis publicados, não mostramos a seção nem seus atalhos. */}
 }
