@@ -1,4 +1,4 @@
-/* Apps Script standalone. Deploy exclusively against synthetic resources. */
+/* Ponte TAY: simulação isolada e consulta autenticada às agendas da operação. */
 const TZ='America/Porto_Velho';
 const BLOCK_PREFIX='TAY HML | Bloqueios | ';
 const BOOKING_TITLE='Atendimento TAY | Teste';
@@ -91,7 +91,7 @@ function user_(c,login){
  const matched=rows.slice(1).filter(r=>r[0].trim().toLowerCase()===login);
  if(matched.length!==1)return null;
  const [,role,active,person,hash]=matched[0].map(s=>s.trim());
- if(active.toUpperCase()!=='SIM'||!['admin','recepcao','profissional','financeiro'].includes(role)||!/^[a-f0-9]{64}$/.test(hash))return null;
+ if(active.toUpperCase()!=='SIM'||!['admin','recepcao','profissional','financeiro',...REAL_ROLES].includes(role)||!/^[a-f0-9]{64}$/.test(hash))return null;
  if(role==='profissional'&&!own_(c.people,person))return null;
  return {role,person:role==='profissional'?person:'',hash};
 }
@@ -268,6 +268,15 @@ function dayOccupancy_(c,p,day,rows){
 }
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
+ const roleReal=REAL_ROLES.includes(p.role);
+ if(roleReal&&(a.action==='profile'||a.action==='real-day')){
+  const result=consultaRealTay_(c,a);
+  return a.action==='profile'?{...result,role:p.role==='admin-operacao'?'admin':'recepcao'}:result;
+ }
+ const onlyEditorial=new Set(['site-team-list','site-team-save','site-team-photo-preview','site-partner-list','site-partner-save','site-partner-photo-preview','site-blog-list','site-blog-save','site-blog-photo-preview']);
+ if(roleReal&&!onlyEditorial.has(a.action))fail_('DENIED');
+ if(roleReal)p={role:p.role==='admin-operacao'?'admin':'recepcao'};
+ if(a.action==='real-day')fail_('DENIED');
  const reception=['admin','recepcao'].includes(p.role);
  if(['site-team-list','site-team-save','site-team-photo-preview'].includes(a.action))return teamAdmin_(c,p,actor,a);
  if(['site-partner-list','site-partner-save','site-partner-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'partner',a);
@@ -755,4 +764,42 @@ function editorialPhotoPublic_(c,kind,q){
  const rec=editorialRows_(editorialTab_(c,kind,false)).find(x=>x.id===q.id&&x.rev===q.rev&&x.published);
  if(!rec||!editorialFile_(rec,slot))fail_('NOT_FOUND');
  return {jpeg:editorialPhotoRead_(kind,rec,slot)};
+}
+
+const REAL_ROLES=['admin-operacao','recepcao-operacao'];
+function agendasReaisTay_(c){
+ const tab=book_(c).getSheetByName('Agendas da operação');
+ if(!tab||tab.getLastRow()<2||tab.getLastRow()>21)fail_('UNAVAILABLE');
+ const [header,...rows]=tab.getRange(1,1,tab.getLastRow(),1).getDisplayValues().map(([id])=>id);
+ if(header!=='Agenda Google')fail_('UNAVAILABLE');
+ const ids=rows;
+ if(!Array.isArray(ids)||ids.length<1||ids.length>20||new Set(ids).size!==ids.length||
+    ids.some(id=>typeof id!=='string'||!/^[-\w]+@group\.calendar\.google\.com$/.test(id)))fail_('UNAVAILABLE');
+ const allowed=new Set(ids);
+ const owned=new Map(CalendarApp.getAllOwnedCalendars().filter(cal=>allowed.has(cal.getId())).map(cal=>[cal.getId(),cal]));
+ // Stable opaque index, never send provider identifiers or event contents to the browser.
+ return ids.map((key,i)=>{
+  const cal=owned.get(key), name=cal?.getName()||'';
+  const ok=name.startsWith('TAY | ')&&cal.getTimeZone()===TZ;
+  return {id:'agenda-'+(i+1),name:ok?name.slice(6):'Agenda '+(i+1),cal:ok?cal:null};
+ }).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+function consultaRealTay_(c,a){
+ const calendars=agendasReaisTay_(c);
+ if(a.action==='profile')return {
+  consultation:true,services:[],people:calendars.map(({id,name})=>({id,name}))
+ };
+ if(a.action!=='real-day')fail_('DENIED');
+ const w=day_(a.day).getUTCDay(), start=dateTime_(a.day,'00:00'), end=new Date(+start+86400000);
+ if(Math.abs(+start-Date.now())>92*86400000)fail_('INVALID');
+ const clinic=w===0?[]:[[480,w===6?900:1140]];
+ return {lanes:calendars.map(({id,cal})=>{
+  if(!cal)return {id,unknown:true};
+  try{
+   const busy=cal.getEvents(start,end).filter(ev=>ev.getTransparency()!==CalendarApp.EventTransparency.TRANSPARENT)
+    .map(ev=>[Math.max(0,Math.floor((+ev.getStartTime()-start)/60000)),Math.min(1440,Math.ceil((+ev.getEndTime()-start)/60000))])
+    .filter(([from,to])=>from<to);
+   return {id,work:clinic,busy};
+  }catch{return {id,unknown:true};}
+ })};
 }

@@ -60,14 +60,14 @@ function cfg(env){
   return {origin,secret,bridge,key,siteIntake:env.TAY_HML_SITE_INTAKE==='1'};
  }catch{return null;}
 }
-const unavailable='Não foi possível acessar a integração de homologação. Confira a agenda de teste antes de repetir.';
+const unavailable='Não foi possível acessar a integração da TAY. Confira a agenda antes de repetir.';
 const errors={DENIED:[403,'Este acesso não tem permissão para a operação.'],INVALID:[400,'Revise os dados da operação.'],CONFLICT:[409,'Horário ocupado ou registro alterado. Atualize e tente outro horário.'],PENDING:[409,'Operação sem confirmação. Confira a agenda antes de tentar novamente.']};
 export function makeHandler(env=process.env, fetcher=fetch){
  return async function(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   const c=cfg(env);
-  if(!c)return response(res,503,{error:'Integração de homologação ainda não configurada.'});
-  if(req.headers.host!==new URL(c.origin).host)return response(res,421,{error:'Use o endereço oficial da homologação.'});
+  if(!c)return response(res,503,{error:'Integração da TAY ainda não configurada.'});
+  if(req.headers.host!==new URL(c.origin).host)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
   const send=async data=>{
    const p=ba(JSON.stringify({...data,ts:Date.now(),nonce:nonce()}));
    const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(14000)});
@@ -123,7 +123,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
      if(slug!==undefined&&result.data?.slug===slug)return response(res,200,{data:publicBlog(result.data,true)});
     }
    }catch{}
-   return response(res,503,{error:'Conteúdo de homologação indisponível.'});
+   return response(res,503,{error:'Conteúdo da TAY indisponível.'});
   }
   if(req.method!=='POST')return response(res,405,{error:'Método não permitido.'});
   if(req.headers.origin!==c.origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
@@ -175,7 +175,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
    }
    if(op==='site-team'){
     const result=await send({kind:'site-team'});
-    if(result?.ok!==true||!Array.isArray(result.data))return response(res,503,{error:'Equipe de homologação indisponível.'});
+    if(result?.ok!==true||!Array.isArray(result.data))return response(res,503,{error:'Equipe da TAY indisponível.'});
     return response(res,200,{data:result.data.map(({name,services,instagram,photo})=>({
      name,services,instagram,
      ...(photo&&profileIdRE.test(photo.id)&&Number.isInteger(photo.rev)&&photo.rev>0?
@@ -196,7 +196,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
     return response(res,409,{error:'Já existe um cadastro com esse nome ou endereço, ou alguém editou o registro. Atualize e confira.'});
    if(result?.code==='MEDIA_UNAVAILABLE')return response(res,503,{error:'Não foi possível guardar ou carregar a imagem. Nada foi publicado com a nova imagem.'});
    if(input.action==='site-blog-save'&&result?.code==='INVALID')return response(res,400,{error:'Confira título, endereço, resumo e texto. Para publicar com imagens, preencha suas descrições.'});
-   if(result?.code==='LIMIT'&&editorialSave)return response(res,409,{error:'Limite de cadastros de homologação atingido.'});
+   if(result?.code==='LIMIT'&&editorialSave)return response(res,409,{error:'Limite de cadastros atingido.'});
    if(error)return response(res,error[0],{error:error[1]});
    return response(res,503,{error:unavailable});
   }catch{return response(res,503,{error:unavailable});}

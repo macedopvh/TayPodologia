@@ -57,7 +57,7 @@ with sync_playwright() as p:
   expect(panel.locator('#equipe-amostra img')).to_be_visible()
   panel.locator('#equipe-foto').set_input_files({'name':'nova.png','mimeType':'image/png','buffer':picture('#225550')})
   expect(panel.locator('#equipe-foto-status')).to_contain_text('Recorte pronto')
-  panel.get_by_label('Exibir no site de homologação').check()
+  panel.get_by_label('Exibir no site').check()
   panel.get_by_role('button',name='Salvar perfil').click()
   expect(panel.locator('#equipe-lista')).to_contain_text('Visível no site de teste')
   assert base64.b64decode(db['photo'])!=jpeg

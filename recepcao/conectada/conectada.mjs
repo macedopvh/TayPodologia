@@ -8,7 +8,7 @@ const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendime
 let profile=null,ctx=null,view='agenda',requestSeq=0,slotSeq=0,mutating=false,pauseActions=false;
 function node(tag,s){const n=document.createElement(tag);n.textContent=s;return n;}
 function person(id){return profile.people.find(x=>x.id===id)?.name||'Profissional';}
-function message(s){msg.textContent=s;msg.classList.toggle('aviso-discreto',['Agendas de teste consultadas.','Fila compartilhada de homologação.','Relatório de homologação.'].includes(s));}
+function message(s){msg.textContent=s;msg.classList.toggle('aviso-discreto',['Agendas de teste consultadas.','Fila de simulação.','Resumo da simulação.','Google Agenda consultado · Porto Velho'].includes(s));}
 const modos=instalarModos();
 function showRows(el,rows,render,empty){
  el.replaceChildren(...(rows.length?rows.map(render):[node('li',empty)]));
@@ -94,7 +94,17 @@ async function refresh(){
  $(key).replaceChildren(node('li','Consultando…'));
  if(target==='agenda')$('mapa').replaceChildren(node('p','Consultando agendas…'));
  try{
-  if(target==='agenda'){
+  if(target==='agenda'&&profile.consultation){
+   const day=$('dia').value;
+   $('ontem').disabled=day<=today;
+   const d=await api({action:'real-day',day});
+   if(seq!==requestSeq)return;
+   const lanes=new Map(d.lanes.map(l=>[l.id,l]));
+   const selected=profile.people.filter(x=>!$('filtro').value||$('filtro').value===x.id);
+   message('Google Agenda consultado · Porto Velho');
+   mostrarMapa($('mapa'),{day,now:agoraEmPortoVelho(),
+    people:selected.map(x=>({...x,...lanes.get(x.id)})),consultavel:false,real:true});
+  }else if(target==='agenda'){
    const d=await api({action:'day',day:$('dia').value});
    if(seq!==requestSeq)return;
    pauseActions=d.pending||d.divergence;
@@ -112,12 +122,12 @@ async function refresh(){
   }else if(target==='fila'){
    const rs=await api({action:'queue'});
    if(seq!==requestSeq)return;
-   showRows($(key),rs,listQueue,'Nenhum pedido registrado.');message('Fila compartilhada de homologação.');
+   showRows($(key),rs,listQueue,'Nenhum pedido registrado.');message('Fila de simulação.');
   }else{
    const rs=await api({action:'report',from:$('de').value,to:$('ate').value});
    if(seq!==requestSeq)return;
    showRows($(key),rs,x=>line(person(x.person),[x.service+' · '+x.total]),'Nenhum serviço concluído neste período.');
-   message('Relatório de homologação.');
+   message('Resumo da simulação.');
   }
  }catch(e){if(seq===requestSeq){$(key).replaceChildren();$('turno').hidden=true;if(target==='agenda')$('mapa').replaceChildren(node('p','Horários indisponíveis para consulta. Troque a data ou tente novamente.'));message(e.message);}}
 }
@@ -236,10 +246,19 @@ try{
  for(const n of document.querySelectorAll('[data-tab]'))n.hidden=profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
  $('voltar-modulos').hidden=profile.role!=='admin';
  $('filtro-profissional').hidden=profile.people.length<2;
- $('criar').hidden=!recepcao();$('sessao').hidden=false;$('sair').hidden=false;
+ if(profile.consultation){
+  $('contexto-agenda').textContent='Agendas reais da TAY · Somente consulta';
+  $('agenda-modos').hidden=true;
+  $('horarios-dia').setAttribute('aria-label','Intervalos sem eventos no Google Agenda');
+  $('mapa-dica').textContent='Intervalos sem eventos no horário da clínica. Verifique a jornada da profissional e a duração do serviço antes de agendar.';
+  for(const b of document.querySelectorAll('[data-tab]'))b.hidden=b.dataset.tab!=='agenda';
+  $('dia').min=today;
+  $('ontem').disabled=$('dia').value<=today;
+ }else $('contexto-agenda').textContent='Simulação. Use apenas dados fictícios.';
+ $('criar').hidden=profile.consultation||!recepcao();$('sessao').hidden=false;$('sair').hidden=false;
  tab(profile.role==='financeiro'?'relatorio':'agenda');
 }catch(e){
- message(e.status===401?'Agenda de homologação. Entre para continuar.':e.message);
+ message(e.status===401?'Entre para consultar a agenda.':e.message);
  $('entrada').hidden=false;
  $('acesso').hidden=e.status!==401;
 }

@@ -126,11 +126,11 @@ with sync_playwright() as pw:
         assert page.locator("#blog-previsao-article .blog-corpo p").nth(1).inner_text() == "<img src=x onerror=alert(1)>\nLinha preservada."
         assert not saves, "preview must not save or publish"
         page.get_by_role("button", name="Fechar prévia").click()
-        page.get_by_role("button", name="Publicar em homologação").click()
+        page.get_by_role("button", name="Publicar artigo").click()
         page.get_by_text("Descreva a capa antes de publicar.").wait_for()
         assert not saves
         page.locator("#blog-alt").fill("Faixa dourada em fundo Marsala TAY")
-        page.get_by_role("button", name="Publicar em homologação").click()
+        page.get_by_role("button", name="Publicar artigo").click()
         page.get_by_text("Descreva a imagem no texto antes de publicar.").wait_for()
         page.locator("#blog-body-alt").fill("Faixa dourada em fundo reco-reco")
         page.get_by_role("button", name="Salvar rascunho").click()
@@ -148,10 +148,10 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         if viewport["width"] == 390 and os.environ.get("TAY_BLOG_SCREENSHOTS"):
             page.screenshot(path="/tmp/tay-blog-admin-390.png", full_page=True)
-        page.get_by_role("button", name="Publicar em homologação").click()
+        page.get_by_role("button", name="Publicar artigo").click()
         page.get_by_role("button", name="Voltar", exact=True).click()
         assert len(saves) == 1, "cancel should not save"
-        page.get_by_role("button", name="Publicar em homologação").click()
+        page.get_by_role("button", name="Publicar artigo").click()
         page.get_by_role("button", name="Publicar artigo", exact=True).click()
         page.get_by_text("Artigo salvo e visível", exact=False).wait_for()
         assert saves[-1]["published"] and "photo" not in saves[-1] and "bodyPhoto" not in saves[-1]
@@ -182,7 +182,7 @@ with sync_playwright() as pw:
         public_view.get_by_text("Artigo não encontrado", exact=False).wait_for()
         page.get_by_role("button", name="Novo artigo", exact=True).click()
         page.locator("#blog-title").fill("Pauta ainda sem texto")
-        page.get_by_role("button", name="Publicar em homologação").click()
+        page.get_by_role("button", name="Publicar artigo").click()
         page.get_by_text("Preencha resumo e texto antes de publicar.").wait_for()
         page.get_by_role("button", name="Salvar rascunho").click()
         page.get_by_text("Rascunho salvo.", exact=False).wait_for()

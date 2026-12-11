@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#5C1524">
-<title>Blog | Gestão TAY Homologação</title>
+<title>Blog | Gestão TAY</title>
 <link rel="icon" href="/icons/favicon.png">
 <link rel="stylesheet" href="/pre-agendamento/marca.css">
 <link rel="stylesheet" href="/recepcao/recepcao.css">
@@ -15,13 +15,13 @@
 <script type="module" src="/gestao/gestao.mjs"></script>
 </head>
 <body class="painel-tay gestao-tay" data-modulo="blog">
-<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Homologação</strong></div></header>
+<header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Gestão da clínica</strong></div></header>
 <main class="wrap">
 <p id="gestao-msg" class="aviso" role="status" aria-live="polite">Verificando acesso à gestão…</p>
-<section id="entrada" hidden aria-label="Acesso à gestão de homologação">
+<section id="entrada" hidden aria-label="Acesso à gestão da TAY">
   <form id="acesso">
     <h2>Entrar na gestão</h2>
-    <p class="modal-dica">Use o usuário e o código de administrador da homologação.</p>
+    <p class="modal-dica">Use o usuário e o código fornecido pela administração da TAY.</p>
     <div class="campo"><label for="acesso-usuario">Usuário</label><input id="acesso-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="45" required></div>
     <div class="campo"><label for="acesso-codigo">Código de acesso</label><input id="acesso-codigo" type="password" autocomplete="current-password" maxlength="32" required></div>
     <p id="acesso-erro" class="erro" role="alert" hidden></p>
@@ -36,7 +36,7 @@
   <nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Blog</span></nav>
   <div class="gestao-intro">
     <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Blog</h1><p>Escreva artigos, prepare as imagens e confira a prévia antes de publicar.</p></div>
-    <div class="gestao-acoes"><a href="/blog/" target="_blank" rel="noopener">Ver blog de homologação ↗</a><button type="button" data-sair>Sair</button></div>
+    <div class="gestao-acoes"><a href="/blog/" target="_blank" rel="noopener">Ver blog ↗</a><button type="button" data-sair>Sair</button></div>
   </div>
   <nav class="visoes blog-menu" aria-label="Menu do blog">
     <button type="button" id="blog-menu-lista" aria-pressed="true" aria-controls="blog-tela-lista">Artigos</button>
@@ -89,20 +89,20 @@
             <button type="button" id="blog-editorial-foto-remover" hidden>Remover imagem</button>
           </fieldset>
           <div class="campo" id="blog-body-alt-bloco"><label for="blog-body-alt">Descrição da imagem no texto</label><input id="blog-body-alt" maxlength="180" placeholder="Descreva o que aparece na imagem"></div>
-          <p class="blog-observacao">JPG, PNG ou WebP de até 12 MB. A foto é recortada e reduzida antes de salvar. Use apenas imagens autorizadas e fictícias em homologação.</p>
+          <p class="blog-observacao">JPG, PNG ou WebP de até 12 MB. A foto é recortada e reduzida antes de salvar. Use apenas imagens autorizadas.</p>
         </aside>
       </div>
       <div class="blog-acoes">
         <button type="submit" id="blog-salvar" class="primario" disabled>Salvar rascunho</button>
         <button type="button" id="blog-preview">Prévia do artigo</button>
-        <button type="submit" id="blog-publicar" data-publicar disabled>Publicar em homologação</button>
+        <button type="submit" id="blog-publicar" data-publicar disabled>Publicar artigo</button>
         <button type="button" id="blog-ocultar" hidden>Tirar do ar</button>
         <button type="button" id="blog-voltar">Voltar à lista</button>
       </div>
       <p id="blog-msg" role="status" aria-live="polite"></p>
     </form>
   </section>
-  <p class="gestao-nota">Ambiente de homologação. Use somente dados fictícios. Nenhuma publicação aparece no site oficial.</p>
+  <p class="gestao-nota">Acesso restrito. As publicações ficam visíveis neste endereço.</p>
 </div>
 </main>
 <dialog id="blog-previsao" class="blog-dialog blog-dialog-preview" aria-labelledby="blog-previsao-label">

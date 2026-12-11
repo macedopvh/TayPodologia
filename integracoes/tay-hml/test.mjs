@@ -682,3 +682,29 @@ test('thumb editorial: capa, foto interna sem duplicação e reserva sem fotos',
  assert.equal((await http(hide,{cookie:sessao})).code,200);
  assert.equal((await thumb('primeira-visita')).code,404);
 });
+
+test('agenda real usa apenas calendários TAY da lista privada, e não inclui dados de pacientes',()=>{
+ const code=readFileSync(new URL('./Code.gs',import.meta.url),'utf8');
+ const now=new Date(),day=new Date(+now+86400000).toISOString().slice(0,10);
+ const agenda='p123@group.calendar.google.com', notAllowed='p456@group.calendar.google.com', wrong='p789@group.calendar.google.com';
+ const ev={getStartTime:()=>new Date(day+'T10:00:00-04:00'),getEndTime:()=>new Date(day+'T10:45:00-04:00'),getTitle:()=>assert.fail('Não deve ler o título'),getTransparency:()=> 'OPAQUE'};
+ const ids=[agenda,wrong];
+ const cal=(id,name)=>({getId:()=>id,getName:()=>name,getTimeZone:()=> 'America/Porto_Velho',getEvents:()=>[ev]});
+ const t={getLastRow:()=>ids.length+1,getRange:()=>({getDisplayValues:()=>['Agenda Google',...ids].map(id=>[id])})};
+ const context=vm.createContext({CalendarApp:{getAllOwnedCalendars:()=>[cal(agenda,'TAY | Profissional Um'),cal(notAllowed,'TAY | Excluída'),cal(wrong,'TAY HML | Teste')],EventTransparency:{TRANSPARENT:'TRANSPARENT'}},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Agendas da operação'?t:null})}});
+ vm.runInContext(code,context);
+ const view=(role,a)=>JSON.parse(JSON.stringify(context.dispatch_({sheet:'test'}, {role}, 'operador',a)));
+ const p=view('admin-operacao',{action:'profile'});
+ assert.equal(p.consultation,true);assert.equal(p.role,'admin');assert.equal(p.people.length,2);
+ assert.ok(p.people.some(x=>x.name==='Profissional Um'));
+ assert.ok(!JSON.stringify(p).includes('@'));
+ assert.throws(()=>view('admin',{action:'real-day',day}),/DENIED/);
+ assert.throws(()=>view('admin-operacao',{action:'new'}),/DENIED/);
+ assert.throws(()=>view('recepcao-operacao',{action:'queue'}),/DENIED/);
+ assert.throws(()=>view('admin-operacao',{action:'real-day',day:'2100-01-01'}),/INVALID/);
+ const lane=view('recepcao-operacao',{action:'real-day',day}).lanes.find(x=>x.id==='agenda-1');
+ assert.deepEqual(lane.busy,[[600,645]]);
+ assert.equal(view('recepcao-operacao',{action:'real-day',day}).lanes.find(x=>x.id==='agenda-2').unknown,true);
+ ids.push(agenda);
+ assert.throws(()=>view('recepcao-operacao',{action:'profile'}),/UNAVAILABLE/);
+});

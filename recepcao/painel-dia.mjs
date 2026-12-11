@@ -30,9 +30,9 @@ export function recortarVagas(blocos,{person,day,ini,fim}){
 export const faixasLivres=(expediente,ocupados,agora=0)=>
  faixasDoDia(expediente,ocupados,agora).filter(f=>f.estado==='livre');
 
-export function mostrarMapa(destino,{people,day,now,escolher,consultavel=true}){
+export function mostrarMapa(destino,{people,day,now,escolher,consultavel=true,real=false}){
  if(day<now.data){
-  destino.replaceChildren(el('p','Esta data já passou. Consulte os registros na aba Atendimentos.','mapa-vazio'));
+  destino.replaceChildren(el('p',real?'Esta data já passou. Escolha hoje ou uma data futura.':'Esta data já passou. Consulte os registros na aba Atendimentos.','mapa-vazio'));
   return;
  }
  const limite=day===now.data?minutos(now.hora):0;
@@ -60,7 +60,9 @@ export function mostrarMapa(destino,{people,day,now,escolher,consultavel=true}){
   card.append(lista);cards.push(card);
  }
  const notas=[];
- if(!cards.length&&people.length>naoConsultadas.length){
+ if(!cards.length&&people.length>naoConsultadas.length&&real){
+  notas.push(el('p','Não há intervalos sem eventos no horário da clínica para esta consulta.','mapa-vazio'));
+ }else if(!cards.length&&people.length>naoConsultadas.length){
   notas.push(el('p',people.length===1&&naoConsultadas.length===0
     ?people[0].name+' não tem horários livres nesta data. Escolha outro dia ou profissional.'
     :'Sem horários livres nas agendas consultadas. Escolha outro dia.','mapa-vazio'));

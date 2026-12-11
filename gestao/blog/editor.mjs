@@ -190,8 +190,8 @@ export function instalarBlog(api) {
     if (!validar(payload, isPublished)) return;
     if (isPublished) {
       const label = editing?.published ? 'Atualizar artigo' : 'Publicar artigo';
-      confirmar(label, 'O resultado ficará visível no blog de homologação. O site oficial não muda.',
-        () => salvar(payload, true, 'Artigo salvo e visível no blog de homologação.'));
+      confirmar(label, 'O resultado ficará visível no blog deste endereço.',
+        () => salvar(payload, true, 'Artigo salvo e visível no blog.'));
     } else void salvar(payload, false, 'Rascunho salvo. Ainda não aparece no blog.');
   });
   unpublish.addEventListener('click', () => {
