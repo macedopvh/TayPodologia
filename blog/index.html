@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/estilos/site.css">
 <link rel="stylesheet" href="/estilos/desktop-compacto.css">
-<link rel="stylesheet" href="/blog/blog.css?v=8">
+<link rel="stylesheet" href="/blog/blog.css?v=9">
 <script type="module" src="/scripts/navegacao-site.mjs"></script>
 <script type="module" src="/parceiros-site/site.mjs"></script>
-<script type="module" src="/blog/site.mjs?v=8"></script>
+<script type="module" src="/blog/site.mjs?v=9"></script>
 </head>
 <body class="tay-blog">
 <a class="blog-pular" href="#blog-conteudo">Ir para o conteúdo</a>
@@ -51,6 +51,13 @@
     <div id="blog-paginas" class="blog-paginas"></div>
   </nav>
   <article id="blog-artigo" class="blog-leitura" hidden></article>
+  <aside id="blog-agendamento" class="blog-agendamento" hidden aria-labelledby="blog-agendamento-titulo">
+    <div class="blog-agendamento-texto">
+      <h2 id="blog-agendamento-titulo">Quer marcar um atendimento?</h2>
+      <p>Peça um horário. Nossa recepção confirma a disponibilidade.</p>
+    </div>
+    <a class="btn blog-agendamento-botao" href="/pre-agendamento/">Pré-agendar <span aria-hidden="true">→</span></a>
+  </aside>
   <section id="blog-continue" class="blog-continue" hidden aria-labelledby="blog-continue-titulo">
     <div class="section-head">
       <span class="eyebrow">Blog TAY</span>

@@ -46,6 +46,16 @@
 .blog-leitura .blog-leitura-editorial{max-width:640px;margin-inline:auto}
 .blog-corpo{font-size:clamp(1rem,2vw,1.12rem);margin-top:24px}
 .blog-corpo p+p{margin-top:1.2em}
+/* Final de artigo: próximo passo antes das leituras sugeridas. */
+.blog-agendamento{max-width:780px;margin:clamp(28px,5vw,50px) auto 0;padding:clamp(17px,3vw,29px);
+  display:flex;align-items:center;justify-content:space-between;gap:18px;border:var(--border);border-radius:var(--radius-lg);
+  border-inline-start:3px solid var(--gold);background:var(--panel);box-shadow:var(--shadow)}
+.blog-agendamento h2{font-size:clamp(1.25rem,2.5vw,1.68rem);line-height:1.2}
+.blog-agendamento p{color:var(--gray-600);margin-top:.45em;font-size:.92rem;line-height:1.55}
+.blog-agendamento .blog-agendamento-botao{min-height:44px;flex:none;background:var(--wine);color:#fff;padding-inline:18px}
+.blog-agendamento .blog-agendamento-botao:hover{background:#752236}
+@media(max-width:570px){.blog-agendamento{flex-direction:column;align-items:stretch;gap:13px}
+  .blog-agendamento .blog-agendamento-botao{width:100%}}
 .blog-continue{border-top:1px solid var(--gray-300);margin-top:clamp(34px,7vw,68px);padding:clamp(27px,4vw,47px) 0 0}
 .blog-continue .section-head{margin-bottom:19px}
 nav.blog-paginacao{margin-top:clamp(25px,5vw,44px);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;color:var(--gray-600)}

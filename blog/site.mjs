@@ -44,6 +44,7 @@ async function leitura() {
     document.title = data.title + ' | Blog TAY';
     preencherArtigo(artigo,data);
     artigo.hidden = false;
+    get('blog-agendamento').hidden = false;
     mostrarSecao('blog',true);
     vazio('');
   } catch (error) {
