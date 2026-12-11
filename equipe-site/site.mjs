@@ -1,4 +1,4 @@
-import { elemento, thumb, handleInstagram } from './visual.mjs';
+import { elemento, thumb, handleInstagram, perfisPorNome } from './visual.mjs?v=3';
 import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 const PROXIMO_EM = 5000;
 
@@ -59,7 +59,7 @@ if(grid){
    const {data}=await conteudoPublico('site-team',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
    const rows=Array.isArray(data)?data.filter(p=>p&&p.published!==false&&typeof p.name==='string'&&p.name.trim()&&Array.isArray(p.services)&&p.services.length):[];
    if(rows.length){
-    grid.replaceChildren(...rows.map(p=>{
+    grid.replaceChildren(...perfisPorNome(rows).map(p=>{
      const card=elemento('article','people-card equipe-perfil'),box=elemento('div','people-copy');
      box.append(elemento('h3','',p.name),elemento('p','people-area',p.services.join(' · ')));
      const handle=handleInstagram(p.instagram);

@@ -28,7 +28,7 @@ try{
  else{
   const modulo=document.body.dataset.modulo;
   if(modulo==='equipe'){
-   const { instalarEquipe }=await import('./equipe/formulario.mjs');
+   const { instalarEquipe }=await import('./equipe/formulario.mjs?v=3');
    instalarEquipe(api).carregar();
   }else if(modulo==='parceiros'){
    const { instalarParceiros }=await import('./parceiros/formulario.mjs');

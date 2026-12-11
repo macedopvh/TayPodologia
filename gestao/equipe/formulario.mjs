@@ -1,4 +1,4 @@
-import { elemento, thumb, handleInstagram } from '../../equipe-site/visual.mjs';
+import { elemento, thumb, handleInstagram, perfisPorNome } from '../../equipe-site/visual.mjs?v=3';
 import { instalarFoto } from './foto.mjs';
 export function instalarEquipe(api){
  const get=id=>document.getElementById(id);
@@ -38,7 +38,7 @@ export function instalarEquipe(api){
     renderOptions();
     for(const input of mounted.querySelectorAll('input'))input.checked=checked.has(input.value);
    }
-   list.replaceChildren(...d.rows.map(p=>{
+   list.replaceChildren(...perfisPorNome(d.rows).map(p=>{
     const li=elemento('li','equipe-registro');
     const box=elemento('div','equipe-registro-info');
     box.append(elemento('h3','',p.name),elemento('p','',p.services.join(' · ')),elemento('span','equipe-situacao',p.published?'Visível no site de teste':'Rascunho'));

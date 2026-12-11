@@ -16,3 +16,9 @@ export function thumb(nome){
  n.append(elemento('span','',iniciais(nome)));
  return n;
 }
+
+const ordenacaoNomes = new Intl.Collator('pt-BR', { usage: 'sort', sensitivity: 'base' });
+
+export function perfisPorNome(perfis) {
+ return [...perfis].sort((a, b) => ordenacaoNomes.compare(String(a?.name ?? '').trim(), String(b?.name ?? '').trim()));
+}
