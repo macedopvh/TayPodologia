@@ -19,7 +19,7 @@
 #coworking .section-head{margin-bottom:clamp(24px,3vw,40px)}
 .coworking-carrossel{max-width:1080px;margin-inline:auto}
 .coworking-trilho{
-  --coworking-colunas:1;--coworking-espaco:clamp(12px,1.6vw,22px);
+  --coworking-colunas:2;--coworking-espaco:clamp(12px,1.6vw,22px);
   display:flex;align-items:stretch;justify-content:safe center;gap:var(--coworking-espaco);
   width:100%;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;
   overscroll-behavior-x:contain;scrollbar-width:none
@@ -29,10 +29,18 @@
   flex:0 0 min(360px,calc((100% - (var(--coworking-colunas) - 1) * var(--coworking-espaco)) / var(--coworking-colunas)));
   scroll-snap-align:start
 }
-@media (min-width:600px){.coworking-trilho{--coworking-colunas:2}}
 @media (min-width:900px){.coworking-trilho{--coworking-colunas:3}}
 #coworking .people-copy{padding:clamp(14px,1.8vw,22px)}
 #coworking .people-copy p:not(.people-area){line-height:1.5}
+@media (width < 600px){
+  .coworking-trilho{--coworking-espaco:clamp(10px,1.5vw,18px)}
+  #coworking .people-copy{padding:clamp(12px,1.9vw,20px) 10px}
+  #coworking .people-copy h3{font-size:clamp(16px,1.7vw,20px)}
+  #coworking .people-copy p{font-size:13px}
+  #coworking .people-copy .people-area{font-size:12px}
+  #coworking .parceiro-publico-acoes{width:100%;gap:6px}
+  #coworking .parceiro-publico-acoes a{width:100%;min-width:0;min-height:44px;padding:6px;font-size:12px}
+}
 .coworking-controles{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
 .coworking-controles[hidden]{display:none}
 .coworking-controles button{

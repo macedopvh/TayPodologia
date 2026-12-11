@@ -1,100 +1,113 @@
-"""Exercita o carrossel público com dados fictícios, sem escrever no ambiente."""
+"""Valida o carrossel público no celular e desktop, sem gravar dados."""
 import os
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 BASE = os.getenv("TAY_TEST_BASE", "http://127.0.0.1:9462")
+TRACK = "#parceiros-publicados"
+CONTROLS = ".coworking-controles"
+MESSAGE = "Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis."
 ROWS = [
-    {"name": f"Profissional QA {i}", "specialty": "Coloração", "bio": "Perfil fictício do Coworking.",
-     "phone": f"6990000000{i}", "instagram": f"tayqa{i}", "published": True}
+    {"name": f"Profissional QA {i}", "specialty": "Coloração e tratamentos capilares",
+     "bio": "Retrato e descrição de um perfil fictício. Cada profissional tem seus próprios contatos.",
+     "phone": f"6990000000{i}", "instagram": f"profissional.nome.extenso.qa{i}", "published": True}
     for i in range(1, 8)
-] + [{"name": "Rascunho", "specialty": "Coloração", "bio": "Não publicar.",
-      "phone": "69900000008", "published": False}]
+]
+DRAFT = dict(ROWS[0], name="Rascunho", published=False)
 
-def abrir(browser, width, rows, reduced="no-preference"):
+def abrir(browser, width, rows, reduced="reduce"):
     page = browser.new_page(viewport={"width": width, "height": 850}, reduced_motion=reduced,
                             service_workers="block", has_touch=width < 600)
-    def responder(r):
-        op = parse_qs(urlparse(r.request.url).query).get("op", [""])[0]
-        return r.fulfill(json={"data": rows if op == "site-partners" else []})
+    def responder(route):
+        op = parse_qs(urlparse(route.request.url).query).get("op", [""])[0]
+        route.fulfill(json={"data": rows if op == "site-partners" else []})
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(BASE + "/") else r.abort())
     page.route("**/api/tay-hml?*", responder)
     page.goto(BASE + "/#coworking", wait_until="domcontentloaded")
     return page
 
-TRACK = "#parceiros-publicados"
-COWORKING_WA = "Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis."
+def esperar_quadro(page, *numbers):
+    expected = [f"Profissional QA {n}" for n in numbers]
+    page.wait_for_function("""([selector, names]) => {
+        const track = document.querySelector(selector), box = track.getBoundingClientRect();
+        const visible = [...track.children].filter(card => {
+            const r = card.getBoundingClientRect();
+            return r.width > 0 && r.left >= box.left - 2 && r.right <= box.right + 2;
+        });
+        return visible.length === names.length && visible.every((card,i) =>
+            !card.inert && card.querySelector('h3').textContent === names[i]);
+    }""", arg=[TRACK, expected], timeout=8500)
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ["CHROMIUM"], args=["--no-sandbox", "--disable-dev-shm-usage"])
-    for width, cols in ((320, 1), (390, 1), (768, 2), (980, 3), (1440, 3)):
-        vazia = abrir(browser, width, [])
-        expect(vazia.locator("#coworking")).to_be_hidden()
-        largura_base = vazia.evaluate("document.documentElement.scrollWidth")
-        vazia.close()
-        page = abrir(browser, width, ROWS)
-        track = page.locator(TRACK)
+    for width, cols in ((320, 2), (360, 2), (390, 2), (430, 2), (599, 2), (600, 2), (768, 2), (899, 2), (900, 3), (1440, 3)):
+        empty = abrir(browser, width, [])
+        expect(empty.locator("#coworking")).to_be_hidden()
+        base_width = empty.evaluate("document.documentElement.scrollWidth")
+        empty.close()
+        page = abrir(browser, width, ROWS + [DRAFT])
         secao = page.locator("#coworking")
-        expect(track.locator("article")).to_have_count(7)
-        expect(secao.get_by_text("Rascunho")).to_have_count(0)
-        expect(secao.locator(".coworking-controles")).to_be_visible()
-        track.scroll_into_view_if_needed()
-        m = track.evaluate("""el=>{
-            const box=el.getBoundingClientRect();
-            const showing=[...el.children].filter(c=>{const r=c.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1});
-            return {showing:showing.length, scroll:el.scrollWidth>el.clientWidth,
-                    tops:[...el.children].map(c=>c.offsetTop), snap:getComputedStyle(el).scrollSnapType};
-        }""")
-        assert m["showing"] == cols and m["scroll"] and len(set(m["tops"])) == 1 and m["snap"] == "x mandatory", m
-        assert page.evaluate("document.documentElement.scrollWidth") <= largura_base
-        assert track.evaluate("el=>el.getBoundingClientRect().right") <= width
-        first=track.locator("article").first
-        links = track.locator('a.parceiro-whatsapp-link').evaluate_all("(items)=>items.map(a=>a.href)")
-        assert len(links) == 7
-        for i, href in enumerate(links, 1):
-            parsed = urlparse(href)
-            assert parsed.netloc == "wa.me" and parsed.path == f"/556990000000{i}", parsed
-            assert parse_qs(parsed.query) == {"text": [COWORKING_WA]}, parsed
+        track = page.locator(TRACK)
+        expect(track.locator("article:not([data-carrossel-copia])")).to_have_count(7)
+        expect(track.get_by_text("Rascunho")).to_have_count(0)
+        expect(secao.locator(CONTROLS)).to_be_visible()
+        esperar_quadro(page, *range(1, cols + 1))
+        info = track.evaluate("""el=>({
+            width:document.documentElement.scrollWidth,
+            right:el.getBoundingClientRect().right,
+            tops:new Set([...el.children].map(c=>c.offsetTop)).size,
+            overflow:el.scrollWidth>el.clientWidth,
+            snap:getComputedStyle(el).scrollSnapType
+        })""")
+        assert info["width"] <= base_width and info["right"] <= width, (width, base_width, info)
+        assert info["tops"] == 1 and info["overflow"] and info["snap"] == "x mandatory"
+        first = track.get_by_role("article").filter(has_text="Profissional QA 1")
+        wa = first.get_by_role("link", name="Agendar pelo WhatsApp de Profissional QA 1")
+        ig = first.get_by_role("link", name="Instagram de Profissional QA 1")
+        parsed = urlparse(wa.get_attribute("href"))
+        assert (parsed.netloc, parsed.path) == ("wa.me", "/5569900000001")
+        assert parse_qs(parsed.query) == {"text": [MESSAGE]}
+        expect(ig).to_have_attribute("href", "https://www.instagram.com/profissional.nome.extenso.qa1/")
+        assert first.locator(".people-copy p").last.inner_text().endswith("próprios contatos.")
+        if width < 600:
+            assert wa.bounding_box()["height"] >= 44 and ig.bounding_box()["height"] >= 44
         assert page.locator("#faq [data-tay-duvidas]").get_attribute("href") == "https://wa.me/5569999993889"
-        expect(first.get_by_role("link", name="Instagram de Profissional QA 1")).to_have_attribute("href", "https://www.instagram.com/tayqa1/")
-        expect(first.locator(".people-photo span")).to_have_text("P1")
-        if width == 390:
-            page.mouse.move(2, 2)
-            page.wait_for_function("(s)=>document.querySelector(s).scrollLeft>8", arg=TRACK, timeout=8500)
-            secao.get_by_role("button", name="Pausar avanço automático").click()
-            page.wait_for_timeout(700)
-            stopped=track.evaluate("el=>el.scrollLeft")
-            page.wait_for_timeout(5150)
-            assert abs(track.evaluate("el=>el.scrollLeft")-stopped)<=2
-            secao.get_by_role("button", name="Retomar avanço automático").click()
-            page.mouse.move(2,2)
-            page.wait_for_function("([s,n])=>Math.abs(document.querySelector(s).scrollLeft-n)>6", arg=[TRACK,stopped], timeout=8500)
-        else:
-            secao.get_by_role("button", name="Próximos perfis do Coworking").click()
-            page.wait_for_function("(s)=>document.querySelector(s).scrollLeft>8", arg=TRACK)
-            secao.get_by_role("button", name="Perfis anteriores do Coworking").click()
-            page.wait_for_function("(s)=>document.querySelector(s).scrollLeft<2", arg=TRACK)
+        secao.get_by_role("button", name="Perfis anteriores do Coworking").click()
+        esperar_quadro(page, 7, *range(1, cols))
+        secao.get_by_role("button", name="Próximos perfis do Coworking").click()
+        esperar_quadro(page, *range(1, cols + 1))
+        print(f"{width}px: {cols} cards completos, emenda circular e links OK")
         page.close()
-        print(f"{width}px: {cols} cards, rolagem, links e rascunhos OK")
 
-    page = abrir(browser, 1440, ROWS[:3])
-    expect(page.locator(TRACK).locator("article")).to_have_count(3)
-    expect(page.locator(".coworking-controles")).to_be_hidden()
-    assert not page.locator(TRACK).evaluate("el=>el.scrollWidth>el.clientWidth")
-    page.close()
+    for width, count in ((320, 1), (390, 2), (1440, 3)):
+        page = abrir(browser, width, ROWS[:count])
+        esperar_quadro(page, *range(1, count + 1))
+        expect(page.locator(CONTROLS)).to_be_hidden()
+        track = page.locator(TRACK)
+        assert track.evaluate("el => el.scrollWidth <= el.clientWidth")
+        if count == 1:
+            assert track.evaluate("""el=>{
+                const card=el.firstElementChild.getBoundingClientRect(), box=el.getBoundingClientRect();
+                return Math.abs((card.left+card.right)-(box.left+box.right))<2;
+            }""")
+        page.close()
 
-    page=abrir(browser,390,[])
+    page = abrir(browser, 390, [])
     expect(page.locator("#coworking")).to_be_hidden()
     expect(page.locator('#main-nav [data-when-section="coworking"]')).to_be_hidden()
     page.close()
 
-    page=abrir(browser,390,ROWS,reduced="reduce")
-    track=page.locator(TRACK)
-    track.scroll_into_view_if_needed()
-    expect(page.get_by_role("button", name="Retomar avanço automático")).to_be_visible()
-    assert track.evaluate("el=>el.scrollLeft") == 0
-    page.get_by_role("button", name="Perfis anteriores do Coworking").click()
-    assert track.evaluate("el=>el.scrollWidth-el.clientWidth-el.scrollLeft") <= 2
-    page.get_by_role("button", name="Próximos perfis do Coworking").click()
-    assert track.evaluate("el=>el.scrollLeft") <= 2
-    print("Seção vazia, 3 perfis estáticos e preferência por movimento reduzido OK.")
+    page = abrir(browser, 390, ROWS[:3], reduced="no-preference")
+    page.locator(TRACK).scroll_into_view_if_needed()
+    page.mouse.move(2, 2)
+    esperar_quadro(page, 1, 2)
+    esperar_quadro(page, 2, 3)
+    esperar_quadro(page, 3, 1)
+    esperar_quadro(page, 1, 2)
+    page.get_by_role("button", name="Pausar avanço automático").click()
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_timeout(5200)
+    esperar_quadro(page, 1, 2)
+    page.close()
+    print("Seção vazia, poucos perfis, movimento reduzido e avanço circular automático OK.")
     browser.close()
