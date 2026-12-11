@@ -61,10 +61,12 @@
 <link rel="stylesheet" href="/parceiros-site/parceiros.css">
 <script type="module" src="/parceiros-site/site.mjs"></script>
 <link rel="stylesheet" href="/blog/blog.css?v=11">
+<link rel="stylesheet" href="/estilos/jornada.css?v=1">
 <script type="module" src="/scripts/navegacao-site.mjs"></script>
 <script type="module" src="/blog/vitrine.mjs?v=10"></script>
 </head>
-<body>
+<body class="tay-home-page">
+<a class="tay-pular" href="#conteudo">Ir para o conteúdo</a>
 
 <header>
   <div class="container">
@@ -72,7 +74,7 @@
       <!--<img src="images/logo.png" alt="Tay Podologia e Estética">-->
       <div class="brand-name">TAY<span>Podologia &amp; Estética</span></div>
     </a>
-    <nav id="main-nav" aria-label="Navegação principal"><a href="#servicos">Serviços</a><a href="#coworking" hidden data-when-section="coworking">Coworking</a><a href="#sobre">Sobre</a><a href="#seguranca">Biossegurança</a><a href="#avaliacoes">Avaliações</a><a href="/blog/" hidden data-when-section="blog">Blog</a><a href="#localizacao">Localização</a></nav>
+    <nav id="main-nav" aria-label="Navegação principal"><a href="#servicos">Serviços</a><a href="#sobre">A clínica</a><a href="#seguranca">Biossegurança</a><a href="#avaliacoes">Avaliações</a><a href="#coworking" hidden data-when-section="coworking">Coworking</a><a href="/blog/" hidden data-when-section="blog">Blog</a><a href="#localizacao">Como chegar</a></nav>
     <a class="btn btn-whatsapp" href="pre-agendamento/">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
       Pré-agendar
@@ -81,57 +83,81 @@
   </div>
 </header>
 
-<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Saúde · Beleza · Bem-estar</div><h1>Cuidar de você é a nossa especialidade.</h1><p class="lead">Podologia em Porto Velho, estética e beleza com segurança, qualidade e acolhimento.</p><a class="btn btn-whatsapp" href="pre-agendamento/">Pedir um horário</a><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="images/tay-retrato-aprovado.webp" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">Fotografia aprovada — aguardando inclusão do arquivo</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
+<main id="conteudo" class="tay-home" tabindex="-1">
+<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Podologia em Porto Velho</div><h1>Cuidado que começa pelos pés.</h1><p class="lead">Da avaliação podológica aos cuidados com mãos e pés, encontre atendimento especializado e acolhedor na TAY.</p><a class="btn btn-whatsapp" href="pre-agendamento/">Pré-agendar</a><a class="hero-explorar" href="#servicos">Conheça nossos serviços <span aria-hidden="true">↓</span></a><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="images/tay-retrato-aprovado.webp" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">Fotografia aprovada — aguardando inclusão do arquivo</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
 
-<section class="highlights" id="destaques">
-  <div class="slider">
-    <div class="slide active"><img src="images/espaco-1-HIi41lai.jpg" alt="Espaço Tay Podologia e Estética"></div>
-    <div class="slide"><img src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia"></div>
-    <div class="slide"><img src="images/podologia-3-BoGeTuQv.jpg" alt="Recepção Tay Podologia e Estética"></div>
-    <div class="slide"><img src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento de estética"></div>
-    <div class="slide"><img src="images/espaco-3-C7RHVuAM.jpg" alt="Sala de manicure e pedicure"></div>
-    <div class="slide"><img src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés"></div>
-
-    <div class="slide-caption">
-      <div class="container">
-        <div class="eyebrow">Destaques do espaço</div>
-        <h3 id="slide-title">Estrutura completa para o seu cuidado, do início ao fim</h3>
+<section id="servicos" aria-labelledby="servicos-titulo">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow">Cuidado especializado</div>
+      <h2 id="servicos-titulo">Nossos serviços</h2>
+      <p>Conheça a podologia da TAY, os cuidados com mãos e pés e os atendimentos de beleza que você encontra no nosso espaço.</p>
+    </div>
+    <div class="tay-servicos-destaque">
+      <article class="tay-servico-principal">
+        <img src="/images/podologia-1-CHHiCI4d.jpg" alt="" loading="lazy" decoding="async">
+        <div class="tay-servico-info">
+          <span class="tay-servico-tag">Especialidade da TAY</span>
+          <h3>Podologia</h3>
+          <p>Avaliação individual e cuidados especializados com a saúde dos pés.</p>
+          <div class="tay-servico-acoes"><a class="btn btn-gold" href="/pre-agendamento/?servico=podologia">Pré-agendar podologia</a><a class="tay-link-texto" href="/podologia.html">Conhecer a podologia <span aria-hidden="true">→</span></a></div>
+        </div>
+      </article>
+      <article class="tay-servico-maos">
+        <img src="/images/unhas-1-Bn9kZRAY.jpg" alt="" loading="lazy" decoding="async">
+        <div class="tay-servico-info">
+          <h3>Mãos e pés</h3>
+          <p>Manicure, pedicure, blindagem e cuidados em gel.</p>
+          <div class="tay-servico-acoes"><a class="btn btn-outline" href="/pre-agendamento/?servico=maos-e-pes">Pedir um horário</a><a class="tay-link-texto" href="/maos-e-pes.html">Ver detalhes <span aria-hidden="true">→</span></a></div>
+        </div>
+      </article>
+    </div>
+    <div class="tay-beleza">
+      <div class="tay-beleza-topo"><div><div class="eyebrow">Atendimentos independentes</div><h3>Beleza no mesmo espaço</h3></div>
+      <a class="tay-link-texto" href="#coworking" hidden data-when-section="coworking">Conheça o Coworking <span aria-hidden="true">→</span></a></div>
+      <div class="tay-beleza-grid">
+        <article class="tay-beleza-card"><a href="/estetica.html" aria-label="Conhecer o serviço: Estética"><img src="images/estetica-new-2-BKLKlbty.jpg" alt="" loading="lazy" decoding="async"><div><h4>Estética</h4><p>Cuidados estéticos personalizados.</p><span aria-hidden="true">Ver detalhes →</span></div></a></article>
+        <article class="tay-beleza-card"><a href="/cilios-e-sobrancelhas.html" aria-label="Conhecer o serviço: Cílios e sobrancelhas"><img src="images/estetica-new-1-CTnP6gMT.jpg" alt="" loading="lazy" decoding="async"><div><h4>Cílios e sobrancelhas</h4><p>Design e extensão de cílios.</p><span aria-hidden="true">Ver detalhes →</span></div></a></article>
+        <article class="tay-beleza-card"><a href="/cabelos.html" aria-label="Conhecer o serviço: Cabelos"><img src="images/cabelos-BI07bKHF.jpg" alt="" loading="lazy" decoding="async"><div><h4>Cabelos</h4><p>Beleza e cuidados capilares.</p><span aria-hidden="true">Ver detalhes →</span></div></a></article>
+        <article class="tay-beleza-card"><a href="/maquiagem.html" aria-label="Conhecer o serviço: Maquiagem"><img src="/images/maquiagem-ilustrativa-pexels-29692121.jpg" alt="Imagem ilustrativa de aplicação de maquiagem" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><h4>Maquiagem</h4><p>Beleza para momentos especiais.</p><span aria-hidden="true">Ver detalhes →</span></div></a></article>
       </div>
     </div>
-    <button class="slider-nav prev" aria-label="Anterior">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-    <button class="slider-nav next" aria-label="Próxima">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-    </button>
-    <div class="slider-dots"></div>
   </div>
 </section>
-
-<section id="servicos"><div class="container"><div class="section-head center"><div class="eyebrow">Especialidades</div><h2>Nossos serviços</h2></div><div class="services-grid"><article class="editorial-tile"><img src="images/podologia-1-CHHiCI4d.jpg" alt="" loading="lazy"><div><h3>Podologia</h3><p>Cuidados especializados com a saúde dos pés.</p><a href="pre-agendamento/?servico=podologia">Pedir horário →</a></div></article><article class="editorial-tile"><img src="images/unhas-1-Bn9kZRAY.jpg" alt="" loading="lazy"><div><h3>Mãos e Pés</h3><p>Manicure, pedicure, blindagem e gel.</p><a href="pre-agendamento/?servico=maos-e-pes">Pedir horário →</a></div></article><article class="editorial-tile"><img src="images/estetica-new-2-BKLKlbty.jpg" alt="" loading="lazy"><div><h3>Estética</h3><p>Cuidados estéticos personalizados.</p><a href="#coworking" hidden data-when-section="coworking">Conhecer profissionais →</a></div></article><article class="editorial-tile"><img src="images/estetica-new-1-CTnP6gMT.jpg" alt="" loading="lazy"><div><h3>Cílios e Sobrancelhas</h3><p>Design e extensão de cílios.</p><a href="#coworking" hidden data-when-section="coworking">Conhecer profissionais →</a></div></article><article class="editorial-tile"><img src="images/cabelos-BI07bKHF.jpg" alt="" loading="lazy"><div><h3>Cabelos</h3><p>Beleza e cuidados capilares.</p><a href="#coworking" hidden data-when-section="coworking">Conhecer profissionais →</a></div></article><article class="editorial-tile"><img src="https://images.pexels.com/photos/29692121/pexels-photo-29692121.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Imagem ilustrativa de aplicação de maquiagem com pincel" loading="lazy" referrerpolicy="no-referrer"><div><h3>Maquiagem</h3><p>Beleza para momentos especiais.</p><a href="#coworking" hidden data-when-section="coworking">Conhecer profissionais →</a></div></article></div></div></section>
 
 <section class="about" id="sobre">
   <div class="container about-grid">
     <div class="about-copy" data-reveal>
       <div class="eyebrow">Sobre a clínica</div>
-      <h2 style="font-size:clamp(1.9rem,3.4vw,2.5rem); margin-bottom:20px;">Cuidando do bem-estar de Porto Velho desde 2020</h2>
-        <p>Sua saúde e beleza integradas em um só lugar. Oferecemos o melhor da <strong>podologia clínica</strong>, além de <strong>cuidados capilares, estética facial e design do olhar</strong> personalizados.</p>
-        <p>Nossa missão é unir <strong>técnica, conforto e segurança</strong> — garantindo pontualidade e atendimento humanizado do início ao fim.</p>
-      <a class="btn btn-outline" href="#ambientes" style="margin-top:8px;">Conhecer o espaço</a>
+      <h2>Cuidado de perto, em Porto Velho</h2>
+      <p>Desde 2020, a TAY recebe quem busca cuidado especializado com os pés. Cada atendimento começa pela escuta para entender como podemos ajudar.</p>
+      <p>Além da nossa equipe de podologia, mãos e pés, o espaço reúne atendimentos independentes de estética e beleza.</p>
+      <div class="tay-sobre-links">
+        <a class="btn btn-outline" href="#ambientes">Conhecer o espaço</a>
+        <a class="tay-link-texto" href="#equipe" hidden data-when-section="equipe">Conheça a equipe <span aria-hidden="true">→</span></a>
+      </div>
     </div>
     <div class="about-media" data-reveal>
-      <a href="#" target="_blank" rel="noopener noreferrer"><img src="images/podologia-3-BoGeTuQv.jpg" alt="Sala de atendimento podológico da Tay"></a>
-      <a href="#" target="_blank" rel="noopener noreferrer"><img src="images/estetica-new-3-v2U0sOpI.jpg" alt="Espaço da clínica 2"></a>
+      <a href="/images/podologia-3-BoGeTuQv.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/podologia-3-BoGeTuQv.jpg" alt="Sala de atendimento podológico da Tay" loading="lazy" decoding="async"></a>
+      <a href="/images/espaco-3-C7RHVuAM.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/espaco-3-C7RHVuAM.jpg" alt="Recepção da Tay" loading="lazy" decoding="async"></a>
     </div>
   </div>
 </section>
+
+<section id="equipe" class="people-section" hidden aria-labelledby="equipe-titulo"><div class="container"><div class="section-head center"><div class="eyebrow">Nossa equipe</div><h2 id="equipe-titulo">Profissionais que cuidam de você</h2><p>Conheça as especialidades da equipe que atende pela Tay Podologia &amp; Estética.</p></div><div class="equipe-carrossel">
+      <div id="equipe-publicada" class="equipe-trilho" role="group" aria-label="Perfis profissionais"></div>
+      <div class="equipe-controles" role="group" aria-label="Controles do carrossel de profissionais" hidden>
+        <button type="button" data-equipe-anterior aria-controls="equipe-publicada" aria-label="Perfis anteriores"><span aria-hidden="true">‹</span></button>
+        <button type="button" data-equipe-pausa aria-controls="equipe-publicada">Pausar</button>
+        <button type="button" data-equipe-proximo aria-controls="equipe-publicada" aria-label="Próximos perfis"><span aria-hidden="true">›</span></button>
+      </div>
+    </div></div></section>
 
 <section class="diff-section" id="diferenciais">
   <div class="container">
     <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
       <div class="eyebrow" style="justify-content:center;">Diferenciais</div>
-      <h2>Por que nos escolher</h2>
-      <p>Excelência, dedicação e consistência em cada detalhe do atendimento.</p>
+      <h2>O cuidado nos detalhes</h2>
     </div>
     <div class="diff-grid">
       <div class="diff-card" data-reveal>
@@ -158,14 +184,9 @@
   </div>
 </section>
 
-<section id="seguranca" class="safety"><div class="container"><div class="section-head"><div class="eyebrow">Biossegurança</div><h2>Seu cuidado começa pela nossa responsabilidade</h2></div><div class="diff-grid"><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="5"/><path d="M17 8h1m-1 4h1M6 20v2m12-2v2"/></svg></div><h3>Esterilização em autoclave</h3><p>Instrumentais submetidos a processos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg></div><h3>Controle de esterilização</h3><p>Monitoramento e controle dos ciclos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h8v3h-5v4l5 4v7H6v-7l4-4V6H9zM19 5h2m-2 3 3 1M3 5h2"/></svg></div><h3>Higienização dos ambientes</h3><p>Limpeza e desinfecção das áreas de atendimento.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg></div><h3>Gestão responsável de resíduos</h3><p>Descarte seguro e destinação responsável.</p></article></div></div></section><section id="equipe" class="people-section" hidden aria-labelledby="equipe-titulo"><div class="container"><div class="section-head center"><div class="eyebrow">Nossa equipe</div><h2 id="equipe-titulo">Profissionais que cuidam de você</h2><p>Conheça as especialidades da equipe que atende pela Tay Podologia &amp; Estética.</p></div><div class="equipe-carrossel">
-      <div id="equipe-publicada" class="equipe-trilho" role="group" aria-label="Perfis profissionais"></div>
-      <div class="equipe-controles" role="group" aria-label="Controles do carrossel de profissionais" hidden>
-        <button type="button" data-equipe-anterior aria-controls="equipe-publicada" aria-label="Perfis anteriores"><span aria-hidden="true">‹</span></button>
-        <button type="button" data-equipe-pausa aria-controls="equipe-publicada">Pausar</button>
-        <button type="button" data-equipe-proximo aria-controls="equipe-publicada" aria-label="Próximos perfis"><span aria-hidden="true">›</span></button>
-      </div>
-    </div></div></section><section id="coworking" class="people-section partners-section" hidden aria-labelledby="coworking-titulo"><span id="parceiros" aria-hidden="true"></span><div class="container"><div class="section-head center"><h2 id="coworking-titulo">Coworking de Beleza</h2><p>Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.</p></div><div class="people-grid" id="parceiros-publicados"></div></div></section><section id="avaliacoes">
+<section id="seguranca" class="safety"><div class="container"><div class="section-head"><div class="eyebrow">Biossegurança</div><h2>Segurança em cada atendimento</h2><p>Do preparo da sala ao descarte dos materiais, cada etapa faz parte do nosso cuidado.</p></div><div class="diff-grid"><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="5"/><path d="M17 8h1m-1 4h1M6 20v2m12-2v2"/></svg></div><h3>Esterilização em autoclave</h3><p>Instrumentais submetidos a processos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg></div><h3>Controle de esterilização</h3><p>Monitoramento e controle dos ciclos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h8v3h-5v4l5 4v7H6v-7l4-4V6H9zM19 5h2m-2 3 3 1M3 5h2"/></svg></div><h3>Higienização dos ambientes</h3><p>Limpeza e desinfecção das áreas de atendimento.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg></div><h3>Gestão responsável de resíduos</h3><p>Descarte seguro e destinação responsável.</p></article></div></div></section>
+
+<section id="avaliacoes">
   <div class="container">
     <div class="reviews-top" data-reveal>
       <div class="section-head" style="margin-bottom:0;">
@@ -227,12 +248,39 @@
   </div>
 </section>
 
+<section class="highlights" id="destaques" aria-labelledby="destaques-titulo">
+  <div class="container"><div class="section-head tay-destaques-cabecalho"><div class="eyebrow">Por dentro da TAY</div><h2 id="destaques-titulo">Um espaço para cuidar de você</h2></div>
+  <div class="slider" role="group" aria-label="Fotos em destaque da TAY">
+    <div class="slide active"><img loading="lazy" decoding="async" src="images/espaco-1-HIi41lai.jpg" alt="Espaço Tay Podologia e Estética"></div>
+    <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia"></div>
+    <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-3-BoGeTuQv.jpg" alt="Sala de atendimento podológico da Tay"></div>
+    <div class="slide"><img loading="lazy" decoding="async" src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento de estética"></div>
+    <div class="slide"><img loading="lazy" decoding="async" src="images/espaco-3-C7RHVuAM.jpg" alt="Recepção da Tay"></div>
+    <div class="slide"><img loading="lazy" decoding="async" src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés"></div>
+
+    <div class="slide-caption">
+      <div class="container">
+        <div class="eyebrow">Veja de perto</div>
+        <h3 id="slide-title">Bem-vindo ao nosso espaço</h3>
+        <a class="tay-link-texto" href="#ambientes">Ver todos os ambientes <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <button class="slider-nav prev" aria-label="Anterior">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button class="slider-nav next" aria-label="Próxima">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <div class="slider-dots" role="group" aria-label="Escolher foto em destaque"></div><button class="tay-fotos-pausa" type="button" aria-label="Pausar fotos em destaque">Ⅱ</button>
+  </div></div>
+</section>
+
 <section class="gallery-section" id="ambientes">
   <div class="container">
     <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
       <div class="eyebrow" style="justify-content:center;">Conheça o espaço</div>
       <h2>Nossos ambientes</h2>
-      <p>Cada sala foi pensada para o seu conforto, do momento em que você chega até o atendimento.</p>
+      <p>Passe pelas fotos para conhecer a recepção e os espaços de atendimento.</p>
     </div>
     <div class="amb-nav" data-reveal>
       <button class="amb-prev" aria-label="Fotos anteriores">
@@ -317,6 +365,8 @@
   </div>
 </section>
 
+<section id="coworking" class="people-section partners-section" hidden aria-labelledby="coworking-titulo"><span id="parceiros" aria-hidden="true"></span><div class="container"><div class="section-head center"><h2 id="coworking-titulo">Coworking de Beleza</h2><p>Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.</p></div><div class="people-grid" id="parceiros-publicados"></div></div></section>
+
 <section id="blog" class="blog-vitrine" hidden aria-labelledby="blog-vitrine-titulo">
   <div class="container">
     <div class="blog-vitrine-cabecalho">
@@ -342,7 +392,7 @@
           <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
           <div>
             <h4>Endereço</h4>
-            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">Porto Velho – RO<br>(toque para abrir no Google Maps)</a>
+            <a href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer">Rua Paulo Leal, 1072 · Nossa Senhora das Graças<br>Porto Velho – RO <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="info-row">
@@ -359,7 +409,7 @@
             <p>(69) 99999-3889</p>
           </div>
         </div>
-        <a class="btn btn-whatsapp" style="margin-top:8px; width:fit-content;" href="/pre-agendamento/">
+        <a class="btn btn-gold" style="margin-top:8px; width:fit-content;" href="/pre-agendamento/">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
           Pré-agendar
         </a>
@@ -380,9 +430,12 @@
       </a>
     </div>
   </div>
-</section><section class="final-cta" id="agendamento">
+</section>
+
+<section class="final-cta" id="agendamento">
   <div class="container">
-    <h2>Agende seu atendimento</h2>
+    <div class="eyebrow">Pré-agendamento</div>
+    <h2>Seu próximo cuidado começa aqui</h2>
     <p>Peça um horário para podologia, mãos ou pés. A recepção confirma a disponibilidade pelo WhatsApp.</p>
     <div class="final-cta-ctas">
       <a class="btn btn-gold" href="pre-agendamento/">
@@ -396,6 +449,7 @@
     </div>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="container">
@@ -447,13 +501,12 @@
   document.getElementById('year').textContent = new Date().getFullYear();
 
   (function(){
-    const selector='[data-reveal], body > section:not(.hero):not(.highlights) .section-head, .services-grid > article, .people-grid > article, .safety .diff-card, .faq-list > details, .final-cta > .container';
+    const selector='[data-reveal], .tay-home > section:not(.hero):not(.highlights) .section-head, .people-grid > article, .safety .diff-card, .faq-list > details, .final-cta > .container';
     const elements=Array.from(document.querySelectorAll(selector)).filter(el=>!el.parentElement.closest(selector));
     if(!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const observer=new IntersectionObserver(entries=>{
-      entries.forEach(({target,isIntersecting,boundingClientRect})=>{
-        if(isIntersecting){target.classList.remove('tay-exit');target.classList.add('in');}
-        else {target.classList.remove('in');target.classList.toggle('tay-exit',boundingClientRect.bottom<=0);}
+      entries.forEach(({target,isIntersecting})=>{
+        if(isIntersecting){target.classList.add('in');observer.unobserve(target);}
       });
     },{threshold:0,rootMargin:'0px 0px 0px 0px'});
     elements.forEach(el=>{
@@ -469,46 +522,51 @@
     document.querySelector('header').style.boxShadow = window.scrollY > 20 ? '0 8px 20px -14px rgba(32,25,26,0.3)' : 'none';
   });
 
-  /* ---------- Slider ---------- */
+  /* As fotos mudam só quando o bloco está visível e podem ser pausadas. */
   (function(){
-    const slides = document.querySelectorAll('.slide');
-    const dotsWrap = document.querySelector('.slider-dots');
+    const box = document.querySelector('#destaques .slider');
+    const slides = [...box.querySelectorAll('.slide')];
+    const dotsWrap = box.querySelector('.slider-dots');
     const titleEl = document.getElementById('slide-title');
-    const captions = [
-      'Estrutura completa para o seu cuidado, do início ao fim',
-      'Atendimento técnico em podologia clínica',
-      'Salas equipadas para procedimentos com conforto',
-      'Estética avançada com produtos de qualidade',
-      'Recepção pensada para o seu bem-estar',
-      'Espaço dedicado a manicure e pedicure'
-    ];
-    let current = 0;
-    let timer;
-
-    slides.forEach((_, i)=>{
-      const b = document.createElement('button');
-      if(i===0) b.classList.add('active');
-      b.addEventListener('click', ()=>goTo(i));
+    const toggle = box.querySelector('.tay-fotos-pausa');
+    const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
+    const captions = ['Bem-vindo ao nosso espaço','O cuidado começa pelos pés','Um olhar sobre a sala de podologia',
+      'Cuidados estéticos no espaço','Conheça a recepção','Tempo para cuidar dos seus pés'];
+    let current = 0, timer, visivel = false, pausado = reduzido.matches;
+    function resetTimer(){
+      clearTimeout(timer);
+      if(visivel && !pausado && !document.hidden)timer=setTimeout(()=>goTo(current+1),5500);
+    }
+    const dots = slides.map((_,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.setAttribute('aria-label','Foto '+(i+1)+': '+captions[i]);
+      b.addEventListener('click',()=>goTo(i));
       dotsWrap.appendChild(b);
+      return b;
     });
-    const dots = dotsWrap.querySelectorAll('button');
-
     function goTo(i){
-      slides[current].classList.remove('active');
-      dots[current].classList.remove('active');
-      current = (i + slides.length) % slides.length;
-      slides[current].classList.add('active');
-      dots[current].classList.add('active');
-      titleEl.textContent = captions[current] || captions[0];
+      current=(i+slides.length)%slides.length;
+      slides.forEach((s,j)=>{s.classList.toggle('active',j===current);s.setAttribute('aria-hidden',String(j!==current));});
+      dots.forEach((b,j)=>{b.classList.toggle('active',j===current);b.setAttribute('aria-pressed',String(j===current));});
+      titleEl.textContent=captions[current];
       resetTimer();
     }
-    function resetTimer(){
-      clearInterval(timer);
-      timer = setInterval(()=>goTo(current+1), 5000);
+    function atualizarPausa(){
+      toggle.textContent=pausado?'▶':'Ⅱ';
+      toggle.setAttribute('aria-label',pausado?'Retomar fotos em destaque':'Pausar fotos em destaque');
+      resetTimer();
     }
-    document.querySelector('.slider-nav.prev').addEventListener('click', ()=>goTo(current-1));
-    document.querySelector('.slider-nav.next').addEventListener('click', ()=>goTo(current+1));
-    resetTimer();
+    box.querySelector('.slider-nav.prev').addEventListener('click',()=>goTo(current-1));
+    box.querySelector('.slider-nav.next').addEventListener('click',()=>goTo(current+1));
+    toggle.addEventListener('click',()=>{pausado=!pausado;atualizarPausa();});
+    document.addEventListener('visibilitychange',resetTimer);
+    reduzido.addEventListener('change',()=>{if(reduzido.matches)pausado=true;atualizarPausa();});
+    if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+      visivel=entry.isIntersecting&&entry.intersectionRatio>=.3;resetTimer();
+    },{threshold:.3}).observe(box);
+    goTo(0);
+    atualizarPausa();
   })();
 
   /* ---------- Ambientes carousel ---------- */
@@ -576,6 +634,6 @@
   })();
 </script>
 
-<dialog id="service-modal"><div class="service-modal-bar"><span>TAY · Especialidades</span><button type="button" class="service-modal-close" aria-label="Fechar detalhes" autofocus>×</button></div><section data-service="podologia" hidden><img class="service-modal-photo" src="images/podologia-1-CHHiCI4d.jpg" alt="Podologia" loading="lazy"><div class="service-modal-content"><h2 id="service-title-0">Podologia em Porto Velho</h2><p>Avaliação individual e cuidados especializados com a saúde dos pés. Converse com nossa equipe sobre desconfortos, alterações nas unhas e cuidados preventivos.</p><h3>Atendimento na Tay</h3><p>Consulte nossa equipe para conhecer as opções e reservar seu horário.</p><a class="btn btn-gold" href="pre-agendamento/?servico=podologia">Pré-agendar</a></div></section><section data-service="maos-e-pes" hidden><img class="service-modal-photo" src="images/unhas-1-Bn9kZRAY.jpg" alt="Mãos e Pés" loading="lazy"><div class="service-modal-content"><h2 id="service-title-1">Mãos e Pés em Porto Velho</h2><p>Manicure, pedicure, blindagem e esmaltação em gel. Consulte as opções de acabamento e cuidados para suas unhas.</p><h3>Atendimento na Tay</h3><p>Consulte nossa equipe para conhecer as opções e reservar seu horário.</p><a class="btn btn-gold" href="pre-agendamento/?servico=maos-e-pes">Pré-agendar</a></div></section><section data-service="estetica" hidden><img class="service-modal-photo" src="images/estetica-new-2-BKLKlbty.jpg" alt="Estética" loading="lazy"><div class="service-modal-content"><h2 id="service-title-2">Estética em Porto Velho</h2><p>Cuidados estéticos personalizados, com orientação conforme suas necessidades e avaliação profissional.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="cilios-e-sobrancelhas" hidden><img class="service-modal-photo" src="images/estetica-new-1-CTnP6gMT.jpg" alt="Cílios e Sobrancelhas" loading="lazy"><div class="service-modal-content"><h2 id="service-title-3">Cílios e Sobrancelhas em Porto Velho</h2><p>Design de sobrancelhas e extensão de cílios para valorizar seu olhar. Consulte as opções com nossa equipe.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="cabelos" hidden><img class="service-modal-photo" src="images/cabelos-BI07bKHF.jpg" alt="Cabelos" loading="lazy"><div class="service-modal-content"><h2 id="service-title-4">Cabelos em Porto Velho</h2><p>Cuidados capilares e beleza. Converse com nossa equipe sobre as opções disponíveis para seu cabelo.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="maquiagem" hidden><img class="service-modal-photo" src="https://images.pexels.com/photos/29692121/pexels-photo-29692121.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Maquiagem" loading="lazy"><div class="service-modal-content"><h2 id="service-title-5">Maquiagem em Porto Velho</h2><p>Maquiagem para ocasiões especiais, valorizando seus traços e seu estilo. Consulte a disponibilidade para a data do seu evento.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section></dialog><script>(()=>{const d=document.getElementById('service-modal');if(!d||typeof d.showModal!=='function')return;let trigger;document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;const path=new URL(a.href,location.href);if(path.origin!==location.origin)return;const key=path.pathname.replace(/^\//,'').replace(/\.html$/,'');const panel=Array.from(d.querySelectorAll('[data-service]')).find(x=>x.dataset.service===key);if(!panel)return;e.preventDefault();trigger=a;d.querySelectorAll('[data-service]').forEach(x=>x.hidden=x!==panel);d.setAttribute('aria-labelledby',panel.querySelector('h2').id);d.showModal();document.documentElement.classList.add('service-modal-open');d.scrollTop=0});d.querySelector('button').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target.closest('a[href="#coworking" hidden data-when-section="coworking"]')){d.close();return}if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.addEventListener('close',()=>{document.documentElement.classList.remove('service-modal-open');trigger?.focus({preventScroll:true})})})();</script><script type="module" src="/scripts/navegacao-secoes.mjs"></script>
+<dialog id="service-modal"><div class="service-modal-bar"><span>TAY · Especialidades</span><button type="button" class="service-modal-close" aria-label="Fechar detalhes" autofocus>×</button></div><section data-service="podologia" hidden><img class="service-modal-photo" src="images/podologia-1-CHHiCI4d.jpg" alt="Podologia" loading="lazy"><div class="service-modal-content"><h2 id="service-title-0">Podologia em Porto Velho</h2><p>Avaliação individual e cuidados especializados com a saúde dos pés. Converse com nossa equipe sobre desconfortos, alterações nas unhas e cuidados preventivos.</p><h3>Atendimento na Tay</h3><p>Consulte nossa equipe para conhecer as opções e reservar seu horário.</p><a class="btn btn-gold" href="pre-agendamento/?servico=podologia">Pré-agendar</a></div></section><section data-service="maos-e-pes" hidden><img class="service-modal-photo" src="images/unhas-1-Bn9kZRAY.jpg" alt="Mãos e Pés" loading="lazy"><div class="service-modal-content"><h2 id="service-title-1">Mãos e Pés em Porto Velho</h2><p>Manicure, pedicure, blindagem e esmaltação em gel. Consulte as opções de acabamento e cuidados para suas unhas.</p><h3>Atendimento na Tay</h3><p>Consulte nossa equipe para conhecer as opções e reservar seu horário.</p><a class="btn btn-gold" href="pre-agendamento/?servico=maos-e-pes">Pré-agendar</a></div></section><section data-service="estetica" hidden><img class="service-modal-photo" src="images/estetica-new-2-BKLKlbty.jpg" alt="Estética" loading="lazy"><div class="service-modal-content"><h2 id="service-title-2">Estética em Porto Velho</h2><p>Cuidados estéticos personalizados, com orientação conforme suas necessidades e avaliação profissional.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="cilios-e-sobrancelhas" hidden><img class="service-modal-photo" src="images/estetica-new-1-CTnP6gMT.jpg" alt="Cílios e Sobrancelhas" loading="lazy"><div class="service-modal-content"><h2 id="service-title-3">Cílios e Sobrancelhas em Porto Velho</h2><p>Design de sobrancelhas e extensão de cílios para valorizar seu olhar. Consulte as opções com nossa equipe.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="cabelos" hidden><img class="service-modal-photo" src="images/cabelos-BI07bKHF.jpg" alt="Cabelos" loading="lazy"><div class="service-modal-content"><h2 id="service-title-4">Cabelos em Porto Velho</h2><p>Cuidados capilares e beleza. Converse com nossa equipe sobre as opções disponíveis para seu cabelo.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section><section data-service="maquiagem" hidden><img class="service-modal-photo" src="/images/maquiagem-ilustrativa-pexels-29692121.jpg" alt="Maquiagem" loading="lazy"><div class="service-modal-content"><h2 id="service-title-5">Maquiagem em Porto Velho</h2><p>Maquiagem para ocasiões especiais, valorizando seus traços e seu estilo. Consulte a disponibilidade para a data do seu evento.</p><h3>Atendimento independente</h3><p>Este serviço é oferecido por profissionais independentes no Coworking de Beleza. Agende diretamente com o profissional.</p><a class="btn btn-gold" href="#coworking" hidden data-when-section="coworking">Conhecer profissionais</a></div></section></dialog><script>(()=>{const d=document.getElementById('service-modal');if(!d||typeof d.showModal!=='function')return;let trigger;document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;const path=new URL(a.href,location.href);if(path.origin!==location.origin)return;const key=path.pathname.replace(/^\//,'').replace(/\.html$/,'');const panel=Array.from(d.querySelectorAll('[data-service]')).find(x=>x.dataset.service===key);if(!panel)return;e.preventDefault();trigger=a;d.querySelectorAll('[data-service]').forEach(x=>x.hidden=x!==panel);d.setAttribute('aria-labelledby',panel.querySelector('h2').id);d.showModal();document.documentElement.classList.add('service-modal-open');d.scrollTop=0});d.querySelector('button').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target.closest('a[href="#coworking"][data-when-section="coworking"]:not([hidden])')){d.close();return}if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.addEventListener('close',()=>{document.documentElement.classList.remove('service-modal-open');trigger?.focus({preventScroll:true})})})();</script><script type="module" src="/scripts/navegacao-secoes.mjs?v=2"></script>
 </body>
 </html>

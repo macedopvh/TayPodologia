@@ -20,7 +20,7 @@ function update() {
   dots.forEach((d,i) => d.setAttribute('aria-current', String(i===active)));
 }
 function refresh() {
-  sections = [...document.querySelectorAll('body > section[id]:not([hidden])')];
+  sections = [...document.querySelectorAll('.tay-home > section[id]:not([hidden])')];
   dots = sections.map((s,i) => button(s.querySelector('h1,h2,h3')?.textContent || s.id, () => go(i), 'dot'));
   nav.replaceChildren(button('Seção anterior', () => go(active-1), 'arrow', '↑'), ...dots,
     button('Próxima seção', () => go(active+1), 'arrow', '↓'));
