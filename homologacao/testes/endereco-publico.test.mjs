@@ -23,16 +23,26 @@ test('endereço e acesso consistentes na home, FAQ, rodapés e especialidades',(
   assert.equal(business.address.postalCode,'76804-171');
 });
 
-test('rota, mapa e rodapés não reutilizam o perfil de avaliações como destino',()=>{
+test('mapa, rota e rodapés usam o mesmo ponto da entrada pela Guanabara',()=>{
   const info=localizacao.match(/<iframe src="([^"]+)"/);
   const route=localizacao.match(/href="([^"]+)"[^>]*>Traçar rota/);
   assert.ok(info && route);
   const end=mapa(info[1]);
   const rota=mapa(route[1]);
-  assert.match(end.searchParams.get('q'),/Av\. Amazonas, 1281.+76804-171/);
+  const pin='-8.765888,-63.889625';
+  assert.equal(end.searchParams.get('q'),pin);
+  assert.equal(end.hostname,'www.google.com');
+  assert.equal(end.searchParams.get('z'),'19');
+  const business=JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(mapa(business.hasMap).searchParams.get('query'),pin);
+  assert.match(localizacao,/Traçar rota pela Guanabara/);
   assert.equal(end.searchParams.get('output'),'embed');
   assert.equal(rota.searchParams.get('destination'),end.searchParams.get('q'));
   assert.equal(rota.pathname,'/maps/dir/');
+  assert.equal(rota.hostname,'www.google.com');
+  assert.equal(rota.searchParams.get('api'),'1');
+  assert.equal(rota.searchParams.has('origin'),false);
+  assert.equal(rota.searchParams.has('destination_place_id'),false);
   for(const html of [home,blog]){
     const footer=html.match(/<footer>[\s\S]*?<\/footer>/)[0];
     assert.ok(footer.includes(route[1]));
