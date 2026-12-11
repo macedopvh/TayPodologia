@@ -46,10 +46,12 @@ function doPost(e){
    cache.put(total,String(all+1),310);
    const user=user_(c,q.actor);
    if(!user||!eq_(q.proof,user.hash))fail_('DENIED');
-   return out_({ok:true,data:{stamp:stamp_(c,q.actor,user)}});
+   const operational=REAL_ROLES.includes(user.role);
+   if(q.surface==='official'&&!operational)fail_('DENIED');
+   return out_({ok:true,data:{stamp:stamp_(c,q.actor,user),...(operational?{operational:true}:{})}});
   }
   if(q.kind==='intake'){
-   if(!c.siteIntake||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
+   if(q.surface==='official'||!c.siteIntake||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
    const slot=Math.floor(Date.now()/300000);
    const bySource='intake:'+q.source+':'+slot,total='intake:all:'+slot;
    const count=Number(cache.get(bySource)||0),all=Number(cache.get(total)||0);
@@ -69,7 +71,9 @@ function doPost(e){
   if(q.kind!=='session')fail_('DENIED');
   const user=user_(c,q.actor);
   if(!user||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
-  return out_({ok:true,data:dispatch_(c,{role:user.role,person:user.person},q.actor,q.input)});
+  const operational=REAL_ROLES.includes(user.role);
+  if(q.surface==='official'&&!operational)fail_('REVOKED');
+  return out_({ok:true,data:dispatch_(c,{role:user.role,person:user.person},q.actor,q.input),...(operational?{operational:true}:{})});
  }catch(e){
   const code=['DENIED','INVALID','UNAVAILABLE','CONFLICT','PENDING','REVOKED','LIMIT','MEDIA_UNAVAILABLE','NOT_FOUND'].includes(e.message)?e.message:'UNAVAILABLE';
   return out_({ok:false,code});

@@ -708,3 +708,29 @@ test('agenda real usa apenas calendários TAY da lista privada, e não inclui da
  ids.push(agenda);
  assert.throws(()=>view('recepcao-operacao',{action:'profile'}),/UNAVAILABLE/);
 });
+
+test('a virada só abre o host oficial com a chave; não carrega as sessões nem a entrada de simulação',async()=>{
+ const official='https://www.taypodologia.com.br';
+ const production={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1',TAY_HML_SITE_INTAKE:'1'};
+ const headers={host:new URL(official).host,origin:official,'content-type':'application/json'};
+ const asOfficial=async(body={action:'profile'},opts={},transport=()=>assert.fail('unexpected transport'))=>request(production,{headers,body,...opts},transport);
+ assert.equal((await request(production)).code,421);
+ assert.equal((await asOfficial({day:'2026-12-12'},{query:{op:'intake'}})).code,404);
+ const fixture=seal({kind:'sheet-session',actor:'admin-teste',stamp,exp:Date.now()+120000},secret);
+ assert.equal((await asOfficial({action:'profile'},{headers:{...headers,cookie:'__Host-tay-hml='+fixture}})).code,401);
+ const plainLogin=await asOfficial(credentials,{query:{op:'login'}},async()=>Response.json({ok:true,data:{stamp}}));
+ assert.equal(plainLogin.code,401);
+ assert.equal(plainLogin.headers['Set-Cookie'],undefined);
+ const realLogin=await asOfficial({...credentials,login:'tay-operacao'},{query:{op:'login'}},async(url,opts)=>{
+  assert.equal(JSON.parse(Buffer.from(JSON.parse(opts.body).p,'base64url')).surface,'official');
+  return Response.json({ok:true,data:{stamp,operational:true}});
+ });
+ assert.equal(realLogin.code,200);
+ assert.equal(unseal(cookieOf(realLogin).split('=')[1],secret).kind,'official-session');
+ const editorial=await asOfficial(undefined,{method:'GET',query:{op:'site-blog'}},async()=>Response.json({ok:true,data:[]}));
+ assert.equal(editorial.code,200);
+ const read=await asOfficial({action:'real-day',day:'2026-12-12'},{headers:{...headers,cookie:cookieOf(realLogin)}},async()=>Response.json({ok:true,operational:true,data:{lanes:[]}}));
+ assert.equal(read.code,200);
+ const stale=await asOfficial({action:'profile'},{headers:{...headers,cookie:cookieOf(realLogin)}},async()=>Response.json({ok:true,data:{role:'admin'}}));
+ assert.equal(stale.code,401);
+});

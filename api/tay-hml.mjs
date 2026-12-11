@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypt
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
 import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
 const sessionName='__Host-tay-hml';
+const officialOrigin='https://www.taypodologia.com.br';
 const ba=s=>Buffer.from(s).toString('base64url');
 const nonce=()=>randomBytes(24).toString('base64url');
 const hmac=(secret,s)=>createHmac('sha256',secret).update(s).digest('base64url');
@@ -53,11 +54,13 @@ function publicBlog(raw,detail){
 
 function response(res,status,data){return res.status(status).json(data);}
 function cfg(env){
- const {TAY_HML_ORIGIN:origin,TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:bridge,TAY_HML_BRIDGE_SECRET:key}=env;
- if(env.VERCEL_ENV==='production'||env.TAY_HML_ENABLED!=='1'||!secret||secret.length<32||!key||key.length<32||key===secret)return null;
+ const {TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:bridge,TAY_HML_BRIDGE_SECRET:key}=env;
+ const official=env.VERCEL_ENV==='production';
+ const origin=official?officialOrigin:env.TAY_HML_ORIGIN;
+ if((official?env.TAY_OFFICIAL_SITE_ENABLED!=='1':env.TAY_HML_ENABLED!=='1')||!secret||secret.length<32||!key||key.length<32||key===secret)return null;
  try{const b=new URL(bridge),o=new URL(origin);
-  if(o.origin!==origin||o.protocol!=='https:'||!o.hostname.endsWith('.vercel.app')||b.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(b.pathname)||b.search||b.hash)return null;
-  return {origin,secret,bridge,key,siteIntake:env.TAY_HML_SITE_INTAKE==='1'};
+  if(o.origin!==origin||o.protocol!=='https:'||(!official&&!o.hostname.endsWith('.vercel.app'))||b.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(b.pathname)||b.search||b.hash)return null;
+  return {origin,secret,bridge,key,official,siteIntake:!official&&env.TAY_HML_SITE_INTAKE==='1'};
  }catch{return null;}
 }
 const unavailable='Não foi possível acessar a integração da TAY. Confira a agenda antes de repetir.';
@@ -69,7 +72,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
   if(!c)return response(res,503,{error:'Integração da TAY ainda não configurada.'});
   if(req.headers.host!==new URL(c.origin).host)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
   const send=async data=>{
-   const p=ba(JSON.stringify({...data,ts:Date.now(),nonce:nonce()}));
+   const p=ba(JSON.stringify({...data,...(c.official?{surface:'official'}:{}),ts:Date.now(),nonce:nonce()}));
    const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(14000)});
    if(!r.ok)throw Error('bridge');
    return r.json();
@@ -150,7 +153,8 @@ export function makeHandler(env=process.env, fetcher=fetch){
     }
     if(result?.code==='DENIED')return response(res,401,{error:'Usuário ou código inválido.'});
     if(result?.ok!==true||!stampRE.test(result.data?.stamp||''))return response(res,503,{error:unavailable});
-    res.setHeader('Set-Cookie',cookie(seal({kind:'sheet-session',actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
+    if(c.official&&result.data?.operational!==true)return response(res,401,{error:'Usuário ou código inválido.'});
+    res.setHeader('Set-Cookie',cookie(seal({kind:c.official?'official-session':'sheet-session',actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
     return response(res,200,{ok:true});
    }
    if(op==='intake'&&c.siteIntake){
@@ -184,10 +188,10 @@ export function makeHandler(env=process.env, fetcher=fetch){
    }
    if(op)return response(res,404,{error:'Operação indisponível.'});
    const s=unseal(cookies(req)[sessionName],c.secret);
-   if(s?.kind!=='sheet-session'||!userRE.test(s.actor)||!stampRE.test(s.stamp))return response(res,401,{error:'Entre com seu usuário e código de acesso.'});
+   if(s?.kind!==(c.official?'official-session':'sheet-session')||!userRE.test(s.actor)||!stampRE.test(s.stamp))return response(res,401,{error:'Entre com seu usuário e código de acesso.'});
    const result=await send({kind:'session',actor:s.actor,stamp:s.stamp,input});
-   if(result?.ok===true)return response(res,200,{data:result.data});
-   if(result?.code==='REVOKED'){
+   if(result?.ok===true&&(!c.official||result.operational===true))return response(res,200,{data:result.data});
+   if(result?.code==='REVOKED'||(c.official&&result?.ok===true)){
     res.setHeader('Set-Cookie',cookie('',0));
     return response(res,401,{error:'Acesso encerrado. Entre novamente ou fale com a administração.'});
    }
