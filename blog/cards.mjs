@@ -1,4 +1,4 @@
-import { el, enderecoArtigo, imagem } from './render.mjs';
+import { el, enderecoArtigo, imagem } from './render.mjs?v=10';
 
 export function card(row, level = 2) {
   const li = el('li');
@@ -7,10 +7,12 @@ export function card(row, level = 2) {
   const fallback = el('span', '', 'TAY');
   fallback.setAttribute('aria-hidden','true');
   arte.append(fallback);
-  const cover = imagem(row.photo, row.alt, 'blog-card-capa');
-  if (cover) {
-    cover.loading = 'lazy';
-    arte.append(cover);
+  const thumbnail = row.thumbnail || {src:row.photo,alt:row.alt,kind:'cover'};
+  const kind = thumbnail.kind === 'body' ? ' blog-card-img-interna' : '';
+  const foto = imagem(thumbnail.src, thumbnail.alt, 'blog-card-capa' + kind, false, true);
+  if (foto) {
+    foto.loading = 'lazy';
+    arte.append(foto);
   }
   const content = el('div', 'blog-card-conteudo');
   const heading = el('h' + level), link = el('a','',row.title);

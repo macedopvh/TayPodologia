@@ -15,6 +15,9 @@ rows[22]["title"] = "Cuidados com os pés no dia a dia"
 rows[16]["title"] = "Cuidados com os pés depois da caminhada"
 rows[22]["photo"] = "/api/tay-hml?op=site-blog-photo&slot=cover"
 rows[22]["alt"] = "Capa de teste"
+rows[21]["thumbnail"] = {"src": "/api/tay-hml?op=site-blog-thumb&slug=leitura-22", "alt": "Imagem interna na vitrine", "kind": "body"}
+rows[21]["bodyPhoto"] = "/api/tay-hml?op=site-blog-photo&slot=body"
+rows[21]["bodyAlt"] = "Imagem dentro do artigo"
 draft = {"slug":"rascunho", "title":"Rascunho invisível", "body":"SEGREDO DE TESTE", "published":False}
 
 with sync_playwright() as playwright:
@@ -28,6 +31,8 @@ with sync_playwright() as playwright:
             op=params.get("op",[""])[0]
             if op=="site-team": return r.fulfill(json={"data":state["team"]})
             if op=="site-partners": return r.fulfill(json={"data":state["cowork"]})
+            if op=="site-blog-thumb":
+                return r.fulfill(path="integracoes/tay-hml/fixture-editorial.jpg", content_type="image/jpeg")
             if op=="site-blog-photo":
                 return r.fulfill(path="integracoes/tay-hml/fixture-editorial.jpg", content_type="image/jpeg")
             if op!="site-blog": return r.fulfill(status=404)
@@ -68,7 +73,13 @@ with sync_playwright() as playwright:
         assert page.locator("#blog-vitrine-artigos a").all_text_contents()==[p["title"] for p in reversed(rows[-5:])]
         expect(page.locator("#blog-vitrine-artigos .blog-corpo, #blog-vitrine-artigos time")).to_have_count(0)
         assert "Um parágrafo fictício de teste" not in page.locator("#blog-vitrine-artigos").inner_text()
-        expect(page.locator("#blog-vitrine-artigos .blog-card-capa")).to_have_count(1)
+        expect(page.locator("#blog-vitrine-artigos .blog-card-capa")).to_have_count(2)
+        expect(page.locator("#blog-vitrine-artigos .blog-card-img-interna")).to_have_attribute("alt","Imagem interna na vitrine")
+        thumb=page.locator("#blog-vitrine-artigos .blog-card-img-interna")
+        thumb.scroll_into_view_if_needed()
+        page.wait_for_function("() => { const img=document.querySelector('#blog-vitrine-artigos .blog-card-img-interna'); return img?.complete && img.naturalWidth > 0; }")
+        assert thumb.evaluate("el=>getComputedStyle(el).objectFit")=="contain"
+        expect(page.locator("#blog-vitrine-artigos li").nth(2).locator(".blog-card-arte span")).to_have_text("TAY")
         if os.getenv('TAY_BLOG_SCREENSHOTS'):
             page.locator("#blog").screenshot(path=f"/tmp/tay-blog-vitrine-{width}.png")
         expect(page.locator("#blog-vitrine-artigos a").first).to_have_text(rows[22]["title"])
@@ -80,6 +91,13 @@ with sync_playwright() as playwright:
         expect(page.locator("#blog-artigos > li")).to_have_count(10)
         expect(page.locator("#blog-agendamento")).to_be_hidden()
         expect(page.locator("#blog-artigos .blog-corpo, #blog-artigos time")).to_have_count(0)
+        expect(page.locator("#blog-artigos .blog-card-img-interna")).to_have_attribute("alt","Imagem interna na vitrine")
+        page.locator("#blog-artigos a").nth(1).click()
+        expect(page.locator("#blog-artigo .blog-leitura-capa")).to_have_count(0)
+        expect(page.locator("#blog-artigo .blog-leitura-editorial")).to_have_attribute("alt","Imagem dentro do artigo")
+        page.go_back()
+        expect(page.locator("#blog-artigos > li")).to_have_count(10)
+
         assert "Um parágrafo fictício de teste" not in page.locator("#blog-artigos").inner_text()
         expect(page.locator("#blog-artigos a").first).to_have_text(rows[22]["title"])
         expect(page.get_by_role("navigation",name="Navegação principal",include_hidden=True)).to_have_count(1)

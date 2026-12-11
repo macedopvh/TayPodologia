@@ -39,9 +39,16 @@ function publicPartner(raw){
 }
 function publicBlog(raw,detail){
  const {title,slug,excerpt,body,photo,alt,bodyPhoto,bodyAlt,publishedAt}=raw??{};
- return {title:cleanText(title,120),slug:validSlug(slug)?slug:'',excerpt:cleanText(excerpt,280),
-  publishedAt:cleanText(publishedAt,32),photo:photoUrl('site-blog-photo',photo,'cover'),alt:cleanText(alt,180),
-  ...(detail?{body:cleanText(body,16000),bodyPhoto:photoUrl('site-blog-photo',bodyPhoto,'body'),bodyAlt:cleanText(bodyAlt,180)}:{})};
+ const safeSlug=validSlug(slug)?slug:'',cover=photoUrl('site-blog-photo',photo,'cover'),internal=photoUrl('site-blog-photo',bodyPhoto,'body');
+ const coverAlt=cleanText(alt,180),internalAlt=cleanText(bodyAlt,180);
+ // O Apps Script atual devolve a referência da foto interna só no detalhe.
+ // O texto alternativo indica que vale resolver a imagem sob demanda, sem copiar o arquivo.
+ const internalThumb=internal||(!detail&&safeSlug&&internalAlt.trim()?'/api/tay-hml?op=site-blog-thumb&slug='+safeSlug:'');
+ const thumbnail=cover?{src:cover,alt:coverAlt,kind:'cover'}:
+  internalThumb?{src:internalThumb,alt:internalAlt,kind:'body'}:null;
+ return {title:cleanText(title,120),slug:safeSlug,excerpt:cleanText(excerpt,280),
+  publishedAt:cleanText(publishedAt,32),photo:cover,alt:coverAlt,thumbnail,
+  ...(detail?{body:cleanText(body,16000),bodyPhoto:internal,bodyAlt:internalAlt}:{})};
 }
 
 function response(res,status,data){return res.status(status).json(data);}
@@ -79,6 +86,22 @@ export function makeHandler(env=process.env, fetcher=fetch){
     res.setHeader('Content-Type','image/jpeg');
     return res.status(200).send(Buffer.from(payload,'base64'));
    }catch{return response(res,404,{error:'Foto indisponível.'});}
+  }
+  if(req.method==='GET'&&op==='site-blog-thumb'){
+   const slug=req.query?.slug;
+   if(!validSlug(slug))return response(res,404,{error:'Foto indisponível.'});
+   try{
+    const result=await send({kind:'site-blog',slug});
+    if(result?.ok===true&&result.data?.slug===slug&&result.data?.published!==false){
+     const thumb=publicBlog(result.data,true).thumbnail;
+     if(thumb){
+      res.setHeader('Location',thumb.src);
+      return res.status(307).send('');
+     }
+    }
+    if(result?.code==='UNAVAILABLE')return response(res,503,{error:'Foto indisponível no momento.'});
+   }catch{return response(res,503,{error:'Foto indisponível no momento.'});}
+   return response(res,404,{error:'Foto indisponível.'});
   }
   if(req.method==='GET'&&['site-partners','site-blog'].includes(op)){
    const slug=req.query?.slug, pagina=req.query?.pagina, sugestoes=req.query?.sugestoes;

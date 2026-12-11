@@ -1,6 +1,6 @@
 import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 import { maisRecentes } from './catalogo.mjs';
-import { card } from './cards.mjs?v=8';
+import { card } from './cards.mjs?v=10';
 
 const VITRINE_MAX = 5;
 const container = document.getElementById('blog-vitrine-artigos');

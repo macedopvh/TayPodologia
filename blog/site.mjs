@@ -1,6 +1,6 @@
-import { el, preencherArtigo } from './render.mjs';
+import { el, preencherArtigo } from './render.mjs?v=10';
 import { ARTIGOS_POR_PAGINA, paginaValida, paginaUrl, slugValido, maisRecentes } from './catalogo.mjs';
-import { card } from './cards.mjs?v=8';
+import { card } from './cards.mjs?v=10';
 import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 
 const get = id => document.getElementById(id);
