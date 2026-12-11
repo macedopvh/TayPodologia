@@ -5,6 +5,16 @@
 .blog-vitrine-cabecalho .btn{margin-bottom:2px}
 .blog-artigos{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.2vw,25px)}
 .blog-artigos>li{min-width:0}
+.blog-vitrine .blog-artigos{
+  --blog-vitrine-cols:5;
+  grid-template-columns:repeat(min(var(--blog-vitrine-cols),var(--blog-vitrine-count,5)),minmax(0,1fr));
+  gap:clamp(12px,1.3vw,18px);
+}
+.blog-vitrine .blog-artigos:has(>li:only-child){max-width:24rem}
+.blog-vitrine .blog-artigos:has(>li:nth-child(2)):not(:has(>li:nth-child(3))){max-width:48rem}
+.blog-vitrine .blog-artigos:has(>li:nth-child(3)):not(:has(>li:nth-child(4))){max-width:64rem}
+.blog-vitrine .blog-card-conteudo{padding:clamp(12px,1.25vw,18px)}
+.blog-vitrine .blog-card h3{font-size:clamp(1rem,1.36vw,1.3rem)}
 .blog-card{position:relative;background:var(--panel);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;height:100%;display:flex;flex-direction:column;min-width:0}
 .blog-card:hover{box-shadow:var(--shadow-lg)}
 .blog-card-arte{aspect-ratio:16/9;width:100%;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 72% 16%,#872940,var(--wine) 65%);color:#e7c981;overflow:hidden}
@@ -14,8 +24,8 @@
 .blog-card :is(h2,h3){font-size:clamp(1.22rem,2.3vw,1.58rem);line-height:1.23}
 .blog-card :is(h2,h3) a::after{position:absolute;inset:0;content:''}
 .blog-card:focus-within{outline:2px solid var(--wine);outline-offset:3px}
-.blog-card p{font-size:.94rem;line-height:1.65;color:var(--gray-600)}
-.blog-card-ler{margin-top:auto;padding-top:6px;font-size:.85rem;font-weight:800;color:var(--wine)}
+.blog-card p{font-size:.93rem;line-height:1.55;color:var(--gray-600);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.blog-vitrine .blog-card p{font-size:clamp(.81rem,1vw,.93rem)}
 .blog-data{font-size:.82rem;font-weight:700;color:var(--gray-600)}
 .tay-blog{min-height:100vh;display:flex;flex-direction:column}
 #blog-conteudo{width:100%;flex:1;padding-top:calc(var(--header-height,82px) + clamp(30px,6vw,75px));padding-bottom:clamp(46px,7vw,95px)}
@@ -47,6 +57,9 @@ nav.blog-paginacao{margin-top:clamp(25px,5vw,44px);display:flex;justify-content:
   header #main-nav{display:flex;gap:clamp(10px,1.4vw,18px)}
   header #main-nav a{font-size:13px;white-space:nowrap}
 }
+@media(max-width:1119px){.blog-vitrine .blog-artigos{--blog-vitrine-cols:3}}
+@media(max-width:690px){.blog-vitrine .blog-artigos{--blog-vitrine-cols:2}}
+@media(max-width:359px){.blog-vitrine .blog-artigos{--blog-vitrine-cols:1}}
 @media(max-width:800px){
   .blog-artigos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .blog-vitrine-cabecalho{align-items:start;flex-direction:column}

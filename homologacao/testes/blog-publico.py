@@ -19,7 +19,7 @@ draft = {"slug":"rascunho", "title":"Rascunho invisível", "body":"SEGREDO DE TE
 
 with sync_playwright() as playwright:
     browser=playwright.chromium.launch(executable_path=CHROME,args=["--no-sandbox","--disable-dev-shm-usage"])
-    for width in (390, 834, 1440):
+    for width, columns in ((320,1), (390,2), (834,3), (1440,5)):
         state={"published":[],"team":[],"cowork":[],"fail_suggestions":False}
         ctx=browser.new_context(viewport={"width":width,"height":900}, reduced_motion="reduce", service_workers="block")
         errors=[]
@@ -55,11 +55,22 @@ with sync_playwright() as playwright:
         expect(page.locator('#main-nav [data-when-section="blog"]')).to_be_hidden()
         expect(page.locator("footer [data-when-section='blog']")).to_be_hidden()
         expect(page.get_by_role("link",name="Pré-agendar").first).to_be_visible()
+        state["published"]=rows[-1:]
+        page.reload()
+        expect(page.locator("#blog-vitrine-artigos > li")).to_have_count(1)
+        assert page.locator("#blog-vitrine-artigos").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 1
         state["published"]=rows
         state["team"]=[{"name":"Bruna Teste","services":["Podologia"]}]
         state["cowork"]=[{"name":"Ana Teste","specialty":"Maquiagem","bio":"Descrição fictícia.","phone":"69900000000"}]
         page.reload()
-        expect(page.locator("#blog-vitrine-artigos > li")).to_have_count(3)
+        expect(page.locator("#blog-vitrine-artigos > li")).to_have_count(5)
+        assert page.locator("#blog-vitrine-artigos").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == columns
+        assert page.locator("#blog-vitrine-artigos a").all_text_contents()==[p["title"] for p in reversed(rows[-5:])]
+        expect(page.locator("#blog-vitrine-artigos .blog-corpo, #blog-vitrine-artigos time")).to_have_count(0)
+        assert "Um parágrafo fictício de teste" not in page.locator("#blog-vitrine-artigos").inner_text()
+        expect(page.locator("#blog-vitrine-artigos .blog-card-capa")).to_have_count(1)
+        if os.getenv('TAY_BLOG_SCREENSHOTS'):
+            page.locator("#blog").screenshot(path=f"/tmp/tay-blog-vitrine-{width}.png")
         expect(page.locator("#blog-vitrine-artigos a").first).to_have_text(rows[22]["title"])
         expect(page.get_by_role("heading",name="Bruna Teste")).to_be_visible()
         expect(page.get_by_role("heading",name="Ana Teste")).to_be_visible()
@@ -67,6 +78,8 @@ with sync_playwright() as playwright:
         if width<801: page.get_by_role("button",name="Abrir menu").click()
         page.locator("#main-nav").get_by_role("link",name="Blog",exact=True).click()
         expect(page.locator("#blog-artigos > li")).to_have_count(10)
+        expect(page.locator("#blog-artigos .blog-corpo, #blog-artigos time")).to_have_count(0)
+        assert "Um parágrafo fictício de teste" not in page.locator("#blog-artigos").inner_text()
         expect(page.locator("#blog-artigos a").first).to_have_text(rows[22]["title"])
         expect(page.get_by_role("navigation",name="Navegação principal",include_hidden=True)).to_have_count(1)
         expect(page.locator("footer").get_by_role("heading",name="Contato")).to_be_visible()
@@ -85,6 +98,8 @@ with sync_playwright() as playwright:
         page.locator("#blog-artigos a").first.click()
         expect(page.get_by_role("heading",name=rows[22]["title"])).to_be_visible()
         expect(page.get_by_alt_text("Capa de teste")).to_be_visible()
+        expect(page.locator("#blog-artigo .blog-corpo")).to_contain_text("Um parágrafo fictício de teste")
+        expect(page.locator("#blog-artigo time")).to_be_visible()
         expect(page.locator("#blog-outros > li")).to_have_count(3)
         expect(page.locator("#blog-outros a").first).to_have_text(rows[16]["title"])
         assert page.locator("#blog-outros").get_by_text(rows[22]["title"],exact=True).count()==0
@@ -104,5 +119,5 @@ with sync_playwright() as playwright:
         expect(page.locator("#blog-artigo")).to_be_hidden()
         assert not errors, errors
         ctx.close()
-        print(f"{width}px: seções vazias, primeira publicação, 10/10/3, capa, relacionados, menu e rodapé OK")
+        print(f"{width}px: vitrine 5, cards com resumo, paginação 10/10/3 e leitura integral separada")
     browser.close()

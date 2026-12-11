@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tay-podologia-v7';
+const CACHE_NAME = 'tay-podologia-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
