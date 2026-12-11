@@ -22,7 +22,7 @@ export function instalarParceiros(api){
   form.reset();
   foto.reset();
   msg.textContent='';
-  get('titulo-form').textContent='Novo parceiro';
+  get('titulo-form').textContent='Novo perfil do Coworking';
  }
  function filling(value){
   savingProfile=value;
@@ -39,7 +39,7 @@ export function instalarParceiros(api){
   phone.value=mascaraTelefone(row.phone);
   handle.value=row.instagram?'@'+row.instagram:'';
   published.checked=row.published===true;
-  get('titulo-form').textContent='Editar parceiro';
+  get('titulo-form').textContent='Editar perfil do Coworking';
   msg.textContent='';
   foto.reset(row);
   name.focus();
@@ -52,7 +52,7 @@ export function instalarParceiros(api){
   try{
    const data=await api({action:'site-partner-list'});
    if(revision!==loadRevision)return;
-   if(!Array.isArray(data?.rows))throw new Error('Não foi possível consultar os parceiros.');
+   if(!Array.isArray(data?.rows))throw new Error('Não foi possível consultar os perfis do Coworking.');
    foto.enable(data.photosEnabled===true);
    get('foto-pendente').hidden=data.photosEnabled===true;
    const rows=data.rows.filter(p=>typeof p.name==='string'&&typeof p.id==='string'&&Number.isInteger(p.rev));
@@ -66,7 +66,7 @@ export function instalarParceiros(api){
     li.append(thumb(row.name),box,button);
     return li;
    }));
-   listState.textContent=rows.length?'':'Nenhum perfil de parceiro cadastrado.';
+   listState.textContent=rows.length?'':'Nenhum perfil no Coworking ainda.';
    ready=true;
   }catch(err){
    if(revision===loadRevision)listState.textContent=err.message;

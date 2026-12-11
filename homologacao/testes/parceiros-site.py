@@ -20,7 +20,7 @@ with sync_playwright() as p:
         rows, saved, fetched = [], [], []
         role = ["admin"]
         photos_ready = [True]
-        page = browser.new_page(viewport={"width": width, "height": 850})
+        page = browser.new_page(viewport={"width": width, "height": 850}, service_workers="block", reduced_motion="reduce")
 
         def api(route):
             req = route.request
@@ -69,11 +69,15 @@ with sync_playwright() as p:
                 return route.fulfill(status=400, json={"error": "Unexpected API call"})
             route.fulfill(json={"data": data})
 
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
         page.route("**/api/tay-hml*", api)
         admin_url = BASE + "/gestao/parceiros/"
-        site_url = BASE + "/?teste=conectado#parceiros"
-        page.goto(admin_url, wait_until="domcontentloaded")
-        expect(page.get_by_text("Nenhum perfil de parceiro cadastrado.")).to_be_visible()
+        site_url = BASE + "/?teste=conectado#coworking"
+        page.goto(BASE + "/gestao/", wait_until="domcontentloaded")
+        page.get_by_role("link", name=re.compile("Abrir Coworking")).click()
+        expect(page.get_by_role("heading", name="Coworking", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name="Ver seção no site")).to_have_attribute("href", "/?teste=conectado#coworking")
+        expect(page.get_by_text("Nenhum perfil no Coworking ainda.")).to_be_visible()
         page.get_by_role("button", name="Cadastro", exact=True).click()
         expect(page.locator("#parceiro-amostra")).to_be_visible()
         page.locator("#parceiro-nome").fill("Rita Teste Cardoso")
@@ -99,8 +103,22 @@ with sync_playwright() as p:
         with Image.open(BytesIO(jpg)) as picture:
             assert picture.format == "JPEG" and picture.size == (720, 540)
 
-        page.goto(site_url, wait_until="domcontentloaded")
+        page.goto(BASE + "/?teste=conectado", wait_until="domcontentloaded")
+        if width == 390:
+            page.get_by_role("button", name="Abrir menu").click()
+        nav = page.get_by_role("navigation", name="Navegação principal")
+        nav.get_by_role("link", name="Coworking", exact=True).click()
+        assert page.url.endswith("#coworking")
+        expect(page.get_by_role("heading", name="Coworking de Beleza")).to_be_visible()
+        expect(page.get_by_text("Mesmo endereço, agendas independentes")).to_be_visible()
         expect(page.locator("#parceiros-publicados article")).to_have_count(4)
+        expect(page.locator('#equipe a[href*="pre-agendamento"]').first).to_have_attribute("href", re.compile("pre-agendamento"))
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.goto(BASE + "/?teste=conectado#parceiros", wait_until="domcontentloaded")
+        assert page.evaluate("Math.abs(document.querySelector('#parceiros').getBoundingClientRect().top - document.querySelector('#coworking').getBoundingClientRect().top)<2")
+        page.goto(BASE + "/cabelos.html", wait_until="domcontentloaded")
+        expect(page.get_by_role("link", name="Conhecer profissionais do Coworking")).to_have_attribute("href", "/#coworking")
+        page.goto(site_url, wait_until="domcontentloaded")
         expect(page.locator("#parceiros-publicados").get_by_text("Rita Teste Cardoso")).to_have_count(0)
 
         page.goto(admin_url, wait_until="domcontentloaded")
@@ -115,8 +133,9 @@ with sync_playwright() as p:
         cards = page.locator("#parceiros-publicados article")
         expect(cards).to_have_count(5)
         card = cards.filter(has_text="Rita Teste Cardoso")
-        expect(card.get_by_role("link", name="WhatsApp de Rita Teste Cardoso")).to_have_attribute("href", "https://wa.me/5569900000000")
+        expect(card.get_by_role("link", name="Agendar pelo WhatsApp de Rita Teste Cardoso")).to_have_attribute("href", "https://wa.me/5569900000000")
         expect(card.get_by_role("link", name="Instagram de Rita Teste Cardoso")).to_have_attribute("href", "https://www.instagram.com/perfil_teste/")
+        expect(card).to_contain_text("Descrição de homologação.")
         expect(card.locator('a[href*="pre-agendamento"]')).to_have_count(0)
         card.scroll_into_view_if_needed()
         expect(card.locator("img[data-pronta]")).to_be_visible()

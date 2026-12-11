@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Parceiros | TAY Homologação</title>
+<meta name="robots" content="noindex,nofollow"><title>Coworking | TAY Homologação</title>
 <link rel="stylesheet" href="/pre-agendamento/marca.css"><link rel="stylesheet" href="/recepcao/recepcao.css">
 <link rel="stylesheet" href="/gestao/gestao.css"><link rel="stylesheet" href="/equipe-site/equipe.css">
 <link rel="stylesheet" href="/gestao/parceiros/parceiros.css">
@@ -27,12 +27,12 @@
  <a href="/recepcao/conectada/">Voltar para a Agenda</a><button type="button" data-sair>Sair</button>
 </section>
 <div id="gestao-workspace" hidden>
-<nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Parceiros</span></nav>
+<nav class="gestao-trilha" aria-label="Caminho"><a href="/gestao/">‹ Módulos</a><span aria-hidden="true">/</span><span aria-current="page">Coworking</span></nav>
 <div class="gestao-intro">
- <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Parceiros</h1><p>Cadastre os negócios independentes que atendem na TAY. O agendamento é feito no WhatsApp de cada parceiro, fora da agenda da clínica.</p></div>
- <div class="gestao-acoes"><a href="/?teste=conectado#parceiros" target="_blank" rel="noopener">Ver seção no site ↗</a><button type="button" data-sair>Sair</button></div>
+ <div><p class="gestao-kicker">CONTEÚDO DO SITE</p><h1>Coworking</h1><p>Cadastre profissionais e marcas independentes que atendem no espaço da TAY. Cada perfil tem contato próprio, separado da agenda da clínica.</p></div>
+ <div class="gestao-acoes"><a href="/?teste=conectado#coworking" target="_blank" rel="noopener">Ver seção no site ↗</a><button type="button" data-sair>Sair</button></div>
 </div>
-<nav class="visoes parceiro-menu" aria-label="Menu de parceiros">
+<nav class="visoes parceiro-menu" aria-label="Menu do Coworking">
  <button type="button" id="parceiro-menu-lista" aria-pressed="true" aria-controls="parceiro-tela-lista">Perfis cadastrados</button>
  <button type="button" id="parceiro-menu-novo" aria-pressed="false" aria-controls="parceiro-tela-form">Cadastro</button>
 </nav>
@@ -42,16 +42,16 @@
  <p class="parceiro-dica">Os cartões institucionais atuais são preservados. Para complementar um deles, use o mesmo nome que aparece no site.</p>
  <p id="parceiro-carregando" role="status" aria-live="polite"></p><ul id="parceiro-lista"></ul>
 </section>
-<section class="parceiro-painel" id="parceiro-tela-form" aria-label="Cadastro de parceiros" hidden>
+<section class="parceiro-painel" id="parceiro-tela-form" aria-label="Cadastro no Coworking" hidden>
   <form id="parceiro-form">
-   <div class="parceiro-cabecalho-form"><h2 id="parceiro-titulo-form">Novo parceiro</h2><div id="parceiro-amostra"></div></div>
+   <div class="parceiro-cabecalho-form"><h2 id="parceiro-titulo-form">Novo perfil do Coworking</h2><div id="parceiro-amostra"></div></div>
    <div class="campo"><label for="parceiro-nome">Nome no site</label><input id="parceiro-nome" required maxlength="80" placeholder="Nome do profissional ou negócio" autocomplete="off"></div>
    <div class="campo"><label for="parceiro-especialidade">Especialidade</label><input id="parceiro-especialidade" required maxlength="80" placeholder="Ex.: Cabelos" autocomplete="off"></div>
-   <div class="campo"><label for="parceiro-descricao">Breve descrição</label><textarea id="parceiro-descricao" rows="3" required maxlength="260" placeholder="Conte o que o parceiro oferece." aria-describedby="parceiro-descricao-limite"></textarea><small id="parceiro-descricao-limite">Até 260 caracteres.</small></div>
+   <div class="campo"><label for="parceiro-descricao">Breve descrição</label><textarea id="parceiro-descricao" rows="3" required maxlength="260" placeholder="Descreva o atendimento em poucas palavras." aria-describedby="parceiro-descricao-limite"></textarea><small id="parceiro-descricao-limite">Até 260 caracteres.</small></div>
    <div class="campo"><label for="parceiro-whatsapp">WhatsApp profissional com DDD</label><input id="parceiro-whatsapp" required type="tel" inputmode="tel" maxlength="24" placeholder="(69) 90000-0000" autocomplete="tel" aria-describedby="parceiro-whatsapp-dica"><small id="parceiro-whatsapp-dica">O número vai aparecer como link no cartão.</small></div>
    <div class="campo"><label for="parceiro-instagram">Instagram profissional (opcional)</label><input id="parceiro-instagram" maxlength="31" placeholder="@perfil" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
    <fieldset id="parceiro-foto-bloco" class="parceiro-foto-bloco" hidden>
-    <legend>Foto do parceiro (opcional)</legend>
+    <legend>Foto do perfil (opcional)</legend>
     <p class="parceiro-dica">A miniatura acima mostra o recorte. Sem foto, o cartão mostra as iniciais.</p>
     <label for="parceiro-foto">Escolher ou trocar foto</label>
     <input id="parceiro-foto" type="file" accept="image/jpeg,image/png,image/webp">

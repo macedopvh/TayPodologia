@@ -48,8 +48,8 @@ with sync_playwright() as p:
   assert panel.locator('#equipe-form').count()==0
   panel.get_by_role('link',name='Módulos').click()
   expect(panel.get_by_role('heading',name='Gestão da TAY')).to_be_visible()
-  assert [x for x in panel.get_by_role('navigation',name='Módulos da TAY').get_by_role('heading').all_text_contents()]==['Agenda','Equipe','Blog','Parceiros']
-  expect(panel.get_by_text('Planejado')).to_have_count(2)
+  assert [x for x in panel.get_by_role('navigation',name='Módulos da TAY').get_by_role('heading').all_text_contents()]==['Agenda','Equipe','Blog','Coworking']
+  expect(panel.get_by_text('Planejado')).to_have_count(0)
   assert panel.evaluate('innerWidth===document.documentElement.scrollWidth')
   if SHOTS: panel.screenshot(path=f'{SHOTS}/gestao-{width}.png',full_page=True)
   panel.get_by_role('link',name=re.compile('Abrir equipe')).click()

@@ -20,9 +20,9 @@ function montarPerfil(p,phone,existing){
  const copy=elemento('div','people-copy');
  copy.append(elemento('h3','',p.name),elemento('p','people-area',p.specialty),elemento('p','',p.bio));
  const actions=elemento('div','parceiro-publico-acoes');
- const whats=newTab(elemento('a','parceiro-whatsapp-link','WhatsApp'));
+ const whats=newTab(elemento('a','parceiro-whatsapp-link','Agendar pelo WhatsApp'));
  whats.href='https://wa.me/55'+phone;
- whats.setAttribute('aria-label','WhatsApp de '+p.name);
+ whats.setAttribute('aria-label','Agendar pelo WhatsApp de '+p.name);
  actions.append(whats);
  const instagram=handleInstagram(p.instagram);
  if(instagram){
