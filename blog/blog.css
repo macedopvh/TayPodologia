@@ -19,7 +19,6 @@
 .blog-card:hover{box-shadow:var(--shadow-lg)}
 .blog-card-arte{aspect-ratio:16/9;width:100%;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 72% 16%,#872940,var(--wine) 65%);color:#e7c981;overflow:hidden}
 .blog-card-arte>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.blog-card-arte>img.blog-card-img-interna{object-fit:contain;background:var(--wine)}
 .blog-card-arte>span{border:1px solid #e7c98194;padding:13px 19px;font:600 clamp(1.25rem,3vw,2rem)/1 Fraunces,Georgia,serif;letter-spacing:.1em}
 .blog-card-conteudo{flex:1;display:flex;flex-direction:column;align-items:start;gap:9px;padding:clamp(15px,2vw,25px);overflow-wrap:anywhere}
 .blog-card :is(h2,h3){font-size:clamp(1.22rem,2.3vw,1.58rem);line-height:1.23}

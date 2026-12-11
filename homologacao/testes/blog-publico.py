@@ -78,7 +78,8 @@ with sync_playwright() as playwright:
         thumb=page.locator("#blog-vitrine-artigos .blog-card-img-interna")
         thumb.scroll_into_view_if_needed()
         page.wait_for_function("() => { const img=document.querySelector('#blog-vitrine-artigos .blog-card-img-interna'); return img?.complete && img.naturalWidth > 0; }")
-        assert thumb.evaluate("el=>getComputedStyle(el).objectFit")=="contain"
+        assert thumb.evaluate("el=>getComputedStyle(el).objectFit")=="cover"
+        assert abs(thumb.bounding_box()["width"] / thumb.bounding_box()["height"] - 16/9) < .06
         expect(page.locator("#blog-vitrine-artigos li").nth(2).locator(".blog-card-arte span")).to_have_text("TAY")
         if os.getenv('TAY_BLOG_SCREENSHOTS'):
             page.locator("#blog").screenshot(path=f"/tmp/tay-blog-vitrine-{width}.png")
