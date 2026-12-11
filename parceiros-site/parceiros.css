@@ -14,3 +14,32 @@
 @media(prefers-reduced-motion:reduce){#coworking .people-photo img{transition:none}}
 #coworking{position:relative}
 #coworking > #parceiros{position:absolute;top:0;left:0;width:0;height:0;scroll-margin-top:var(--header-height,82px)}
+
+#coworking{padding-block:clamp(40px,5.2vw,72px)}
+#coworking .section-head{margin-bottom:clamp(24px,3vw,40px)}
+.coworking-carrossel{max-width:1080px;margin-inline:auto}
+.coworking-trilho{
+  --coworking-colunas:1;--coworking-espaco:clamp(12px,1.6vw,22px);
+  display:flex;align-items:stretch;justify-content:safe center;gap:var(--coworking-espaco);
+  width:100%;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain;scrollbar-width:none
+}
+.coworking-trilho::-webkit-scrollbar{display:none}
+.coworking-trilho>.people-card{
+  flex:0 0 min(360px,calc((100% - (var(--coworking-colunas) - 1) * var(--coworking-espaco)) / var(--coworking-colunas)));
+  scroll-snap-align:start
+}
+@media (min-width:600px){.coworking-trilho{--coworking-colunas:2}}
+@media (min-width:900px){.coworking-trilho{--coworking-colunas:3}}
+#coworking .people-copy{padding:clamp(14px,1.8vw,22px)}
+#coworking .people-copy p:not(.people-area){line-height:1.5}
+.coworking-controles{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
+.coworking-controles[hidden]{display:none}
+.coworking-controles button{
+  min-width:44px;min-height:44px;border:1px solid var(--wine,#5c1524);border-radius:999px;
+  background:transparent;color:var(--wine,#5c1524);cursor:pointer;font:700 13px Manrope,sans-serif
+}
+.coworking-controles button:hover{background:var(--wine,#5c1524);color:#fff}
+.coworking-controles button:focus-visible{outline:2px solid var(--wine,#5c1524);outline-offset:2px}
+.coworking-controles button[data-carrossel-pausa]{padding-inline:16px}
+.coworking-controles button span{display:block;font-size:23px;line-height:1}

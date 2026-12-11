@@ -2,6 +2,8 @@ import { elemento, iniciais, handleInstagram } from '../equipe-site/visual.mjs';
 import { numeroWhatsApp, chaveNome } from './visual.mjs';
 import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 
+import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs';
+
 const fotoInterna=/^\/api\/tay-hml\?op=site-partner-photo&id=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&v=[1-9]\d{0,7}$/i;
 const newTab=link=>{link.target='_blank';link.rel='noopener noreferrer';return link;};
 function montarPerfil(p,phone){
@@ -51,5 +53,7 @@ if(grid || document.querySelector('[data-when-section="coworking"]')){
   }
   if(grid)grid.replaceChildren(...cards);
   mostrarSecao('coworking',seen.size>0);
+  const controles=grid?.nextElementSibling;
+  if(cards.length&&controles?.matches('.coworking-controles'))iniciarCarrossel(grid,controles);
  }catch{/* Sem perfis publicados, não mostramos a seção nem seus atalhos. */}
 }

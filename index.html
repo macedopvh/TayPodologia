@@ -59,8 +59,8 @@
 <link rel="stylesheet" href="/estilos/desktop-compacto.css">
 <link rel="stylesheet" href="/equipe-site/equipe.css?v=2">
 <script type="module" src="/equipe-site/site.mjs?v=2"></script>
-<link rel="stylesheet" href="/parceiros-site/parceiros.css">
-<script type="module" src="/parceiros-site/site.mjs"></script>
+<link rel="stylesheet" href="/parceiros-site/parceiros.css?v=2">
+<script type="module" src="/parceiros-site/site.mjs?v=2"></script>
 <link rel="stylesheet" href="/blog/blog.css?v=11">
 <link rel="stylesheet" href="/estilos/jornada.css?v=3">
 <script type="module" src="/scripts/navegacao-site.mjs"></script>
@@ -366,7 +366,14 @@
   </div>
 </section>
 
-<section id="coworking" class="people-section partners-section" hidden aria-labelledby="coworking-titulo"><span id="parceiros" aria-hidden="true"></span><div class="container"><div class="section-head center"><h2 id="coworking-titulo">Coworking de Beleza</h2><p>Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.</p></div><div class="people-grid" id="parceiros-publicados"></div></div></section>
+<section id="coworking" class="people-section partners-section" hidden aria-labelledby="coworking-titulo"><span id="parceiros" aria-hidden="true"></span><div class="container"><div class="section-head center"><h2 id="coworking-titulo">Coworking de Beleza</h2><p>Conheça as especialistas em beleza do nosso coworking e reserve um momento só seu.</p></div><div class="coworking-carrossel">
+      <div id="parceiros-publicados" class="coworking-trilho" role="group" aria-label="Perfis do Coworking"></div>
+      <div class="coworking-controles" role="group" aria-label="Controles do carrossel do Coworking" hidden>
+        <button type="button" data-carrossel-anterior aria-controls="parceiros-publicados" aria-label="Perfis anteriores do Coworking"><span aria-hidden="true">‹</span></button>
+        <button type="button" data-carrossel-pausa aria-controls="parceiros-publicados">Pausar</button>
+        <button type="button" data-carrossel-proximo aria-controls="parceiros-publicados" aria-label="Próximos perfis do Coworking"><span aria-hidden="true">›</span></button>
+      </div>
+    </div></div></section>
 
 <section id="blog" class="blog-vitrine" hidden aria-labelledby="blog-vitrine-titulo">
   <div class="container">
