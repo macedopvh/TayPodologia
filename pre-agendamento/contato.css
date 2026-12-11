@@ -1,13 +1,31 @@
 .tay-duvidas{
  position:fixed;z-index:290;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
- display:inline-flex;align-items:center;gap:8px;min-height:46px;max-width:calc(100vw - 28px);
- padding:9px 13px;color:#fff;background:#146441;border:1px solid #fff5;border-radius:28px;
+ box-sizing:border-box;display:inline-flex;flex-direction:row-reverse;align-items:center;gap:10px;
+ inline-size:48px;block-size:48px;padding:0 11px;overflow:hidden;
+ color:#fff;background:#146441;border:1px solid #fff5;border-radius:999px;
  text-decoration:none;font:750 .84rem/1.2 Manrope,system-ui,sans-serif;
- box-shadow:0 9px 27px #163a2860;
+ box-shadow:0 5px 16px #163a2840;
 }
-.tay-duvidas svg{width:23px;height:23px;flex:0 0 23px}
-.tay-duvidas:hover{color:#fff;background:#104e33}
+.tay-duvidas svg{width:24px;height:24px;flex:0 0 24px}
+.tay-duvidas-texto{display:none}
+.tay-duvidas:hover,.tay-duvidas:focus-visible{color:#fff;background:#104e33}
 .tay-duvidas:focus-visible{outline:3px solid #a9832e;outline-offset:3px}
 html.tay-pedido-aberto .tay-duvidas{visibility:hidden}
 body:has(#installBanner.show) .tay-duvidas{bottom:calc(106px + env(safe-area-inset-bottom,0px))}
-@media(min-width:801px){.tay-duvidas{right:24px;bottom:24px}}
+@media(min-width:801px){
+ .tay-duvidas{right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:801px) and (hover:hover) and (pointer:fine){
+ .tay-duvidas{transition:inline-size .24s ease,background-color .2s ease}
+ .tay-duvidas-texto{
+  display:block;flex:none;white-space:nowrap;visibility:hidden;opacity:0;transform:translateX(7px);
+  transition:opacity .14s ease,transform .18s ease,visibility 0s linear .18s;
+ }
+ .tay-duvidas:is(:hover,:focus-visible){inline-size:clamp(174px,11rem,calc(100vw - 48px))}
+ .tay-duvidas:is(:hover,:focus-visible) .tay-duvidas-texto{
+  visibility:visible;opacity:1;transform:none;transition-delay:.04s,.04s,0s;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .tay-duvidas,.tay-duvidas-texto{transition:none}
+}

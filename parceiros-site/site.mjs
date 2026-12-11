@@ -2,7 +2,7 @@ import { elemento, iniciais, handleInstagram } from '../equipe-site/visual.mjs';
 import { numeroWhatsApp, chaveNome } from './visual.mjs';
 import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 
-import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs';
+import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs?v=2';
 
 const fotoInterna=/^\/api\/tay-hml\?op=site-partner-photo&id=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&v=[1-9]\d{0,7}$/i;
 const mensagemCoworking="Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis.";

@@ -1,5 +1,5 @@
 import { iniciarPedido } from './pedido.mjs';
-import './contato.mjs?v=1';
+import './contato.mjs?v=2';
 
 const pagina = new URL('./', import.meta.url);
 const estilos = new URL('./pedido.css', import.meta.url);
