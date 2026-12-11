@@ -137,9 +137,35 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .tay-fotos-pausa{position:absolute;z-index:5;bottom:14px;right:14px;min-width:40px;min-height:40px;border-radius:50%;border:1px solid #ffffff6e;background:#39202cbe;color:#fff;font-size:14px;cursor:pointer}
 .tay-fotos-pausa:hover{background:var(--wine)}
 
-@media(min-width:1101px) and (min-aspect-ratio:1/1){
-  .tay-home #topo .founder-photo img{width:104%!important;max-width:104%!important}
-  .tay-home #topo .founder-copy{padding-inline-start:clamp(13px,1.5vw,25px)}
+/* A cabeça do retrato cruza só a borda inferior da faixa Marsala.
+   A imagem não recebe cliques; ao rolar, o cabeçalho volta para o primeiro plano. */
+@media(min-width:801px){
+  .tay-home-page{--tay-hero-menu:var(--header-height,82px);--tay-retrato-invasao:clamp(14px,1.28vw,22px)}
+  .tay-home-page header .container{min-height:var(--tay-hero-menu)}
+  .tay-home-page .tay-home #topo .editorial{
+    padding-top:var(--tay-hero-menu)!important;
+    min-height:clamp(455px,53vw,935px)!important;
+  }
+  .tay-home-page .tay-home #topo .founder-photo{
+    align-self:stretch;pointer-events:none;
+  }
+  .tay-home-page .tay-home #topo .founder-photo img{
+    width:auto!important;max-width:none!important;max-height:none!important;
+    height:calc(100% + var(--tay-retrato-invasao))!important;
+    bottom:0!important;left:calc(50% - clamp(8px,1.3vw,21px));
+    object-position:center bottom;
+  }
+  .tay-home-page .tay-home #topo .founder-copy{padding-inline-start:clamp(6px,1.3vw,25px)}
 }
 .tay-beleza-card img[src*="maquiagem-ilustrativa"],
 .tay-especialidade-abertura img[src*="maquiagem-ilustrativa"]{object-position:center 47%}
+
+/* No modo computador de uma tela estreita, limite o retrato pela largura:
+   a biografia pode ocupar mais altura sem jogar a foto por cima do texto. */
+@media(min-width:801px) and (max-width:920px){
+  .tay-home-page .tay-home #topo .founder-photo img{
+    max-height:calc(50vw + 5px)!important;
+    top:calc(-1 * var(--tay-retrato-invasao));
+    bottom:auto!important;
+  }
+}
