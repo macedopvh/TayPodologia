@@ -169,3 +169,8 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
     bottom:auto!important;
   }
 }
+
+/* A rota aponta para o prédio; a orientação da porta lateral fica em texto. */
+#localizacao .location-acesso{margin-block:10px;color:#fff}
+#localizacao .location-card .tay-link-texto{color:#f6e3ad;text-decoration-color:#dfbf70;font-weight:800;display:inline-flex;padding:5px 0}
+#localizacao .location-card .tay-link-texto:focus-visible{outline-color:#f6e3ad}
