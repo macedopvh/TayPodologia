@@ -131,7 +131,7 @@ with sync_playwright() as p:
         wa=card.get_by_role("link", name="Agendar pelo WhatsApp de Rita Teste Cardoso")
         href=urlparse(wa.get_attribute("href"))
         assert (href.scheme,href.netloc,href.path)==("https","wa.me","/5569900000000")
-        assert parse_qs(href.query)=={"text": ["Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis."]}
+        assert parse_qs(href.query)=={"text": ["Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis."]}
         # Verifica a nova aba e a mensagem sem abrir o WhatsApp real.
         page.context.route("https://wa.me/**",lambda r:r.fulfill(status=200,body="Destino de teste"))
         with page.expect_popup() as popup:

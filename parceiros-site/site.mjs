@@ -5,7 +5,7 @@ import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs';
 
 const fotoInterna=/^\/api\/tay-hml\?op=site-partner-photo&id=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}&v=[1-9]\d{0,7}$/i;
-const mensagemCoworking="Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis.";
+const mensagemCoworking="Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis.";
 const newTab=link=>{link.target='_blank';link.rel='noopener noreferrer';return link;};
 function montarPerfil(p,phone){
  const card=elemento('article','people-card');

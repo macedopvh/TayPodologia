@@ -23,7 +23,7 @@ def abrir(browser, width, rows, reduced="no-preference"):
     return page
 
 TRACK = "#parceiros-publicados"
-COWORKING_WA = "Olá! Conheci seu trabalho pelo site da TAY Podologia & Estética, na seção Coworking de Beleza. Gostaria de saber mais sobre seus serviços e horários disponíveis."
+COWORKING_WA = "Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis."
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ["CHROMIUM"], args=["--no-sandbox", "--disable-dev-shm-usage"])
     for width, cols in ((320, 1), (390, 1), (768, 2), (980, 3), (1440, 3)):
