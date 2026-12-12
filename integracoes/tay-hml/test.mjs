@@ -683,30 +683,74 @@ test('thumb editorial: capa, foto interna sem duplicação e reserva sem fotos',
  assert.equal((await thumb('primeira-visita')).code,404);
 });
 
-test('agenda real usa apenas calendários TAY da lista privada, e não inclui dados de pacientes',()=>{
+test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora de Operacoes de teste',()=>{
  const code=readFileSync(new URL('./Code.gs',import.meta.url),'utf8');
- const now=new Date(),day=new Date(+now+86400000).toISOString().slice(0,10);
- const agenda='p123@group.calendar.google.com', notAllowed='p456@group.calendar.google.com', wrong='p789@group.calendar.google.com';
- const ev={getStartTime:()=>new Date(day+'T10:00:00-04:00'),getEndTime:()=>new Date(day+'T10:45:00-04:00'),getTitle:()=>assert.fail('Não deve ler o título'),getTransparency:()=> 'OPAQUE'};
- const ids=[agenda,wrong];
- const cal=(id,name)=>({getId:()=>id,getName:()=>name,getTimeZone:()=> 'America/Porto_Velho',getEvents:()=>[ev]});
- const t={getLastRow:()=>ids.length+1,getRange:()=>({getDisplayValues:()=>['Agenda Google',...ids].map(id=>[id])})};
- const context=vm.createContext({CalendarApp:{getAllOwnedCalendars:()=>[cal(agenda,'TAY | Profissional Um'),cal(notAllowed,'TAY | Excluída'),cal(wrong,'TAY HML | Teste')],EventTransparency:{TRANSPARENT:'TRANSPARENT'}},SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Agendas da operação'?t:null})}});
+ const now=new Date(), d=new Date(+now+86400000);
+ while(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()+1);
+ const day=d.toISOString().slice(0,10);
+ const id1='p123@group.calendar.google.com',id2='p789@group.calendar.google.com',outside='p456@group.calendar.google.com';
+ const mkDate=t=>new Date(day+'T'+t+':00-04:00');
+ const ids=[id1,id2];
+ const event=(start,end,tag='',transparency='OPAQUE')=>{
+  const tags={tayHmlId:tag};
+  return {getId:()=>tag,getTitle:()=>assert.fail('Não deve ler título privado'),getStartTime:()=>start,getEndTime:()=>end,
+    getTransparency:()=>transparency,setTag:(k,v)=>{tags[k]=v;},getTag:k=>tags[k],setTime:(a,b)=>{start=a;end=b;}};
+ };
+ const written=[], e=event(mkDate('10:00'),mkDate('10:45'),'externo'), initial=[e,event(mkDate('09:00'),mkDate('09:45'),'livre','TRANSPARENT')];
+ const cal=(id,name,initial=[])=>{
+  const evs=new Map(initial.map(x=>[x.getId(),x]));
+  return {getId:()=>id,getName:()=>name,getTimeZone:()=> 'America/Porto_Velho',getEvents:(from,to)=>[...evs.values()].filter(x=>x.getStartTime()<to&&x.getEndTime()>from),getEventById:id=>evs.get(id),
+    createEvent:(title,start,end)=>{const k='nw'+(written.length+1), x=event(start,end,k);x.deleteEvent=()=>evs.delete(k);written.push({title,start,end,id: k,cal:id});evs.set(k,x);return x;}};
+ };
+ const calendars=[cal(id1,'TAY | Profissional Um',initial),cal(outside,'TAY | Excluída'),cal(id2,'TAY | Profissional Dois')];
+ const marks=['tay-hml-v1'], operational=[];
+ const tab={getLastRow:()=>ids.length+1,getRange:()=>({getDisplayValues:()=>['Agenda Google',...ids].map(id=>[id])})};
+ const journal=arr=>({getLastRow:()=>arr.length,getRange:(row,col,n)=>row==='A1'?{getValue:()=>arr[0]}:n===undefined?{setValue:v=>arr[row-1]=v}:{getValues:()=>arr.slice(row-1,row-1+n).map(x=>[x])}});
+ let opTab=null,i=99;
+ const op=()=> 'cb57b543-aaae-4e04-9eb0-'+String(++i).padStart(12,'0');
+ const context=vm.createContext({
+  CalendarApp:{getAllOwnedCalendars:()=>calendars,EventTransparency:{TRANSPARENT:'TRANSPARENT'}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Agendas da operação'?tab:n==='Operações'?journal(marks):n==='Operação da agenda'?opTab:null,insertSheet:n=>{assert.equal(n,'Operação da agenda');return opTab=journal(operational);}}),flush(){}},
+  Utilities:{getUuid:op,formatDate:()=>day,base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest()}
+ });
  vm.runInContext(code,context);
- const view=(role,a)=>JSON.parse(JSON.stringify(context.dispatch_({sheet:'test'}, {role}, 'operador',a)));
- const p=view('admin-operacao',{action:'profile'});
- assert.equal(p.consultation,true);assert.equal(p.role,'admin');assert.equal(p.people.length,2);
- assert.ok(p.people.some(x=>x.name==='Profissional Um'));
+ const run=(role,a)=>JSON.parse(JSON.stringify(context.dispatch_({sheet:'test',key,services:{Podologia:45,Manicure:30,Pedicure:45}}, {role}, 'operador',a)));
+ const p=run('admin-operacao',{action:'profile'});
+ assert.equal(p.operational,true);assert.equal(p.role,'admin');assert.equal(p.people.length,2);
+ assert.deepEqual(run('recepcao-operacao',{action:'profile'}),p);assert.deepEqual(run('gestao',{action:'profile'}),p);
  assert.ok(!JSON.stringify(p).includes('@'));
- assert.throws(()=>view('admin',{action:'real-day',day}),/DENIED/);
- assert.throws(()=>view('admin-operacao',{action:'new'}),/DENIED/);
- assert.throws(()=>view('recepcao-operacao',{action:'queue'}),/DENIED/);
- assert.throws(()=>view('admin-operacao',{action:'real-day',day:'2100-01-01'}),/INVALID/);
- const lane=view('recepcao-operacao',{action:'real-day',day}).lanes.find(x=>x.id==='agenda-1');
- assert.deepEqual(lane.busy,[[600,645]]);
- assert.equal(view('recepcao-operacao',{action:'real-day',day}).lanes.find(x=>x.id==='agenda-2').unknown,true);
- ids.push(agenda);
- assert.throws(()=>view('recepcao-operacao',{action:'profile'}),/UNAVAILABLE/);
+ const person=p.people.find(x=>x.name==='Profissional Um').id, second=p.people.find(x=>x.name==='Profissional Dois').id;
+ assert.throws(()=>run('admin',{action:'real-day',day}),/DENIED/);
+ assert.throws(()=>run('admin-operacao',{action:'real-day',day:'2100-01-01'}),/INVALID/);
+ assert.deepEqual(run('recepcao-operacao',{action:'real-day',day}).lanes.find(x=>x.id===person).busy,[[600,645]]);
+ const book={action:'new',op:op(),customer:'Pessoa QA',contactName:'Contato QA',phone:'(69) 90000-0000',person,day,time:'09:00',services:['Podologia'],duration:35,staffChecked:true};
+ assert.throws(()=>run('gestao',{...book,staffChecked:false}),/INVALID/);
+ assert.throws(()=>run('gestao',{...book,time:'10:00'}),/CONFLICT/);
+ assert.throws(()=>run('gestao',{...book,phone:'(00) 90000-0000'}),/INVALID/);
+ assert.equal(written.length,0);
+ assert.ok(run('gestao',{...book,action:'availability'}).includes('09:00'));
+ const newId=run('gestao',book).id;
+ assert.equal(run('gestao',book).id,newId);
+ assert.equal(written.length,1);assert.equal(written[0].title,'Atendimento TAY');
+ assert.equal(+written[0].end-+written[0].start,35*60000);
+ assert.equal(run('gestao',{action:'day',day}).rows[0].customer,'Pessoa QA');
+ assert.throws(()=>run('gestao',{...book,op:op()}),/CONFLICT/);
+ assert.equal(run('gestao',{action:'queue'}).length,0);
+ const reqId=run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure']}).id;
+ assert.equal(run('gestao',{action:'queue'})[0].remaining.length,2);
+ assert.equal(written.length,1);
+ run('gestao',{...book,action:'parallel',requestId:reqId,op:op(),parts:[{person,time:'11:00',duration:30,services:['Manicure']},{person:second,time:'11:00',duration:45,services:['Pedicure']}]});
+ assert.equal(written.length,3);
+ assert.equal(+written[1].start,+written[2].start);assert.notEqual(written[1].cal,written[2].cal);
+ assert.equal(run('gestao',{action:'queue'})[0].remaining.length,0);
+ const update=(status,rev)=>run('gestao',{action:'status',id:newId,op:op(),rev,status});
+ update('chegou',1);update('em_atendimento',2);update('concluido',3);
+ assert.deepEqual(run('gestao',{action:'report',from:day,to:day}),[{person,service:'Podologia',total:1}]);
+ assert.deepEqual(marks,['tay-hml-v1']);assert.equal(operational[0],'tay-agenda-operacao-v1');
+ ids.reverse();
+ assert.deepEqual(run('gestao',{action:'profile'}),p);
+ ids.push(id1);
+ assert.throws(()=>run('gestao',{action:'profile'}),/UNAVAILABLE/);
 });
 
 test('a virada só abre o host oficial com a chave; não carrega as sessões nem a entrada de simulação',async()=>{

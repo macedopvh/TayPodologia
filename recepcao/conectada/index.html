@@ -66,6 +66,17 @@
  <div class="campo"><label for="data">Data</label><input id="data" type="date"></div>
  <div class="campo" id="campo-hora"><label for="hora">Horário sugerido (opcional)</label><input id="hora" type="time"></div>
  <fieldset class="catalogo"><legend>Serviços</legend><div id="servicos" class="servicos"></div></fieldset>
+ <fieldset id="regras-operacao" class="catalogo" hidden>
+ <legend>Conferir antes de agendar</legend>
+ <p class="modal-dica">O Google Agenda verifica conflitos. Confirme também a jornada, os intervalos, o serviço e a duração com a equipe.</p>
+ <div id="modo-simultaneo" hidden><label><input id="ativar-simultaneo" type="checkbox"> Manicure e Pedicure ao mesmo tempo, com duas profissionais</label></div>
+ <div class="campo"><label for="duracao" id="rotulo-duracao">Duração total (minutos)</label><input id="duracao" type="number" inputmode="numeric" min="5" max="240" step="1"></div>
+ <div id="profissional-simultaneo" hidden>
+  <div class="campo"><label for="prof2">Profissional da pedicure</label><select id="prof2"></select></div>
+  <div class="campo"><label for="duracao2">Duração da pedicure (minutos)</label><input id="duracao2" type="number" inputmode="numeric" min="5" max="240" step="1"></div>
+ </div>
+ <label><input id="jornada-conferida" type="checkbox"> Conferi a jornada, o serviço e a duração.</label>
+ </fieldset>
  </div>
  <div class="campo" id="disponibilidade">
  <button type="button" id="buscar">Buscar horários livres</button>

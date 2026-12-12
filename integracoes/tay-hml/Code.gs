@@ -1,4 +1,4 @@
-/* Ponte TAY: simulação isolada e consulta autenticada às agendas da operação. */
+/* Ponte TAY: gestão autenticada e simulação isolada. */
 const TZ='America/Porto_Velho';
 const BLOCK_PREFIX='TAY HML | Bloqueios | ';
 const BOOKING_TITLE='Atendimento TAY | Teste';
@@ -105,8 +105,10 @@ function stamp_(c,login,user){
 }
 function tab_(c){
  const s=book_(c);
- const tab=s.getSheetByName('Operacoes');
- if(!tab||tab.getRange('A1').getValue()!=='tay-hml-v1')fail_('UNAVAILABLE');
+ const name=c.operational?'Operação da agenda':'Operacoes',marker=c.operational?'tay-agenda-operacao-v1':'tay-hml-v1';
+ let tab=s.getSheetByName(name);
+ if(!tab&&c.operational){tab=s.insertSheet(name);tab.getRange(1,1).setValue(marker);SpreadsheetApp.flush();}
+ if(!tab||tab.getRange('A1').getValue()!==marker)fail_('UNAVAILABLE');
  return tab;
 }
 function log_(tab,t){
@@ -137,6 +139,7 @@ function person_(c,id){
  return c.people[id];
 }
 function calendar_(c,id){
+ if(c.operational){const cal=person_(c,id).cal;if(!cal)fail_('UNAVAILABLE');return cal;}
  const cal=CalendarApp.getCalendarById(person_(c,id).calendar);
  if(!cal||!synthetic_(cal.getName())||cal.getName().startsWith(BLOCK_PREFIX)||cal.getTimeZone()!==TZ)fail_('UNAVAILABLE');
  return cal;
@@ -150,7 +153,8 @@ function blockCalendar_(c,id){
 }
 function occupied_(c,id,start,end,cal=calendar_(c,id)){
  const toRange=e=>({start:+e.getStartTime(),end:+e.getEndTime()});
- const bookings=cal.getEvents(start,end).map(e=>({...toRange(e),eventId:e.getId()}));
+ const bookings=cal.getEvents(start,end).filter(e=>!c.operational||e.getTransparency()!==CalendarApp.EventTransparency.TRANSPARENT).map(e=>({...toRange(e),eventId:e.getId()}));
+ if(c.operational)return bookings;
  // Read only the period and busy flag from the separate calendar. Never export names, IDs or notes.
  const blocks=blockCalendar_(c,id).getEvents(start,end)
   .filter(e=>e.getTransparency()!==CalendarApp.EventTransparency.TRANSPARENT)
@@ -170,8 +174,14 @@ function services_(c,ss){
  if(!Array.isArray(ss)||ss.length<1||ss.length>Object.keys(c.services).length||new Set(ss).size!==ss.length||ss.some(s=>typeof s!=='string'||!own_(c.services,s)||!Number.isInteger(c.services[s])||c.services[s]<5||c.services[s]>180))fail_('INVALID');
  return ss;
 }
-function contact_(a){
+function contact_(a,c){
  const customer=STR(a.customer),phone=STR(a.phone).replace(/\D/g,''),contactName=STR(a.contactName);
+ if(c?.operational){
+  const validName=x=>x.length>=2&&x.length<=60&&/[\p{L}]/u.test(x)&&!/\p{C}/u.test(x);
+  const national=phone.length>=12&&phone.startsWith('55')?phone.slice(2):phone;
+  if(!validName(customer)||(contactName&&!validName(contactName))||! /^(?:[1-9][1-9])(?:[2-5]\d{7}|9\d{8})$/.test(national))fail_('INVALID');
+  return {customer,phone:'55'+national,...(contactName?{contactName}:{})};
+ }
  if(!/^Cliente teste [\p{L}\d -]{1,45}$/u.test(customer)||! /^(?:55)?009\d{8}$/.test(phone))fail_('INVALID');
  if(contactName&&!/^Contato teste [\p{L}\d -]{1,45}$/u.test(contactName))fail_('INVALID');
  return {customer,phone:phone.length===11?'55'+phone:phone,...(contactName?{contactName}:{})};
@@ -182,6 +192,7 @@ function visible_(p,a){
  const {eventId,...a2}=a;return a2;
 }
 function duration_(c,a){
+ if(c.operational){if(!Number.isInteger(a.duration)||a.duration<5||a.duration>240)fail_('INVALID');return a.duration;}
  const n=services_(c,a.services).reduce((total,s)=>total+c.services[s],0);
  if(n>240)fail_('INVALID');
  return n;
@@ -273,19 +284,20 @@ function dayOccupancy_(c,p,day,rows){
 function dispatch_(c,p,actor,a){
  if(!a||typeof a!=='object'||Array.isArray(a))fail_('INVALID');
  const roleReal=REAL_ROLES.includes(p.role);
- if(roleReal&&(a.action==='profile'||a.action==='real-day')){
-  const result=consultaRealTay_(c,a);
-  return a.action==='profile'?{...result,role:p.role==='admin-operacao'?'admin':'recepcao'}:result;
- }
  const onlyEditorial=new Set(['site-team-list','site-team-save','site-team-photo-preview','site-partner-list','site-partner-save','site-partner-photo-preview','site-blog-list','site-blog-save','site-blog-photo-preview']);
- if(roleReal&&!onlyEditorial.has(a.action))fail_('DENIED');
- if(roleReal)p={role:p.role==='admin-operacao'?'admin':'recepcao'};
- if(a.action==='real-day')fail_('DENIED');
+ if(roleReal){
+  p={role:'admin'};
+  if(!onlyEditorial.has(a.action))c=configOperacaoTay_(c);
+ }
+ if(a.action==='real-day'){
+  if(!roleReal)fail_('DENIED');
+  return consultaRealTay_(c,a);
+ }
  const reception=['admin','recepcao'].includes(p.role);
  if(['site-team-list','site-team-save','site-team-photo-preview'].includes(a.action))return teamAdmin_(c,p,actor,a);
  if(['site-partner-list','site-partner-save','site-partner-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'partner',a);
  if(['site-blog-list','site-blog-save','site-blog-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'blog',a);
- if(a.action==='profile')return {role:p.role,services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
+ if(a.action==='profile')return {role:p.role,...(c.operational?{operational:true}:{}),services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
   day_(a.day);
@@ -317,12 +329,12 @@ function dispatch_(c,p,actor,a){
   const reserved=new Set([...state.records.values()].filter(x=>x.requestId===r.id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
   return {...r,remaining:r.services.filter(s=>!reserved.has(s))};
  });
- if(a.action==='availability-search'){if(state.pending.size)fail_('PENDING');return searchAvailability_(c,a);}
+ if(a.action==='availability-search'){if(c.operational)fail_('DENIED');if(state.pending.size)fail_('PENDING');return searchAvailability_(c,a);}
  if(a.action==='availability'){
   if(state.pending.size)fail_('PENDING');
   const old=state.records.get(a.id), except=old?.person===a.person?old?.eventId:null;
   if(!eligible_(person_(c,a.person),services_(c,a.services)))return [];
-  return openTimes_(c,a.person,a.day,duration_(c,a),calendar_(c,a.person),except);
+  return openTimes_(c,a.person,a.day,duration_(c,old||a),calendar_(c,a.person),except);
  }
  if(!UUID.test(a.op||''))fail_('INVALID');
  const oldOp=state.ops.get(a.op);
@@ -335,15 +347,24 @@ function dispatch_(c,p,actor,a){
  const id=['new','request','parallel'].includes(a.action)?a.op:STR(a.id);
  if(!UUID.test(id))fail_('INVALID');
  if(a.action==='parallel'){
-  const client=contact_(a);
+  if(c.operational&&a.staffChecked!==true)fail_('INVALID');
+  const requestId=c.operational?STR(a.requestId)||null:null;
+  const request=requestId?state.requests.get(requestId):null;
+  if(requestId&&(!request||request.status==='encerrado'))fail_('INVALID');
+  const client=request||contact_(a,c);
   day_(a.day);
   if(!Array.isArray(a.parts)||a.parts.length!==2||a.parts.some(x=>!x||!Array.isArray(x.services))||!paralelo_(...a.parts))fail_('INVALID');
-  if(person_(c,a.parts[0].person).calendar===person_(c,a.parts[1].person).calendar)fail_('INVALID');
+  if(!c.operational&&person_(c,a.parts[0].person).calendar===person_(c,a.parts[1].person).calendar)fail_('INVALID');
+  if(request){
+   const booked=new Set([...state.records.values()].filter(x=>x.requestId===requestId&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
+   if(a.parts.some(x=>x.services.some(s=>!request.services.includes(s)||booked.has(s))))fail_('CONFLICT');
+  }
   const items=a.parts.map((x,i)=>{
-   const services=services_(c,x.services),duration=duration_(c,{services});
+   const services=services_(c,x.services),duration=duration_(c,{services,duration:x.duration});
+   if(request)overlapPedido_(c,state,{person:x.person,time:x.time,services,day:a.day,requestId,duration},null);
    const cal=calendar_(c,x.person);
    if(!eligible_(person_(c,x.person),services)||!openTimes_(c,x.person,a.day,duration,cal).includes(x.time))fail_('CONFLICT');
-   const item={id:i===0?id:Utilities.getUuid(),groupId:id,requestId:null,...client,person:x.person,services,day:a.day,time:x.time,status:'confirmado',rev:1};
+   const item={id:i===0?id:Utilities.getUuid(),groupId:id,requestId,customer:client.customer,phone:client.phone,...(client.contactName?{contactName:client.contactName}:{}),...(c.operational?{duration}:{}),person:x.person,services,day:a.day,time:x.time,status:'confirmado',rev:1};
    const start=dateTime_(a.day,x.time),end=new Date(+start+duration*60000);
    return {cal,item,start,end};
   });
@@ -353,7 +374,7 @@ function dispatch_(c,p,actor,a){
   const created=[];
   try{
    for(const {cal,item,start,end} of items){
-    const event=cal.createEvent(BOOKING_TITLE,start,end);
+    const event=cal.createEvent(c.operational?'Atendimento TAY':BOOKING_TITLE,start,end);
     created.push(event);
     event.setTag('tayHmlId',item.id);item.eventId=event.getId();
    }
@@ -366,12 +387,13 @@ function dispatch_(c,p,actor,a){
   return {id};
  }
  if(a.action==='request'){
-  const item={id,...contact_(a),services:services_(c,a.services),status:'pendente',...(actor==='@formulario-teste'?{source:'site'}:{})};
+  const item={id,...contact_(a,c),services:services_(c,a.services),status:'pendente',...(actor==='@formulario-teste'?{source:'site'}:{})};
   if(a.day){day_(a.day);item.day=a.day;}if(a.time){time_(a.time);item.time=a.time;}
   if(a.people!==undefined){if(!Array.isArray(a.people)||a.people.length>12||new Set(a.people).size!==a.people.length)fail_('INVALID');for(const id of a.people)person_(c,id);item.people=a.people;}
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }
  if(a.action==='proposal'){
+  if(c.operational)fail_('DENIED');
   const item=proposed_(c,state,id,a);
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }
@@ -389,7 +411,7 @@ function dispatch_(c,p,actor,a){
   const item={...old,status:a.status,rev:old.rev+1};
   if(a.status==='cancelado'){
    const ev=calendar_(c,old.person).getEventById(old.eventId);
-   if(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time))fail_('CONFLICT');
+   if(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)||c.operational&&+ev.getEndTime()!==+dateTime_(old.day,old.time)+duration_(c,old)*60000)fail_('CONFLICT');
    log_(tab,{actor,op:a.op,id,action:'cancelado',phase:'pending',type:'appointment',item});ev.deleteEvent();
   }
   log_(tab,{actor,op:a.op,id,phase:'done',type:'appointment',item});return {id};
@@ -404,18 +426,19 @@ function dispatch_(c,p,actor,a){
   const booked=new Set([...state.records.values()].filter(x=>x.requestId===requestId&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
   if(ss.some(s=>!request.services.includes(s)||booked.has(s)))fail_('CONFLICT');
  }
- const client=old||request||contact_(a);
- const cal=calendar_(c,a.person), duration=duration_(c,{services:ss});
+ const client=old||request||contact_(a,c);
+ if(c.operational&&a.staffChecked!==true)fail_('INVALID');
+ const cal=calendar_(c,a.person), duration=duration_(c,{services:ss,duration:old?.duration??a.duration});
  const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
  if(!eligible_(person_(c,a.person),ss)||!suggested.includes(a.time))fail_('CONFLICT');
- overlapPedido_(c,state,{person:a.person,time:a.time,services:ss,day:a.day,requestId},id);
+ overlapPedido_(c,state,{person:a.person,time:a.time,services:ss,day:a.day,requestId,duration},id);
  const start=dateTime_(a.day,a.time),end=new Date(+start+duration*60000);
  const ev=old?cal.getEventById(old.eventId):null;
  if(old&&(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)))fail_('CONFLICT');
- const item={id,requestId,customer:client.customer,phone:client.phone,...(client.contactName?{contactName:client.contactName}:{}),person:a.person,services:ss,day:a.day,time:a.time,status:'confirmado',rev:(old?.rev||0)+1};
+ const item={id,requestId,customer:client.customer,phone:client.phone,...(client.contactName?{contactName:client.contactName}:{}),person:a.person,services:ss,...(c.operational?{duration}:{}),day:a.day,time:a.time,status:'confirmado',rev:(old?.rev||0)+1};
  log_(tab,{actor,op:a.op,id,phase:'pending',action:a.action,type:'appointment',item});
  if(ev){ev.setTime(start,end);item.eventId=ev.getId();}
- else {const n=cal.createEvent(BOOKING_TITLE,start,end);n.setTag('tayHmlId',id);item.eventId=n.getId();}
+ else {const n=cal.createEvent(c.operational?'Atendimento TAY':BOOKING_TITLE,start,end);n.setTag('tayHmlId',id);item.eventId=n.getId();}
  log_(tab,{actor,op:a.op,id,phase:'done',type:'appointment',item});
  return {id};
 }
@@ -770,7 +793,7 @@ function editorialPhotoPublic_(c,kind,q){
  return {jpeg:editorialPhotoRead_(kind,rec,slot)};
 }
 
-const REAL_ROLES=['admin-operacao','recepcao-operacao'];
+const REAL_ROLES=['gestao','admin-operacao','recepcao-operacao'];
 function agendasReaisTay_(c){
  const tab=book_(c).getSheetByName('Agendas da operação');
  if(!tab||tab.getLastRow()<2||tab.getLastRow()>21)fail_('UNAVAILABLE');
@@ -785,25 +808,18 @@ function agendasReaisTay_(c){
  return ids.map((key,i)=>{
   const cal=owned.get(key), name=cal?.getName()||'';
   const ok=name.startsWith('TAY | ')&&cal.getTimeZone()===TZ;
-  return {id:'agenda-'+(i+1),name:ok?name.slice(6):'Agenda '+(i+1),cal:ok?cal:null};
+  const opaque=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('agenda|'+key,c.key)).replace(/=+$/,'').slice(0,22);
+  return {id:'agenda-'+opaque,name:ok?name.slice(6):'Agenda '+(i+1),cal:ok?cal:null};
  }).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 }
+function configOperacaoTay_(c){
+ const entries=agendasReaisTay_(c);
+ const hours={1:[['08:00','19:00']],2:[['08:00','19:00']],3:[['08:00','19:00']],4:[['08:00','19:00']],5:[['08:00','19:00']],6:[['08:00','15:00']]};
+ return {...c,operational:true,people:Object.fromEntries(entries.map(x=>[x.id,{...x,hours}]))};
+}
 function consultaRealTay_(c,a){
- const calendars=agendasReaisTay_(c);
- if(a.action==='profile')return {
-  consultation:true,services:[],people:calendars.map(({id,name})=>({id,name}))
- };
  if(a.action!=='real-day')fail_('DENIED');
- const w=day_(a.day).getUTCDay(), start=dateTime_(a.day,'00:00'), end=new Date(+start+86400000);
+ const start=dateTime_(a.day,'00:00');
  if(Math.abs(+start-Date.now())>92*86400000)fail_('INVALID');
- const clinic=w===0?[]:[[480,w===6?900:1140]];
- return {lanes:calendars.map(({id,cal})=>{
-  if(!cal)return {id,unknown:true};
-  try{
-   const busy=cal.getEvents(start,end).filter(ev=>ev.getTransparency()!==CalendarApp.EventTransparency.TRANSPARENT)
-    .map(ev=>[Math.max(0,Math.floor((+ev.getStartTime()-start)/60000)),Math.min(1440,Math.ceil((+ev.getEndTime()-start)/60000))])
-    .filter(([from,to])=>from<to);
-   return {id,work:clinic,busy};
-  }catch{return {id,unknown:true};}
- })};
+ return {lanes:dayOccupancy_(c,{role:'admin'},a.day,[]).lanes};
 }
