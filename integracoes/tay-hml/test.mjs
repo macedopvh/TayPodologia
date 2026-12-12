@@ -751,6 +751,10 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  // Configuração real: sem regra confirmada, nenhum horário da clínica vira vaga.
  const search=(services)=>run('gestao',{action:'availability-search',day,services});
  assert.equal(search(['Podologia']).configured,0);
+ const publicSearch=(services)=>JSON.parse(JSON.stringify(context.searchRealAvailability_(
+   context.configOperacaoTay_({sheet:'test',key,services:{Podologia:45,Manicure:30,Pedicure:45}}),{day,services},1,true)));
+ assert.deepEqual(publicSearch(['Podologia']).days,[{day,slots:[]}]);
+ const before=JSON.stringify([marks,operational,rules,written]);
  const weekday=new Date(day+'T00:00:00Z').getUTCDay();
  const hours={[weekday]:[['08:00','12:00'],['13:00','15:00']]};
  const save=(a)=>run('gestao',{action:'agenda-rules-save',...a});
@@ -760,6 +764,13 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  assert.equal(save({person,rev:0,minutes:{Podologia:40,Manicure:25},hours}).rev,1);
  assert.equal(save({person:second,rev:0,minutes:{Pedicure:35},hours}).rev,1);
  assert.throws(()=>save({person,rev:0,minutes:{Podologia:55},hours}),/CONFLICT/);
+ const beforePublic=JSON.stringify([marks,operational,rules,written]);
+ const publicPods=publicSearch(['Podologia']);
+ assert.equal(publicPods.days.length,1);
+ assert.equal(publicPods.days[0].slots[0].times.includes('10:15'),false);
+ assert.equal(publicPods.days[0].slots[0].times.includes('13:00'),true);
+ assert.equal(JSON.stringify([marks,operational,rules,written]),beforePublic);
+ assert.notEqual(before,beforePublic);
  const pods=search(['Podologia']);
  const today=pods.days[0].slots;
  assert.equal(today.length,1);assert.equal(today[0].person,person);assert.equal(today[0].duration,40);
@@ -816,4 +827,33 @@ test('a virada só abre o host oficial com a chave; não carrega as sessões nem
  assert.equal(read.code,200);
  const stale=await asOfficial({action:'profile'},{headers:{...headers,cookie:cookieOf(realLogin)}},async()=>Response.json({ok:true,data:{role:'admin'}}));
  assert.equal(stale.code,401);
+});
+
+test('consulta pública em HML é assinatura de leitura; valida entrada, protege vazamentos e respeita limites',async()=>{
+ const dia=new Date(Date.now()+86400000*3).toISOString().slice(0,10),body={dia,servicos:['Podologia']};
+ const pub={query:{op:'site-availability'},body};
+ const full={days:[{day:dia,slots:[{person:'agenda-'+'x'.repeat(22),duration:40,services:['Podologia'],times:['09:15'],private:'nome de paciente'}]}],
+   configured:1,eligible:1,unavailable:0,private:'título do calendário'};
+ const r=await request(env,pub,async(url,opts)=>{
+  const {p,sig}=JSON.parse(opts.body);
+  assert.equal(sig,sign(p));
+  const data=JSON.parse(Buffer.from(p,'base64url').toString());
+  assert.deepEqual(Object.keys(data).sort(),['day','kind','nonce','services','source','ts']);
+  assert.equal(data.kind,'site-availability');
+  assert.match(data.source,/^[-\w]{43}$/);
+  return Response.json({ok:true,data:full});
+ });
+ assert.equal(r.code,200);
+ assert.equal(r.headers['Cache-Control'],'no-store');
+ assert.deepEqual(r.body,{data:{dia,estado:'consultado',horarios:[{hora:'09:15',formato:'servico'}]}});
+ assert.equal((await request(env,{...pub,body:{...body,contactName:'não coletar'}})).code,400);
+ assert.equal((await request(env,{...pub,body:{...body,servicos:['Manicure e pedicure']}})).code,400);
+ assert.equal((await request(env,{...pub,headers:{host:new URL(origin).host,origin:'https://fora.test','content-type':'application/json'}})).code,403);
+ const official='https://www.taypodologia.com.br';
+ assert.equal((await request({...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1'},{...pub,
+   headers:{host:new URL(official).host,origin:official,'content-type':'application/json'}})).code,404);
+ const limited=await request(env,pub,async()=>Response.json({ok:false,code:'LIMIT'}));
+ assert.equal(limited.code,429);assert.equal(limited.headers['Retry-After'],'60');
+ const noLink=await request(env,pub,async()=>Response.json({ok:false,code:'UNAVAILABLE'}));
+ assert.equal(noLink.code,503);assert.ok(!('data' in noLink.body));
 });

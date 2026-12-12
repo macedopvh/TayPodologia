@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./marca.css">
-  <link rel="stylesheet" href="./pedido.css">
-  <script type="module" src="./pagina.mjs"></script>
+  <link rel="stylesheet" href="./pedido.css?v=2">
+  <script type="module" src="./pagina.mjs?v=2"></script>
 <script type="module" src="/pre-agendamento/contato.mjs?v=2"></script>
 </head>
 <body>
@@ -87,11 +87,21 @@
       </fieldset>
       <fieldset>
         <legend>2. Data e horário</legend>
-        <div class="preferencias">
+        <div class="preferencias periodo-pedido">
           <label for="data">Data desejada<input id="data" type="date" aria-describedby="dica-horario" required></label>
+          <div id="consulta-horarios" class="consulta-horarios" hidden>
+            <div class="consulta-cabecalho">
+              <strong id="consulta-titulo">Horários na agenda</strong>
+              <button type="button" id="consultar-novamente" class="horarios-controle" hidden>Atualizar</button>
+            </div>
+            <p id="consulta-status" class="dica" role="status" aria-live="polite">Escolha os serviços e a data para ver as opções.</p>
+            <div id="opcoes-horario" class="opcoes-horario" role="group" aria-labelledby="consulta-titulo" hidden></div>
+            <button type="button" id="mais-horarios" class="horarios-controle" aria-expanded="false" aria-controls="opcoes-horario" hidden>Ver mais horários</button>
+            <p id="horario-escolhido" class="dica horario-escolhido" role="status" hidden></p>
+          </div>
           <label for="hora">Horário desejado<input id="hora" type="time" aria-describedby="dica-horario" required></label>
         </div>
-        <p class="dica" id="dica-horario">Data e horário são obrigatórios. Indique sua preferência no horário de Porto Velho. A recepção confirma a disponibilidade.</p>
+        <p class="dica" id="dica-horario">Horário de Porto Velho. Você também pode indicar outro horário como preferência. A recepção confirma a disponibilidade.</p>
       </fieldset>
       <fieldset>
         <legend>3. Profissional <span>(opcional)</span></legend>

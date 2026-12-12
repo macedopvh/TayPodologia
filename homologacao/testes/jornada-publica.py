@@ -5,7 +5,7 @@ from urllib.parse import parse_qs,urlparse
 from playwright.sync_api import expect,sync_playwright
 
 BASE=os.getenv("TAY_BLOG_URL","http://127.0.0.1:9489")
-ORDER="topo servicos sobre equipe diferenciais seguranca avaliacoes destaques ambientes coworking blog localizacao faq agendamento".split()
+ORDER="topo servicos sobre equipe diferenciais seguranca avaliacoes destaques coworking blog localizacao faq agendamento".split()
 POST={"slug":"teste","title":"Artigo de teste","body":"Texto de teste.","excerpt":"Resumo fictício.","publishedAt":"2026-12-11T12:00:00Z"}
 PARTNER={"name":"Especialista QA","specialty":"Estética","bio":"Perfil fictício de homologação","phone":"69900000000"}
 with sync_playwright() as pw:
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         page.reload(wait_until="domcontentloaded")
         for id in ("equipe","coworking","blog"):
             expect(page.locator("#"+id)).to_be_visible()
-        expect(page.locator("#equipe-publicada article")).to_have_count(6)
+        expect(page.locator('#equipe-publicada article:not([aria-hidden="true"])')).to_have_count(6)
         expect(page.locator("#blog-vitrine-artigos li")).to_have_count(1)
         assert page.locator("#blog").evaluate("el=>el.nextElementSibling.id")== "localizacao"
         if width>=801:
@@ -63,8 +63,22 @@ with sync_playwright() as pw:
         expect(page.locator("#coworking a[href^='https://wa.me/']")).to_have_count(1)
         expect(page.locator("#faq [data-tay-duvidas]")).to_have_attribute("href", re.compile(r"^https://wa.me/5569999993889"))
         slider=page.locator("#destaques")
+        expect(slider.get_by_role("heading",name="Nossos ambientes")).to_have_count(1)
+        expect(slider.locator(".slide")).to_have_count(6)
+        expect(slider.get_by_role("button",name="Retomar fotos em destaque")).to_be_visible()
         slider.get_by_role("button",name="Próxima",exact=True).click()
         expect(slider.locator("#slide-title")).to_have_text("O cuidado começa pelos pés")
+        slider.get_by_role("button",name="Foto 5: Conheça a recepção").click()
+        expect(slider.locator("#slide-title")).to_have_text("Conheça a recepção")
+        galeria=slider.locator("#ambientes")
+        expect(galeria.locator(".amb-item")).to_have_count(17)
+        assert galeria.locator(".amb-item").evaluate_all("els=>els.every(a=>a.target==='_blank'&&a.getAttribute('href')===a.querySelector('img').getAttribute('src'))")
+        slider.get_by_role("link",name="Ver galeria completa").click()
+        page.wait_for_url("**/#ambientes")
+        expect(galeria.get_by_role("heading",name="Galeria de fotos")).to_be_in_viewport()
+        for seletor in ("header .btn-whatsapp", "#topo .btn-whatsapp"):
+            assert page.locator(seletor).evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(201, 168, 87)"
+            assert page.locator(seletor).evaluate("el=>getComputedStyle(el).color")=="rgb(32, 25, 26)"
         assert not errors,errors
         if os.getenv("TAY_JORNADA_IMAGENS") and width in (390,980,1440):
             for el,name in [("#topo","hero"),("#servicos","servicos"),("#seguranca","seguranca"),("#destaques","espaco")]:

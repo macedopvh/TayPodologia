@@ -1,6 +1,7 @@
 import { paginar, paginaValida, relacionados } from '../blog/catalogo.mjs';
 import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
+import { consultaHorasValida, sugerirHorarios } from '../pre-agendamento/horarios.mjs';
 import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
 const sessionName='__Host-tay-hml';
 const officialOrigin='https://www.taypodologia.com.br';
@@ -156,6 +157,19 @@ export function makeHandler(env=process.env, fetcher=fetch){
     if(c.official&&result.data?.operational!==true)return response(res,401,{error:'Usuário ou código inválido.'});
     res.setHeader('Set-Cookie',cookie(seal({kind:c.official?'official-session':'sheet-session',actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
     return response(res,200,{ok:true});
+   }
+   if(op==='site-availability'&&!c.official){
+    const {dia,servicos}=input;
+    if(Object.keys(input).length!==2||!consultaHorasValida(dia,servicos))
+     return response(res,400,{error:'Confira a data e os serviços. A consulta cobre os próximos 30 dias.'});
+    const source=String(req.headers['x-vercel-forwarded-for']||'unknown').slice(0,80);
+    const result=await send({kind:'site-availability',source:hmac(c.secret,source),day:dia,services:servicos});
+    if(result?.code==='LIMIT'){
+     res.setHeader('Retry-After','60');
+     return response(res,429,{error:'Muitas consultas. Aguarde um minuto ou informe uma preferência.'});
+    }
+    const data=result?.ok===true?sugerirHorarios(result.data,{dia,servicos}):null;
+    return data?response(res,200,{data}):response(res,503,{error:'Não foi possível consultar horários agora.'});
    }
    if(op==='intake'&&c.siteIntake){
     const {day,time,customer,thirdParty,contactName,phone,services}=input;

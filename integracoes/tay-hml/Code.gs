@@ -50,6 +50,20 @@ function doPost(e){
    if(q.surface==='official'&&!operational)fail_('DENIED');
    return out_({ok:true,data:{stamp:stamp_(c,q.actor,user),...(operational?{operational:true}:{})}});
   }
+  if(q.kind==='site-availability'){
+   if(q.surface==='official'||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
+   const today=Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd');
+   if(q.day<today||day_(q.day)>day_(addDay_(today,30)))fail_('INVALID');
+   services_(c,q.services);
+   const minute=Math.floor(Date.now()/60000);
+   const source='site-availability:'+q.source+':'+minute,total='site-availability:all:'+minute;
+   const current=Number(cache.get(source)||0),all=Number(cache.get(total)||0);
+   if(current>=10||all>=40)fail_('LIMIT');
+   cache.put(source,String(current+1),65);cache.put(total,String(all+1),65);
+   // A consulta não ocupa o lock durante a leitura do Google Agenda e nunca escreve reservas.
+   lock.releaseLock();lock=null;
+   return out_({ok:true,data:searchRealAvailability_(configOperacaoTay_(c),{day:q.day,services:q.services},1,true)});
+  }
   if(q.kind==='intake'){
    if(q.surface==='official'||!c.siteIntake||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
    const slot=Math.floor(Date.now()/300000);
@@ -915,13 +929,13 @@ function assertSmartBooking_(c,person,day,time,services,duration,rules){
  const t=time_(time), weekday=day_(day).getUTCDay();
  if(!(rule.hours[weekday]||[]).some(([a,b])=>time_(a)<=t&&t+duration<=time_(b)))fail_('CONFLICT');
 }
-function searchRealAvailability_(c,a){
+function searchRealAvailability_(c,a,horizon=7,readOnly=false){
  const first=day_(a.day),now=new Date(),lim=new Date(+now+91*86400000);
  if(first>lim||a.day<Utilities.formatDate(now,TZ,'yyyy-MM-dd'))fail_('INVALID');
  const ss=services_(c,a.services);
- const days=Array.from({length:7},(_,i)=>addDay_(a.day,i)).filter(x=>day_(x)<=lim),groups=ss.length===1?[ss]:[ss,...ss.map(s=>[s])];
- const tab=tab_(c);
- if(snapshot_(tab).pending.size)fail_('PENDING');
+ const days=Array.from({length:horizon},(_,i)=>addDay_(a.day,i)).filter(x=>day_(x)<=lim),groups=ss.length===1?[ss]:[ss,...ss.map(s=>[s])];
+ const tab=!readOnly||book_(c).getSheetByName('Operação da agenda')?tab_(c):null;
+ if(tab&&snapshot_(tab).pending.size)fail_('PENDING');
  const rules=agendaRuleRows_(agendaRuleTab_(c,false));
  const result={days:days.map(day=>({day,slots:[]})),configured:0,eligible:0,unavailable:0};
  for(const rule of rules){

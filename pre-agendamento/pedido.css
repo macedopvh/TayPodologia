@@ -77,3 +77,16 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .grupo-cabecalho .grupo-titulo{margin:0;font-size:.88rem}
 .catalogo-lista label,.servicos .servico-avulso{padding-inline:8px;border:1px solid #e7dcd8;border-radius:7px;line-height:1.25;font-size:.87rem}
 @media(max-width:520px){.catalogo-lista{grid-template-columns:minmax(0,1fr)}}
+
+.consulta-horarios{grid-column:1/-1;display:grid;gap:5px;background:var(--gelo);border:1px solid var(--recoreco);border-radius:9px;padding:8px 10px;min-width:0}
+.consulta-horarios[hidden],.consulta-horarios [hidden]{display:none}
+.consulta-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:.88rem;color:var(--bordo)}
+.consulta-horarios .dica{margin:0}
+.opcoes-horario{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:3px}
+.horarios-controle,.opcao-horario{min-height:44px;color:var(--bordo);font:700 .85rem Manrope,system-ui,sans-serif;cursor:pointer}
+.horarios-controle{justify-self:start;padding:5px 2px;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+.opcao-horario{display:grid;align-content:center;justify-items:center;border:1px solid var(--recoreco);border-radius:7px;background:white;padding:5px 3px;line-height:1.25}
+.opcao-horario span{font-size:.69rem;color:var(--dica)}
+.opcao-horario[aria-pressed=true]{background:var(--bordo);color:white;border-color:var(--bordo)}
+.opcao-horario[aria-pressed=true] span{color:white}
+@media(max-width:370px){.opcoes-horario{grid-template-columns:repeat(2,minmax(0,1fr))}}

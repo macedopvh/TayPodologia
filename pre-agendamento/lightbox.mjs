@@ -1,8 +1,8 @@
-import { iniciarPedido } from './pedido.mjs';
+import { iniciarPedido } from './pedido.mjs?v=2';
 import './contato.mjs?v=2';
 
 const pagina = new URL('./', import.meta.url);
-const estilos = new URL('./pedido.css', import.meta.url);
+const estilos = new URL('./pedido.css?v=2', import.meta.url);
 const aceitaLightbox = typeof HTMLDialogElement !== 'undefined' &&
   typeof HTMLDialogElement.prototype.showModal === 'function' && HTMLElement.prototype.attachShadow;
 
@@ -44,7 +44,7 @@ if (aceitaLightbox && !document.getElementById('tay-pedido-modal')) {
     if (!modelo) {
       const controller = new AbortController();
       const limite = setTimeout(() => controller.abort(), 7000);
-      modelo = fetch(pagina, { signal: controller.signal })
+      modelo = fetch(pagina, { signal: controller.signal, cache: 'no-cache' })
         .then((res) => {
           if (!res.ok) throw new Error('Página indisponível.');
           return res.text();
@@ -113,7 +113,10 @@ if (aceitaLightbox && !document.getElementById('tay-pedido-modal')) {
   });
   modal.addEventListener('close', () => {
     document.documentElement.classList.remove('tay-pedido-aberto');
-    if (sessão?.controle) rascunhos.set(sessão.chave, sessão.controle.rascunho());
+    if (sessão?.controle) {
+      rascunhos.set(sessão.chave, sessão.controle.rascunho());
+      sessão.controle.encerrar();
+    }
     sessão?.link.focus({ preventScroll: true });
     sessão = undefined;
     conteudo.replaceChildren();

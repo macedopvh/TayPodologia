@@ -1,5 +1,6 @@
 import { modoLaboratorio, pacienteFicticio, contatoFicticio, telefoneFicticio, guardarPedidoSite } from '../homologacao/dados.mjs';
 import { agoraEmPortoVelho, erroDataHorario, mascararWhatsApp } from './validacao.mjs';
+import { instalarConsultaHorarios } from './consulta.mjs';
 export { agoraEmPortoVelho };
 const RECEPCAO = '5569999993889';
 
@@ -26,7 +27,7 @@ function formatarWhatsAppContato(valor) {
   return '(' + local.slice(0, 2) + ') ' + local.slice(2, -4) + '-' + local.slice(-4);
 }
 
-export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', teste = false, agora = agoraEmPortoVelho() }) {
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', formatoPreferido = '', teste = false, agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
@@ -59,6 +60,9 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
     profissionais.length > 1 ? 'Profissionais de preferência: ' + profissionais.join(', ') : 'Profissional de preferência: ' + (profissionais[0] || 'sem preferência'),
     'Data de preferência: ' + dataBR,
     'Horário de preferência (Porto Velho): ' + hora,
+    ...(formatoPreferido==='simultaneo'&&servicos.length===2&&servicos.includes('Manicure')&&servicos.includes('Pedicure')
+      ? ['Preferência: fazer Manicure e Pedicure ao mesmo tempo, se possível.']
+      : formatoPreferido==='sequencia'&&servicos.length>1?['Preferência: fazer os serviços em sequência, se possível.']:[]),
     '',
     'Podem conferir a disponibilidade? Sei que este pedido não reserva horário. Aguardo a confirmação da recepção.',
   ].join('\n');
@@ -177,11 +181,16 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   }
   if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;
   atualizarResumo(limitarProfissionais());
+  const consulta = teste?null:instalarConsultaHorarios({
+    raiz, data, hora, servicos:()=>selecionados().map(o=>o.value),
+    formatoInicial:rascunho?.formatoPreferido
+  });
 
 
   form.addEventListener('change', (event) => {
     if(!enviando)idTeste=null;
     const opcao=event.target;
+    if(opcao.name==='servico')consulta?.atualizar(true);
     atualizarResumo(limitarProfissionais(opcao.name==='profissional'&&opcao.checked?opcao:null));
     if (selecionados().length) limparErro(erroServicos);
     limparErro(erro);
@@ -207,7 +216,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       const pedido = montarPedido({
         servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value,
         nomeAtendido: nomeAtendido.value, paraOutraPessoa: paraOutraPessoa.checked, nomeContato: nomeContato.value,
-        whatsappContato: whatsappContato.value, teste,
+        whatsappContato: whatsappContato.value, formatoPreferido:consulta?.formato(), teste,
       });
       if(teste){
         idTeste??=crypto.randomUUID();
@@ -234,7 +243,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       enviando=false;raiz.querySelector('#abrir-whatsapp').disabled=false;
     }
   });
-  return { atualizarResumo, rascunho:()=>({
-    servicos:selecionados().map(x=>x.value),profissionais:profissionaisMarcadas(),data:data.value,hora:hora.value
+  return { atualizarResumo, encerrar:()=>consulta?.encerrar(), rascunho:()=>({
+    servicos:selecionados().map(x=>x.value),profissionais:profissionaisMarcadas(),data:data.value,hora:hora.value,formatoPreferido:consulta?.formato()
   }) };
 }

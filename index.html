@@ -53,16 +53,16 @@
 }
 </script>
 
-<link rel="stylesheet" href="/estilos/site.css?v=2">
+<link rel="stylesheet" href="/estilos/site.css?v=3">
 <link rel="canonical" href="https://www.taypodologia.com.br/"><meta property="og:url" content="https://www.taypodologia.com.br/"><link rel="stylesheet" href="/pre-agendamento/lightbox.css?v=2">
-<script type="module" src="/pre-agendamento/lightbox.mjs?v=3"></script>
+<script type="module" src="/pre-agendamento/lightbox.mjs?v=4"></script>
 <link rel="stylesheet" href="/estilos/desktop-compacto.css">
 <link rel="stylesheet" href="/equipe-site/equipe.css?v=2">
 <script type="module" src="/equipe-site/site.mjs?v=4"></script>
 <link rel="stylesheet" href="/parceiros-site/parceiros.css?v=3">
 <script type="module" src="/parceiros-site/site.mjs?v=5"></script>
 <link rel="stylesheet" href="/blog/blog.css?v=11">
-<link rel="stylesheet" href="/estilos/jornada.css?v=3">
+<link rel="stylesheet" href="/estilos/jornada.css?v=4">
 <script type="module" src="/scripts/navegacao-site.mjs"></script>
 <script type="module" src="/blog/vitrine.mjs?v=10"></script>
 </head>
@@ -194,7 +194,7 @@
         <div class="eyebrow">Avaliações</div>
         <h2>O que dizem sobre a Tay</h2>
       </div>
-      <div style="display:flex; align-items:center; gap:14px;">
+      <div class="reviews-google">
         <div class="stars">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
@@ -249,39 +249,42 @@
   </div>
 </section>
 
-<section class="highlights" id="destaques" aria-labelledby="destaques-titulo">
-  <div class="container"><div class="section-head tay-destaques-cabecalho"><div class="eyebrow">Por dentro da TAY</div><h2 id="destaques-titulo">Um espaço para cuidar de você</h2></div>
-  <div class="slider" role="group" aria-label="Fotos em destaque da TAY">
-    <div class="slide active"><img loading="lazy" decoding="async" src="images/espaco-1-HIi41lai.jpg" alt="Espaço Tay Podologia e Estética"></div>
-    <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia"></div>
-    <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-3-BoGeTuQv.jpg" alt="Sala de atendimento podológico da Tay"></div>
-    <div class="slide"><img loading="lazy" decoding="async" src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento de estética"></div>
-    <div class="slide"><img loading="lazy" decoding="async" src="images/espaco-3-C7RHVuAM.jpg" alt="Recepção da Tay"></div>
-    <div class="slide"><img loading="lazy" decoding="async" src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés"></div>
-
-    <div class="slide-caption">
-      <div class="container">
-        <div class="eyebrow">Veja de perto</div>
-        <h3 id="slide-title">Bem-vindo ao nosso espaço</h3>
-        <a class="tay-link-texto" href="#ambientes">Ver todos os ambientes <span aria-hidden="true">↓</span></a>
-      </div>
-    </div>
-    <button class="slider-nav prev" aria-label="Anterior">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    </button>
-    <button class="slider-nav next" aria-label="Próxima">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-    </button>
-    <div class="slider-dots" role="group" aria-label="Escolher foto em destaque"></div><button class="tay-fotos-pausa" type="button" aria-label="Pausar fotos em destaque">Ⅱ</button>
-  </div></div>
-</section>
-
-<section class="gallery-section" id="ambientes">
+<section class="highlights gallery-section" id="destaques" aria-labelledby="destaques-titulo">
   <div class="container">
-    <div class="section-head center" data-reveal style="margin-left:auto;margin-right:auto;">
-      <div class="eyebrow" style="justify-content:center;">Conheça o espaço</div>
-      <h2>Nossos ambientes</h2>
-      <p>Passe pelas fotos para conhecer a recepção e os espaços de atendimento.</p>
+    <div class="section-head tay-destaques-cabecalho">
+      <div class="eyebrow">Por dentro da TAY</div>
+      <h2 id="destaques-titulo">Nossos ambientes</h2>
+      <p>Conheça o espaço e os atendimentos da TAY em fotos de arquivo.</p>
+    </div>
+    <div class="slider" role="group" aria-label="Fotos em destaque da TAY">
+      <div class="slide active"><img loading="lazy" decoding="async" src="images/espaco-1-HIi41lai.jpg" alt="Espaço Tay Podologia e Estética"></div>
+      <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-1-CHHiCI4d.jpg" alt="Atendimento de podologia"></div>
+      <div class="slide"><img loading="lazy" decoding="async" src="images/podologia-3-BoGeTuQv.jpg" alt="Sala de atendimento podológico da Tay"></div>
+      <div class="slide"><img loading="lazy" decoding="async" src="images/estetica-new-2-BKLKlbty.jpg" alt="Procedimento de estética"></div>
+      <div class="slide"><img loading="lazy" decoding="async" src="images/espaco-3-C7RHVuAM.jpg" alt="Recepção da Tay"></div>
+      <div class="slide"><img loading="lazy" decoding="async" src="images/spa-pes-DI55yYzd.jpg" alt="Cuidado especializado com os pés"></div>
+
+      <div class="slide-caption">
+        <div class="container">
+          <div class="eyebrow">Veja de perto</div>
+          <h3 id="slide-title">Bem-vindo ao nosso espaço</h3>
+          <a class="tay-link-texto" href="#ambientes">Ver galeria completa <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <button class="slider-nav prev" aria-label="Anterior">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button class="slider-nav next" aria-label="Próxima">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <div class="slider-dots" role="group" aria-label="Escolher foto em destaque"></div><button class="tay-fotos-pausa" type="button" aria-label="Pausar fotos em destaque">Ⅱ</button>
+    </div>
+  </div>
+
+  <div class="container tay-galeria" id="ambientes" role="group" aria-labelledby="ambientes-titulo">
+    <div class="tay-galeria-cabecalho" data-reveal>
+      <h3 id="ambientes-titulo">Galeria de fotos</h3>
+      <p>Selecione uma foto para abrir em tamanho maior.</p>
     </div>
     <div class="amb-nav" data-reveal>
       <button class="amb-prev" aria-label="Fotos anteriores">
@@ -563,7 +566,7 @@
       resetTimer();
     }
     function atualizarPausa(){
-      toggle.textContent=pausado?'▶':'Ⅱ';
+      toggle.textContent=pausado?'▶\uFE0E':'Ⅱ';
       toggle.setAttribute('aria-label',pausado?'Retomar fotos em destaque':'Pausar fotos em destaque');
       resetTimer();
     }

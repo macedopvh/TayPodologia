@@ -303,3 +303,16 @@ footer .footer-grid{grid-template-columns:1.35fr 1.1fr 1fr .8fr;gap:32px}#faq{pa
 .faq-duvidas .faq-duvidas-botao:hover{background:#104e33}
 .faq-duvidas-botao:focus-visible,.faq-pre-agendar:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
 @media(max-width:620px){.faq-duvidas{align-items:stretch;flex-direction:column}.faq-duvidas .faq-duvidas-botao{width:100%}}
+
+/* Ações de agenda em dourado: contraste de 7,6:1 com o texto da paleta. */
+:is(header,#topo) .btn-whatsapp[href*="pre-agendamento/"],
+#service-modal .btn-gold[href*="pre-agendamento/"]{
+  background:var(--gold-soft)!important;
+  color:var(--ink)!important;
+}
+:is(header,#topo) .btn-whatsapp[href*="pre-agendamento/"]{box-shadow:0 10px 22px -12px #20191a55}
+:is(header,#topo) .btn-whatsapp[href*="pre-agendamento/"]:hover,
+#service-modal .btn-gold[href*="pre-agendamento/"]:hover{background:#e6cd91!important}
+header .btn-whatsapp[href*="pre-agendamento/"]:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#topo .btn-whatsapp[href*="pre-agendamento/"]:focus-visible,
+#service-modal .btn-gold[href*="pre-agendamento/"]:focus-visible{outline:2px solid var(--wine);outline-offset:4px}

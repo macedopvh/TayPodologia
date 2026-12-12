@@ -15,6 +15,7 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 @media (min-width:901px) and (prefers-reduced-motion:no-preference){
   html.tay-snap .tay-home > section[id]{scroll-snap-align:start;scroll-margin-top:0}
   html.tay-snap #destaques .slider{min-height:0}
+  html.tay-snap .tay-home #ambientes{scroll-margin-top:12px;scroll-snap-align:start}
 }
 @media (max-width:900px){
   .tay-home > section[id]:not(#topo){scroll-margin-top:90px}
@@ -81,14 +82,23 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .tay-home #seguranca .diff-card{background:#48111c}
 .tay-home #avaliacoes{background:var(--tay-marfim)}
 .tay-home #avaliacoes .reviews-top{gap:14px}
-.tay-home #destaques{background:var(--tay-rosa);padding-bottom:clamp(20px,4vw,52px)}
+.tay-home #avaliacoes .reviews-google{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-width:0}
+.tay-home #destaques{background:var(--tay-rosa);border-top:0;overflow:clip}
 .tay-home #destaques .slider{height:clamp(286px,39vw,520px);min-height:0;border-radius:clamp(14px,2vw,25px);overflow:hidden;background:var(--wine);isolation:isolate}
 .tay-home #destaques .slide-caption .container{padding-inline:clamp(55px,8vw,120px)}
 .tay-home #destaques .slide-caption h3{font-size:clamp(21px,3.6vw,48px);max-width:26ch}
 .tay-home #destaques .slide-caption .tay-link-texto{color:#fffdf8;text-decoration-color:#e8ca83;margin-top:9px}
 .tay-home #destaques .slide-caption .eyebrow{color:#f1d79c}
-.tay-home #ambientes{border:0;background:var(--tay-rosa);padding-top:clamp(16px,3vw,44px)}
-.tay-home #ambientes .section-head h2{font-size:clamp(26px,3.2vw,44px)}
+/* Reserva espaço para o controle de pausa e amplia a área de toque dos indicadores. */
+.tay-home #destaques .slider-dots{right:72px;bottom:22px;gap:2px}
+.tay-home #destaques .slider-dots button{position:relative;width:24px;height:24px;background:none}
+.tay-home #destaques .slider-dots button::before{content:'';position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:8px;background:#ffffff99;transform:translate(-50%,-50%);transition:width .25s,background .25s}
+.tay-home #destaques .slider-dots button.active::before{width:18px;background:var(--gold-soft)}
+@media(max-width:700px){.tay-home #destaques .slider-dots{right:50%;bottom:18px}}
+.tay-home .tay-galeria{margin-top:clamp(22px,3vw,44px);scroll-margin-top:var(--header-height,90px)}
+.tay-home .tay-galeria-cabecalho{margin-bottom:14px}
+.tay-home .tay-galeria-cabecalho h3{font-size:clamp(1.18rem,2.2vw,1.65rem);line-height:1.2}
+.tay-home .tay-galeria-cabecalho p{color:var(--gray-600);font-size:.92rem;margin-top:4px}
 .tay-home #coworking{background:var(--tay-marfim)}
 .tay-home #blog{background:var(--tay-marfim)}
 .tay-home #localizacao{background:#fff}

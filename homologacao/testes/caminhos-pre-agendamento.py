@@ -50,13 +50,17 @@ with sync_playwright() as pw:
             float_link=page.locator("#tay-contato-duvidas")
             expect(float_link).to_be_visible()
             assert float_link.get_attribute("href").split("?")[0]==valid_whats
-            assert float_link.inner_text()=="Ficou com dúvida?"
+            assert float_link.get_attribute("aria-label")=="Tire suas dúvidas pelo WhatsApp da TAY"
             expected_whats=2 if path=="/" else 1
             expect(page.locator(f'a[href^="{valid_whats}"]')).to_have_count(expected_whats)
             if path=="/":
                 expect(page.locator("#faq .faq-duvidas-botao")).to_have_attribute("href",float_link.get_attribute("href"))
                 expect(page.get_by_role("link",name="Conhecer o espaço")).to_have_attribute("href","#ambientes")
-                expect(page.locator("#coworking a.parceiro-whatsapp-link")).to_have_attribute("href","https://wa.me/5569900000000")
+                link = page.locator("#coworking a.parceiro-whatsapp-link")
+                expect(link).to_be_visible()
+                partner_url = urlparse(link.get_attribute("href"))
+                assert (partner_url.scheme,partner_url.netloc,partner_url.path)==("https","wa.me","/5569900000000")
+                assert parse_qs(partner_url.query).get("text")==["Olá, conheci seu trabalho através do site da TAY Podologia & Estética e gostaria de saber mais sobre seus serviços e horários disponíveis."]
                 page.get_by_text("Como agendar uma avaliação podológica?",exact=True).click()
                 check(page.locator("#faq .faq-pre-agendar"))
             if path==rota_artigo:
