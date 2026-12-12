@@ -13,3 +13,7 @@
 ## Busca por serviço na agenda real
 - Gestão → Agenda → Horários e serviços: configure a jornada e as durações de cada profissional, uma vez. Dias e serviços em branco não entram na busca. Os vínculos usam a lista autorizada de agendas. Não há valores de teste ou importação automática.
 - Gestão → Agenda → Buscar por serviço: mostra as profissionais aptas e as vagas do dia dentro da jornada, confrontadas com os eventos atuais do Google Agenda. A confirmação consulta a agenda novamente e rejeita uma regra alterada. Agendamento manual e Pedidos continuam disponíveis.
+
+## Agendamentos com mais de um serviço
+- Na busca, pode-se escolher a profissional por serviço; a escolha é obrigatória ao confirmar a vaga. A gestão confirma as etapas juntas: em sequência ou, na combinação já aprovada de Manicure e Pedicure, simultaneamente com profissionais distintas.
+- No manual, cada serviço tem profissional, início e duração, ou a gestão pode escolher uma profissional para todos. Não há reservas parciais intencionais: conflitos são validados antes de gravar; falhas durante a gravação deixam registro de conciliação.

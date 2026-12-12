@@ -52,7 +52,7 @@ function summary(items,day){
  const lista=node('ul','');lista.append(...(proximos.length?proximos:[node('li','Nenhum horário futuro confirmado para hoje.')]));
  box.replaceChildren(node('h2','Próximos atendimentos'),lista);
 }
-const agrupar=itens=>agruparAtendimentos(itens,x=>({grupo:x.groupId,pedido:x.requestId,estado:x.status,dia:x.day,hora:x.time,profissional:x.person,servicos:x.services}));
+const agrupar=itens=>agruparAtendimentos(itens,x=>({grupo:x.groupId,modo:x.groupMode,pedido:x.requestId,estado:x.status,dia:x.day,hora:x.time,profissional:x.person,servicos:x.services}));
 function listDay(x,agrupado=false){
  const actions=[], extras=[];
  if(recepcao()&&!pauseActions){
@@ -66,11 +66,11 @@ function listDay(x,agrupado=false){
    actions.push([next==='concluido'?'Concluir atendimento':'Iniciar atendimento',()=>operation({action:'status',id:x.id,rev:x.rev,status:next},'Atendimento atualizado.')]);
   }
  }
- return line(agrupado?person(x.person):x.time+' · '+x.customer,[agrupado?x.services.join(', '):person(x.person)+' · '+x.services.join(', '),x.contactName?'Contato: '+x.contactName:''],actions,extras,x.status);
+ return line(agrupado?x.time+' · '+person(x.person):x.time+' · '+x.customer,[agrupado?x.services.join(', '):person(x.person)+' · '+x.services.join(', '),x.contactName?'Contato: '+x.contactName:''],actions,extras,x.status);
 }
 function listGroup(group){
  if(group.length===1)return listDay(group[0]);
- const bloco=node('li',''), filhos=node('ul',''), selo=node('span','Atendimento simultâneo');
+ const bloco=node('li',''), filhos=node('ul',''), selo=node('span',group[0].groupMode==='sequence'?'Atendimento em sequência':'Atendimento simultâneo');
  bloco.className='atendimento-simultaneo';filhos.className='lista';selo.className='selo-simultaneo';
  filhos.append(...group.map(x=>listDay(x,true)));
  bloco.append(node('strong',group[0].time+' · '+group[0].customer),selo,filhos);return bloco;
@@ -80,12 +80,15 @@ function listQueue(x){
  const buscar=profile.operational&&!profile.smartBooking?['Agendar pedido',()=>open('new',x,true)]:['Buscar horários',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})];
  const a=[], extras=done?[]:[['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
  if(x.status==='encerrado')a.push(['Reabrir pedido',()=>operation({action:'queue-status',id:x.id,status:'pendente'},'Pedido reaberto.')]);
+ if(profile.multiBooking&&!done)extras.push(['Agendar manualmente este pedido',()=>open('new',x,true)]);
  const parts=x.proposal?.parts.filter(slot=>slot.services.every(s=>x.remaining.includes(s)))||[];
  if(!done&&parts.length){
   extras.unshift(buscar);
   a.push(['Copiar proposta para WhatsApp',()=>copy(textoProposta(x.customer,{day:x.proposal.day,parts},person))]);
   const simultaneo=profile.smartBooking&&parts.length===2&&parts[0].person!==parts[1].person&&parts[0].time===parts[1].time&&parts.every(p=>p.services.length===1)&&parts.some(p=>p.services[0]==='Manicure')&&parts.some(p=>p.services[0]==='Pedicure');
+  const sequencia=profile.multiBooking&&parts.length>1&&!simultaneo;
   if(simultaneo)a.push(['Confirmar simultâneos',()=>open('parallel',x,true,null,{day:x.proposal.day,parts})]);
+  else if(sequencia)a.push(['Confirmar sequência',()=>open('group',x,true,null,{day:x.proposal.day,parts})]);
   else for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
  }
  if(!done&&!parts.length)a.push(buscar);
@@ -154,12 +157,13 @@ const configurarAgenda=instalarRegras({getServices:()=>profile?.services||[]});
 $('agenda-regras').addEventListener('click',configurarAgenda);
 $('agenda-manual').addEventListener('click',()=>open('new'));
 const abrirBusca=instalarBuscador({
- configurable:()=>profile?.smartBooking===true,onConfigure:configurarAgenda,
+ configurable:()=>profile?.smartBooking===true,canSequence:()=>profile?.multiBooking===true,onConfigure:configurarAgenda,
  getPeople:()=>profile?.people||[],getServices:()=>profile?.services||[],dayNow:()=>today,
  warning:'Escolha o serviço antes de cadastrar o paciente. Buscar não reserva horário.',
  load:a=>api({...a,action:'availability-search'}),
  onChoose:(_,day,slot)=>open('new',null,false,{...slot,day}),
  onParallel:option=>open('parallel',null,false,null,option),
+ onSequence:option=>open('group',null,false,null,option),
  onProposal:async(req,option)=>{
   await api({action:'proposal',op:crypto.randomUUID(),id:req.id,option:{day:option.day,parts:option.parts}});
   await refresh();message('Proposta preparada. Copie para o WhatsApp. Nenhuma vaga foi reservada.');
@@ -171,35 +175,71 @@ $('sair').addEventListener('click',async()=>{try{await api({},'logout');location
 function services(){return [...$('servicos').querySelectorAll('input:checked')].map(x=>x.value);}
 function resetSlot(){slotSeq++;$('vaga').replaceChildren(new Option('Consulte a disponibilidade',''));$('vaga').disabled=true;}
 const rota=vaga=>vaga.day.split('-').reverse().join('/')+' às '+vaga.time+' · '+person(vaga.person)+' · '+vaga.services.join(' + ');
-function paraleloManual(){
- return profile?.operational&&ctx?.mode==='new'&&$('ativar-simultaneo').checked&&services().length===2&&services().includes('Manicure')&&services().includes('Pedicure');
+function multiplosManual(){
+ return Boolean(profile?.multiBooking&&ctx?.mode==='new'&&!ctx.smart&&services().length>1&&!$('mesma-profissional').checked);
 }
+function paraleloManual(){
+ return multiplosManual()&&$('ativar-simultaneo').checked&&services().length===2&&services().includes('Manicure')&&services().includes('Pedicure');
+}
+const grupo=$('grupo-manual');
+function partesManuais(){
+ return [...grupo.querySelectorAll('fieldset')].map(row=>({services:[row.dataset.service],person:row.querySelector('select').value,
+  time:row.querySelector('input[type=time]').value,duration:Number(row.querySelector('input[type=number]').value)}));
+}
+function sincronizarHorasManuais(){
+ const rows=[...grupo.querySelectorAll('input[type=time]')],sim=paraleloManual();
+ rows.slice(1).forEach(x=>{x.readOnly=sim;if(sim)x.value=rows[0].value;});
+}
+function editarPartesManuais(ss){
+ const prior=new Map(partesManuais().map(p=>[p.services[0],p]));
+ const content=ss.map((service,i)=>{
+  const old=prior.get(service), row=node('fieldset',''), title=node('legend',service);
+  row.className='grupo-servico';row.dataset.service=service;row.append(title);
+  const select=node('select','');
+  select.required=true;select.append(new Option('Selecione a profissional',''),...profile.people.map(x=>new Option(x.name,x.id)));
+  select.value=old?.person||(i===0?$('prof').value:'');
+  const time=node('input','');time.type='time';time.step='900';time.required=true;time.value=old?.time||'';
+  const duration=node('input','');duration.type='number';duration.required=true;duration.min='5';duration.max='180';duration.step='1';duration.inputMode='numeric';
+  duration.value=old?.duration||'';
+  for(const [caption,input] of [['Profissional',select],['Horário',time],['Duração (min)',duration]]){
+   const label=node('label',caption);input.setAttribute('aria-label',service+' · '+caption);label.append(input);row.append(label);
+  }
+  return row;
+ });
+ grupo.replaceChildren(...content);sincronizarHorasManuais();
+}
+grupo.addEventListener('change',sincronizarHorasManuais);
 function atualizarCamposOperacao(){
  if(!profile?.operational||!ctx)return;
- const nova=ctx.mode==='new', ss=services(), pode=nova&&ss.length===2&&ss.includes('Manicure')&&ss.includes('Pedicure');
+ const req=ctx.mode==='request', smart=ctx.smart, multi=multiplosManual(), ss=services(), novo=ctx.mode==='new'&&!smart&&ss.length>1;
+ const pode=multi&&ss.length===2&&ss.includes('Manicure')&&ss.includes('Pedicure');
  if(!pode)$('ativar-simultaneo').checked=false;
+ $('modo-multiplos').hidden=!novo;
  $('modo-simultaneo').hidden=!pode;
- const sim=paraleloManual();
- $('profissional-simultaneo').hidden=!sim;
- $('prof2').required=$('duracao2').required=sim;
- $('rotulo-duracao').textContent=sim?'Duração da manicure (minutos)':'Duração total (minutos)';
- $('prof').labels[0].textContent=sim?'Profissional da manicure (obrigatória)':'Profissional (obrigatória)';
+ grupo.hidden=!multi;
+ if(multi)editarPartesManuais(ss);else grupo.replaceChildren();
+ $('campo-duracao').hidden=multi;
+ $('duracao').required=!req&&!smart&&!multi;
+ $('campo-prof').hidden=req||Boolean(ctx.parallel)||multi;
+ $('prof').required=!req&&!ctx.parallel&&!multi;
+ $('disponibilidade').hidden=req||Boolean(ctx.parallel)||multi;
+ $('prof').labels[0].textContent='Profissional (obrigatória)';
 }
 function abrirSlots(rs){
  $('vaga').replaceChildren(new Option(rs.length?'Selecione um horário':'Sem horário livre',''),...rs.map(s=>new Option(s,s)));
  $('vaga').disabled=!rs.length;
 }
 function open(mode,x=null,linked=false,vaga=null,parallel=null){
- form.reset();
+ form.reset();grupo.replaceChildren();
  const smart=Boolean(profile.smartBooking&&(vaga||parallel));
  ctx={mode,x,linked,parallel,smart,op:crypto.randomUUID()};
  const req=mode==='request', move=mode==='move';
  const chosen=parallel?.parts||[];
  const nota=$('paralelo');nota.hidden=!parallel;nota.replaceChildren();
- if(parallel)nota.append(node('strong','Mesmo horário, duas profissionais'),...chosen.map(v=>node('p',rotuloVaga(parallel.day,v,person))));
+ if(parallel)nota.append(node('strong',mode==='group'?'Serviços em sequência':'Mesmo horário, duas profissionais'),...chosen.map(v=>node('p',rotuloVaga(parallel.day,v,person))));
  $('resumo-vaga').hidden=!vaga;
  $('resumo-vaga').textContent=vaga?rota(vaga):'';
- $('titulo').textContent=parallel?'Confirmar atendimento simultâneo':req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
+ $('titulo').textContent=mode==='group'?'Confirmar sequência de serviços':parallel?'Confirmar atendimento simultâneo':req?'Registrar pedido':move?'Remarcar atendimento':'Confirmar atendimento';
  $('cliente').value=x?.customer||'';$('contato').value=x?.contactName||'';$('fone').value=x?.phone||'';
  $('cliente').readOnly=$('contato').readOnly=$('fone').readOnly=Boolean(x);
  $('campo-prof').hidden=req||Boolean(parallel);$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
@@ -211,7 +251,7 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  $('hora').value=chosen[0]?.time||'';
  for(const o of $('pref').options)o.selected=chosen.some(v=>v.person===o.value);
  $('data').value=parallel?.day||vaga?.day||x?.day||(req?'':$('dia').value);$('data').required=!req;
- $('disponibilidade').hidden=req||Boolean(parallel);$('salvar').textContent=parallel?'Confirmar os dois serviços':req?'Adicionar à fila':move?'Confirmar novo horário':'Confirmar agendamento';$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
+ $('disponibilidade').hidden=req||Boolean(parallel);$('salvar').textContent=mode==='group'?'Confirmar todos os serviços':parallel?'Confirmar os dois serviços':req?'Adicionar à fila':move?'Confirmar novo horário':'Confirmar agendamento';$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
  $('servicos').replaceChildren(...(move?x.services:linked?x.remaining:profile.services).map(s=>{
   const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move||Boolean(vaga?.services.includes(s))||chosen.some(v=>v.services.includes(s));b.disabled=move||Boolean(parallel)||smart;l.append(b,node('span',s));return l;
  }));
@@ -227,20 +267,14 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  if(vaga){$('vaga').replaceChildren(new Option(vaga.time+' (revalidado ao salvar)',vaga.time));$('vaga').disabled=false;}
  dialog.showModal();
 }
-for(const id of ['prof','data','servicos','duracao','duracao2','prof2','ativar-simultaneo'])$(id).addEventListener('change',()=>{$('resumo-vaga').hidden=true;atualizarCamposOperacao();resetSlot();});
+for(const id of ['prof','data','servicos','duracao','mesma-profissional','ativar-simultaneo'])$(id).addEventListener('change',()=>{$('resumo-vaga').hidden=true;atualizarCamposOperacao();resetSlot();});
 $('buscar').addEventListener('click',async()=>{
  const seq=++slotSeq;
  $('vaga').disabled=true;$('erro').textContent='Consultando…';
  try{
-  const sim=paraleloManual(), acao={action:'availability',day:$('data').value}, ids=[$('prof').value,$('prof2').value];
-  if(profile.operational&&(!ids[0]||!acao.day||!services().length||!$('duracao').value||!$('duracao').checkValidity()))throw new Error('Escolha a profissional, os serviços, a data e a duração.');
-  if(sim&&(!ids[1]||ids[0]===ids[1]||!$('duracao2').value||!$('duracao2').checkValidity()))throw new Error('Escolha duas profissionais diferentes e informe as duas durações.');
-  const r=await api({...acao,person:ids[0],services:sim?['Manicure']:services(),id:ctx?.mode==='move'?ctx.x.id:null,...(profile.operational?{duration:Number($('duracao').value)}:{})});
-  let result=r;
-  if(sim){
-   const second=await api({...acao,person:ids[1],services:['Pedicure'],duration:Number($('duracao2').value)});
-   result=r.filter(t=>second.includes(t));
-  }
+  const acao={action:'availability',day:$('data').value}, id=$('prof').value;
+  if(profile.operational&&(!id||!acao.day||!services().length||!$('duracao').value||!$('duracao').checkValidity()))throw new Error('Escolha a profissional, os serviços, a data e a duração.');
+  const result=await api({...acao,person:id,services:services(),id:ctx?.mode==='move'?ctx.x.id:null,...(profile.operational?{duration:Number($('duracao').value)}:{})});
   if(seq!==slotSeq)return;
   abrirSlots(result);$('erro').textContent='';
  }catch(e){if(seq===slotSeq)$('erro').textContent=e.message;}
@@ -252,12 +286,14 @@ form.addEventListener('submit',async e=>{
  const a={action:mode,op,customer:$('cliente').value,contactName:$('contato').value,phone:$('fone').value,day:$('data').value,services:ss};
  const sim=paraleloManual();
  if(parallel){a.parts=parallel.parts.map(v=>({person:v.person,time:v.time,services:v.services,...(smart?{duration:v.duration}:{})}));if(linked)a.requestId=x.id;}
- else if(sim){
-  const t=$('vaga').value;
-  if(!t){$('erro').textContent='Consulte e selecione um horário comum.';return;}
-  a.action='parallel';a.parts=[
-   {person:$('prof').value,time:t,services:['Manicure'],duration:Number($('duracao').value)},
-   {person:$('prof2').value,time:t,services:['Pedicure'],duration:Number($('duracao2').value)}];
+ else if(multiplosManual()){
+  const parts=partesManuais();
+  if(parts.some(p=>!p.person||!p.time||!p.duration)){$('erro').textContent='Escolha a profissional, o horário e a duração de cada serviço.';return;}
+  if(sim&&new Set(parts.map(p=>p.person)).size!==2){$('erro').textContent='Para atender ao mesmo tempo, selecione duas profissionais distintas.';return;}
+  const min=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+  const ord=[...parts].sort((a,b)=>a.time.localeCompare(b.time));
+  if(!sim&&ord.some((p,i)=>i&&min(p.time)<min(ord[i-1].time)+ord[i-1].duration)){$('erro').textContent='Os horários em sequência não podem se sobrepor.';return;}
+  a.action=sim?'parallel':'group';a.parts=parts;
   if(linked)a.requestId=x.id;
  }
  else if(mode==='request'){
@@ -270,9 +306,9 @@ form.addEventListener('submit',async e=>{
  try{
   await api(a);
   dialog.close();
-  if(parallel||sim){
+  if(a.action==='parallel'||a.action==='group'){
    $('dia').value=parallel?.day||a.day;$('filtro').value='';modos('atendimentos');
-   await tab('agenda');message(profile.operational?'Os dois serviços foram confirmados no mesmo horário no Google Agenda.':'Os dois serviços foram confirmados no mesmo horário nas agendas de teste.');
+   await tab('agenda');message(a.action==='group'?'Serviços em sequência confirmados no Google Agenda.':profile.operational?'Os dois serviços foram confirmados no mesmo horário no Google Agenda.':'Os dois serviços foram confirmados no mesmo horário nas agendas de teste.');
   }else{
    if(mode!=='request'&&!linked){$('dia').value=a.day;modos('atendimentos');}
    await refresh();message(mode==='request'?'Pedido recebido. Nenhum horário foi reservado.':profile.operational?'Horário confirmado no Google Agenda.':'Horário gravado na agenda de teste.');
@@ -301,9 +337,9 @@ for(const id of ['dia','de','ate'])$(id).value=today;
 try{
  profile=await api({action:'profile'});
  const opts=profile.people;
- for(const id of ['filtro','prof','pref','prof2'])$(id).append(...opts.map(x=>new Option(x.name,x.id)));
+ for(const id of ['filtro','prof','pref'])$(id).append(...opts.map(x=>new Option(x.name,x.id)));
  $('filtro').prepend(new Option('Todas as profissionais','',true,true));
- for(const id of ['prof','prof2'])$(id).prepend(new Option('Selecione','',true,true));
+ $('prof').prepend(new Option('Selecione','',true,true));
  for(const n of document.querySelectorAll('[data-tab]'))n.hidden=profile.role==='profissional'?n.dataset.tab!=='agenda':profile.role==='financeiro'?n.dataset.tab!=='relatorio':false;
  $('voltar-modulos').hidden=profile.role!=='admin';
  $('filtro-profissional').hidden=profile.people.length<2;

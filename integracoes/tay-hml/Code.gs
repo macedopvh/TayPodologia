@@ -128,7 +128,7 @@ function snapshot_(tab){
   if(x.phase==='pending')state.pending.set(x.op,x);
   if(x.phase==='done'){
    state.pending.delete(x.op);
-   if(x.type==='parallel'){for(const item of x.items)state.records.set(item.id,item);}
+   if(x.type==='parallel'||x.type==='group'){for(const item of x.items)state.records.set(item.id,item);}
    else (x.type==='request'?state.requests:state.records).set(x.id,x.item);
   }
  }
@@ -246,7 +246,7 @@ function overlapPedido_(c,state,a,id){
 }
 function proposed_(c,state,id,a){
  const old=state.requests.get(id);
- if(!old||old.status==='encerrado'||!a.option||!Array.isArray(a.option.parts)||!a.option.parts.length||a.option.parts.length>3)fail_('INVALID');
+ if(!old||old.status==='encerrado'||!a.option||!Array.isArray(a.option.parts)||!a.option.parts.length||a.option.parts.length>(c.operational?11:3))fail_('INVALID');
  const day=a.option.day;day_(day);
  const booked=new Set([...state.records.values()].filter(x=>x.requestId===id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
  const seen=new Set();let end=null;
@@ -303,7 +303,7 @@ function dispatch_(c,p,actor,a){
   return a.action==='agenda-rules-list'?agendaRulesList_(c):saveAgendaRule_(c,actor,a);
  }
  if(c.operational&&a.action==='availability-search')return searchRealAvailability_(c,a);
- if(a.action==='profile')return {role:p.role,...(c.operational?{operational:true,smartBooking:true}:{}),services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
+ if(a.action==='profile')return {role:p.role,...(c.operational?{operational:true,smartBooking:true,multiBooking:true}:{}),services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
   day_(a.day);
@@ -350,8 +350,9 @@ function dispatch_(c,p,actor,a){
   return {id:oldOp.id};
  }
  if(state.pending.size)fail_('PENDING');
- const id=['new','request','parallel'].includes(a.action)?a.op:STR(a.id);
+ const id=['new','request','parallel','group'].includes(a.action)?a.op:STR(a.id);
  if(!UUID.test(id))fail_('INVALID');
+ if(a.action==='group'){if(!c.operational)fail_('DENIED');return bookGroupTay_(c,tab,state,actor,a,id);}
  if(a.action==='parallel'){
   if(c.operational&&a.staffChecked!==true)fail_('INVALID');
   const requestId=c.operational?STR(a.requestId)||null:null;
@@ -360,6 +361,10 @@ function dispatch_(c,p,actor,a){
   const client=request||contact_(a,c);
   day_(a.day);
   if(!Array.isArray(a.parts)||a.parts.length!==2||a.parts.some(x=>!x||!Array.isArray(x.services))||!paralelo_(...a.parts))fail_('INVALID');
+  if(c.operational){
+   const selected=services_(c,a.services);
+   if(selected.length!==2||!a.parts.flatMap(x=>x.services).every(s=>selected.includes(s)))fail_('INVALID');
+  }
   if(!c.operational&&person_(c,a.parts[0].person).calendar===person_(c,a.parts[1].person).calendar)fail_('INVALID');
   if(request){
    const booked=new Set([...state.records.values()].filter(x=>x.requestId===requestId&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
@@ -440,10 +445,17 @@ function dispatch_(c,p,actor,a){
  const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
  if(!eligible_(person_(c,a.person),ss)||!suggested.includes(a.time))fail_('CONFLICT');
  overlapPedido_(c,state,{person:a.person,time:a.time,services:ss,day:a.day,requestId,duration},id);
+ if(c.operational&&old?.groupId){
+  const lo=time_(a.time),hi=lo+duration;
+  for(const part of state.records.values())if(part.id!==id&&part.groupId===old.groupId&&part.day===a.day&&!['cancelado','falta'].includes(part.status)){
+   const start=time_(part.time);
+   if(lo<start+duration_(c,part)&&start<hi&&!paralelo_({person:a.person,time:a.time,services:ss},part))fail_('CONFLICT');
+  }
+ }
  const start=dateTime_(a.day,a.time),end=new Date(+start+duration*60000);
  const ev=old?cal.getEventById(old.eventId):null;
  if(old&&(!ev||ev.getTag('tayHmlId')!==id||+ev.getStartTime()!==+dateTime_(old.day,old.time)))fail_('CONFLICT');
- const item={id,requestId,customer:client.customer,phone:client.phone,...(client.contactName?{contactName:client.contactName}:{}),person:a.person,services:ss,...(c.operational?{duration}:{}),day:a.day,time:a.time,status:'confirmado',rev:(old?.rev||0)+1};
+ const item={id,requestId,...(old?.groupId?{groupId:old.groupId,groupMode:old.groupMode}:{}),customer:client.customer,phone:client.phone,...(client.contactName?{contactName:client.contactName}:{}),person:a.person,services:ss,...(c.operational?{duration}:{}),day:a.day,time:a.time,status:'confirmado',rev:(old?.rev||0)+1};
  log_(tab,{actor,op:a.op,id,phase:'pending',action:a.action,type:'appointment',item});
  if(ev){ev.setTime(start,end);item.eventId=ev.getId();}
  else {const n=cal.createEvent(c.operational?'Atendimento TAY':BOOKING_TITLE,start,end);n.setTag('tayHmlId',id);item.eventId=n.getId();}
@@ -897,8 +909,8 @@ function ruleDuration_(rule,services){
  const sum=services.reduce((n,s)=>n+rule.minutes[s],0);
  return sum<=240?sum:null;
 }
-function assertSmartBooking_(c,person,day,time,services,duration){
- const rule=agendaRuleRows_(agendaRuleTab_(c,false)).find(x=>x.id===person);
+function assertSmartBooking_(c,person,day,time,services,duration,rules){
+ const rule=(rules||agendaRuleRows_(agendaRuleTab_(c,false))).find(x=>x.id===person);
  if(ruleDuration_(rule,services)!==duration)fail_('CONFLICT');
  const t=time_(time), weekday=day_(day).getUTCDay();
  if(!(rule.hours[weekday]||[]).some(([a,b])=>time_(a)<=t&&t+duration<=time_(b)))fail_('CONFLICT');
@@ -928,4 +940,55 @@ function searchRealAvailability_(c,a){
   }catch{result.unavailable++;}
  }
  return result;
+}
+
+// Reserva todos os serviços em sequência na mesma operação. A grade validada
+// continua separada dos registros legados e cada parte retém sua duração.
+function bookGroupTay_(c,tab,state,actor,a,id){
+ if(a.staffChecked!==true||!Array.isArray(a.parts)||a.parts.length<2||a.parts.length>11)fail_('INVALID');
+ const selected=services_(c,a.services),planServices=new Set();
+ day_(a.day);
+ const requestId=STR(a.requestId)||null,request=requestId?state.requests.get(requestId):null;
+ if(requestId&&(!request||request.status==='encerrado'))fail_('INVALID');
+ const client=request||contact_(a,c);
+ const existing=request?new Set([...state.records.values()].filter(x=>x.requestId===requestId&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services)):null;
+ const rules=a.ruleChecked===true?agendaRuleRows_(agendaRuleTab_(c,false)):null;
+ const parts=a.parts.map(raw=>{
+  if(!raw||typeof raw!=='object')fail_('INVALID');
+  const services=services_(c,raw.services);
+  for(const service of services){
+   if(planServices.has(service)||!selected.includes(service)||request&&(!request.services.includes(service)||existing.has(service)))fail_('CONFLICT');
+   planServices.add(service);
+  }
+  const duration=duration_(c,{duration:raw.duration}),time=raw.time,from=time_(time),person=raw.person;
+  if(rules)assertSmartBooking_(c,person,a.day,time,services,duration,rules);
+  return {services,duration,time,from,to:from+duration,person};
+ }).sort((a,b)=>a.from-b.from);
+ if(planServices.size!==selected.length)fail_('INVALID');
+ for(let i=1;i<parts.length;i++)if(parts[i].from<parts[i-1].to||a.ruleChecked===true&&parts[i].from-parts[i-1].to>30)fail_('CONFLICT');
+ const cals=new Map(),occupied=new Map(),start=dateTime_(a.day,'00:00'),end=new Date(+start+86400000);
+ const items=parts.map((p,i)=>{
+  if(!cals.has(p.person)){
+   const cal=calendar_(c,p.person);cals.set(p.person,cal);occupied.set(p.person,occupied_(c,p.person,start,end,cal));
+  }
+  if(!openTimes_(c,p.person,a.day,p.duration,cals.get(p.person),null,occupied.get(p.person)).includes(p.time))fail_('CONFLICT');
+  if(requestId)overlapPedido_(c,state,{...p,day:a.day,requestId},null);
+  return {id:i===0?id:Utilities.getUuid(),groupId:id,groupMode:'sequence',requestId,customer:client.customer,phone:client.phone,
+   ...(client.contactName?{contactName:client.contactName}:{}),person:p.person,services:p.services,duration:p.duration,day:a.day,time:p.time,status:'confirmado',rev:1};
+ });
+ const record={actor,op:a.op,id,action:a.action,type:'group',items};
+ log_(tab,{...record,phase:'pending'});
+ const created=[];
+ try{
+  for(const item of items){
+   const start=dateTime_(item.day,item.time),finish=new Date(+start+item.duration*60000);
+   const event=cals.get(item.person).createEvent('Atendimento TAY',start,finish);
+   created.push(event);event.setTag('tayHmlId',item.id);item.eventId=event.getId();
+  }
+ }catch{
+  for(const event of created){try{event.deleteEvent();}catch{}}
+  fail_('PENDING');
+ }
+ log_(tab,{...record,phase:'done'});
+ return {id};
 }

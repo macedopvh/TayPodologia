@@ -210,12 +210,13 @@ export function agruparAtendimentos(itens, normalizar){
  for(const item of itens){
   const x=normalizar(item), pares=x.grupo||x.pedido;
   const chave=pares&&!['cancelado','falta'].includes(x.estado)
-   ?JSON.stringify([x.grupo?'direto':'pedido',pares,x.dia,x.hora]):null;
+   ?JSON.stringify([x.grupo?'direto':'pedido',pares,x.dia,x.modo==='sequence'?'sequence':x.hora]):null;
   if(!chave){indices.push([item]);continue;}
   if(!grupos.has(chave)){grupos.set(chave,[]);indices.push(grupos.get(chave));}
   grupos.get(chave).push(item);
  }
  for(const itens of indices){
+  if(itens.length>1&&itens.every(x=>normalizar(x).modo==='sequence')){linhas.push(itens);continue;}
   if(itens.length===2){
    const [a,b]=itens.map(normalizar);
    if(a.profissional!==b.profissional&&podeEmParalelo(a.servicos,b.servicos)){linhas.push(itens);continue;}

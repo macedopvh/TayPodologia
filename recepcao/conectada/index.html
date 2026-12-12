@@ -69,12 +69,10 @@
  <fieldset id="regras-operacao" class="catalogo" hidden>
  <legend>Conferir antes de agendar</legend>
  <p class="modal-dica">O Google Agenda verifica conflitos. Confirme também a jornada, os intervalos, o serviço e a duração com a equipe.</p>
- <div id="modo-simultaneo" hidden><label><input id="ativar-simultaneo" type="checkbox"> Manicure e Pedicure ao mesmo tempo, com duas profissionais</label></div>
- <div class="campo"><label for="duracao" id="rotulo-duracao">Duração total (minutos)</label><input id="duracao" type="number" inputmode="numeric" min="5" max="240" step="1"></div>
- <div id="profissional-simultaneo" hidden>
-  <div class="campo"><label for="prof2">Profissional da pedicure (obrigatória)</label><select id="prof2"></select></div>
-  <div class="campo"><label for="duracao2">Duração da pedicure (minutos)</label><input id="duracao2" type="number" inputmode="numeric" min="5" max="240" step="1"></div>
- </div>
+ <div id="modo-multiplos" hidden><label><input id="mesma-profissional" type="checkbox"> Uma profissional para todos os serviços</label></div>
+ <div id="modo-simultaneo" hidden><label><input id="ativar-simultaneo" type="checkbox"> Manicure e Pedicure ao mesmo tempo</label></div>
+ <div id="grupo-manual" hidden aria-label="Profissional e horário de cada serviço"></div>
+ <div class="campo" id="campo-duracao"><label for="duracao" id="rotulo-duracao">Duração total (minutos)</label><input id="duracao" type="number" inputmode="numeric" min="5" max="240" step="1"></div>
  <label><input id="jornada-conferida" type="checkbox"> Conferi a jornada, o serviço e a duração.</label>
  </fieldset>
  </div>

@@ -47,3 +47,18 @@ test('encontra a próxima vaga simultânea mesmo quando há uma vaga comum antes
  assert.equal(r.next,b);assert.equal(r.nextParallel.day,c);
  assert.deepEqual(r.nextParallel.parts.map(x=>x.person),['A','B']);
 });
+
+test('busca de sequência respeita quem foi escolhido por serviço',()=>{
+ const day='2027-01-04', services=['Podologia','Pedicure'];
+ const raw=[{day,slots:[
+  {person:'a',services:['Podologia'],duration:30,times:['08:00']},
+  {person:'b',services:['Podologia'],duration:30,times:['08:00']},
+  {person:'c',services:['Pedicure'],duration:30,times:['08:30']},
+  {person:'b',services:['Pedicure'],duration:30,times:['08:30']},
+  {person:'b',services,duration:60,times:['08:00']}
+ ]}];
+ const res=montarOpcoes(raw,{dia:day,servicos:services,vinculos:{Podologia:'a',Pedicure:'c'},permitirDividir:true});
+ assert.equal(res.sameDay.length,1);
+ assert.equal(res.sameDay[0].mode,'split');
+ assert.deepEqual(res.sameDay[0].parts.map(x=>x.person),['a','c']);
+});

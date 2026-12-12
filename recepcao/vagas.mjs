@@ -3,27 +3,29 @@ import { recortarVagas } from './painel-dia.mjs';
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 const labelDay=d=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
 const ord=(a,b)=>a<b?-1:a>b?1:0;
-export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6,permitirDividir=true,permitirParalelo=permitirDividir}){
+export function montarOpcoes(blocos,{dia,hora='',preferidas=[],servicos=[],max=6,permitirDividir=true,permitirParalelo=permitirDividir,vinculos={}}){
  const pv=new Set(preferidas), matches=[];
  for(const data of blocos){
-  const grupos=data.slots, all=grupos.filter(s=>s.services.length===servicos.length);
+  const grupos=data.slots.filter(g=>g.services.every(s=>!vinculos[s]||vinculos[s]===g.person)), all=grupos.filter(s=>s.services.length===servicos.length);
   const whole=all.flatMap(s=>s.times.map(time=>[{person:s.person,services:s.services,time,duration:s.duration}]));
   const split=[],parallel=[];
-  if((permitirDividir||permitirParalelo)&&servicos.length>1&&servicos.length<=3){
+  if((permitirDividir||permitirParalelo)&&servicos.length>1&&servicos.length<=11){
    const single=servicos.map(name=>grupos.filter(x=>x.services.length===1&&x.services[0]===name)
     .flatMap(s=>s.times.map(time=>({person:s.person,services:s.services,time,duration:s.duration})))
     .sort((a,b)=>ord(a.time,b.time)||ord(a.person,b.person)));
+   let visits=0;
    const search=(path,used)=>{
+    if(++visits>16000)return;
     if(path.length===single.length){if(new Set(path.map(x=>x.person)).size>1)split.push(path);return;}
     if(split.length>=1800)return;
     const prev=path.at(-1),end=prev?mins(prev.time)+prev.duration:null;
-    for(let i=0;i<single.length;i++)if(!used.has(i)){
+    for(let i=0;i<single.length;i++)if(!used.has(i)&&(single.length<=3||i===path.length)){
      const visited=new Set(used).add(i);
      for(const s of single[i]){
       const m=mins(s.time);
       if(end!==null&&(m<end||m-end>30))continue;
       search([...path,s],visited);
-      if(split.length>=1800)return;
+      if(split.length>=1800||visits>16000)return;
      }
     }
    };
@@ -73,7 +75,7 @@ function button(text,fn,cls=''){
 function field(tag,id,title){
  const wrap=el('div','','campo'),lbl=el('label',title),control=el(tag);lbl.htmlFor=id;control.id=id;wrap.append(lbl,control);return [wrap,control];
 }
-export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,onParallel,warning,configurable=()=>false,onConfigure}){
+export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,onParallel,onSequence,warning,canSequence=()=>false,configurable=()=>false,onConfigure}){
  const dialog=el('dialog');dialog.id='buscador-vagas';dialog.setAttribute('aria-labelledby','buscador-titulo');
  const title=el('h2','Encontrar horário');title.id='buscador-titulo';
  const top=el('div','','modal-topo'), close=button('Fechar',()=>dialog.close());top.append(title,close);
@@ -85,12 +87,24 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
  const submit=el('button','Buscar horários','primario');submit.type='submit';
  const junto=button('Buscar mãos e pés no mesmo horário',()=>{
   for(const b of box.querySelectorAll('input'))b.checked=['Manicure','Pedicure'].includes(b.value);
-  invalidar();f.requestSubmit();
+  mostrarVinculos(selected());invalidar();f.requestSubmit();
  });
  const filters=el('details','','filtros-busca'), options=el('div');
  filters.append(el('summary','Horário ou profissional de preferência'),options);options.append(h,p);
  const hint=el('p','','modal-dica ajuda-busca');hint.id='janela-busca';hint.hidden=true;
- f.append(catalog,hint,d,filters,submit,junto);
+ const mapa=el('details','','filtros-busca'), vinculoCampos=el('div');mapa.hidden=true;
+ mapa.append(el('summary','Escolher a profissional de cada serviço'),vinculoCampos);
+ f.append(catalog,hint,d,mapa,filters,submit,junto);
+ function mostrarVinculos(wanted){
+  const iniciais=new Map([...vinculoCampos.querySelectorAll('select')].map(e=>[e.dataset.service,e.value]));
+  mapa.hidden=!canSequence()||wanted.length<2;
+  vinculoCampos.replaceChildren(...(mapa.hidden?[]:wanted.map((service,i)=>{
+   const [wrap,input]=field('select','vagas-vinculo-'+i,service);
+   input.dataset.service=service;input.append(new Option('Qualquer profissional apta',''),...getPeople().map(x=>new Option(x.name,x.id)));
+   input.value=iniciais.get(service)||'';return wrap;
+  })));
+ }
+ const vinculosEscolhidos=()=>mapa.hidden?{}:Object.fromEntries([...vinculoCampos.querySelectorAll('select')].filter(e=>e.value).map(e=>[e.dataset.service,e.value]));
  const info=el('p','','busca-info');info.role='status';info.setAttribute('aria-live','polite');
  const results=el('div','','resultados-vagas');
  dialog.append(top,intro,f,info,results);document.body.append(dialog);
@@ -103,7 +117,7 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   s.textContent='Serviços: '+(selected().join(' + ')||'selecione');
   setInfo('');
  }
- f.addEventListener('change',invalidar);
+ f.addEventListener('change',event=>{if(box.contains(event.target))mostrarVinculos(selected());invalidar();});
  dialog.addEventListener('close',()=>{seq++;submit.disabled=false;});
  function montarPorProfissional(slots,preferidas,date,fragment){
   if(!slots.length)return;
@@ -147,6 +161,8 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
     actions.append(button('Escolher horário simultâneo',()=>{
      dialog.close();onParallel(option);
     },'primario'));
+   }else if(option.mode==='split'&&onSequence&&canSequence()){
+    actions.append(button('Escolher esta sequência',()=>{dialog.close();onSequence(option);},'primario'));
    }else if(option.parts.length===1){
     actions.append(button('Escolher este horário',()=>{const cfg=context;dialog.close();onChoose(cfg,option.day,option.parts[0]);},'primario'));
    }
@@ -171,7 +187,7 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
     return;
    }
    if(ctx.janela)raw=recortarVagas(raw,ctx.janela);
-   const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request),permitirParalelo:Boolean(ctx.request||onParallel)});
+   const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,vinculos:vinculosEscolhidos(),permitirDividir:Boolean(ctx.request||operational&&onSequence&&canSequence()),permitirParalelo:Boolean(ctx.request||onParallel)});
    const today=opts.sameDay,later=opts.alternatives;
    const pair=servicos.length===2&&podeEmParalelo([servicos[0]],[servicos[1]]);
    const preferredPair=today.find(o=>o.mode==='parallel');
@@ -203,6 +219,7 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
    const l=el('label');l.append(b,el('span',value));return l;
   }));
   junto.hidden=Boolean(request||janela)||!onParallel||!['Manicure','Pedicure'].every(v=>opts.includes(v));
+  mapa.open=false;vinculoCampos.replaceChildren();mostrarVinculos(selected());
   invalidar();catalog.open=!services.length;dialog.showModal();(janela?s:dia).focus();
   if(services.length)f.requestSubmit();
  };

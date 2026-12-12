@@ -740,7 +740,7 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  const reqId=run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure'],people:[person,second]}).id;
  assert.equal(run('gestao',{action:'queue'})[0].remaining.length,2);
  assert.equal(written.length,1);
- run('gestao',{...book,action:'parallel',requestId:reqId,op:op(),parts:[{person,time:'11:00',duration:30,services:['Manicure']},{person:second,time:'11:00',duration:45,services:['Pedicure']}]});
+ run('gestao',{...book,action:'parallel',requestId:reqId,op:op(),services:['Manicure','Pedicure'],parts:[{person,time:'11:00',duration:30,services:['Manicure']},{person:second,time:'11:00',duration:45,services:['Pedicure']}]});
  assert.equal(written.length,3);
  assert.equal(+written[1].start,+written[2].start);assert.notEqual(written[1].cal,written[2].cal);
  assert.equal(run('gestao',{action:'queue'})[0].remaining.length,0);
@@ -772,6 +772,19 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  assert.throws(()=>run('gestao',{...book,op:op(),time:'13:00',duration:35,ruleChecked:true}),/CONFLICT/);
  const smart=run('gestao',{...book,op:op(),time:'13:00',duration:40,ruleChecked:true});
  assert.equal(run('gestao',{action:'day',day}).rows.find(x=>x.id===smart.id).duration,40);
+ const beforeGroup=written.length;
+ const g={...book,action:'group',op:op(),ruleChecked:true,services:['Manicure','Pedicure'],
+  parts:[{person,time:'13:45',duration:25,services:['Manicure']},{person:second,time:'14:15',duration:35,services:['Pedicure']}]};
+ assert.throws(()=>run('gestao',{...g,parts:[g.parts[0],{...g.parts[1],time:'14:00'}]}),/CONFLICT/);
+ assert.throws(()=>run('gestao',{...g,parts:[g.parts[0],{...g.parts[1],person}]}),/CONFLICT/);
+ assert.throws(()=>run('gestao',{...g,parts:[g.parts[0],{...g.parts[1],duration:55}]}),/CONFLICT/);
+ assert.equal(written.length,beforeGroup);
+ const gid=run('gestao',g).id;
+ assert.equal(run('gestao',g).id,gid);assert.equal(written.length,beforeGroup+2);
+ const grouped=run('gestao',{action:'day',day}).rows.filter(x=>x.groupId===gid);
+ assert.deepEqual(grouped.map(x=>[x.person,x.time,x.groupMode]),[[person,'13:45','sequence'],[second,'14:15','sequence']]);
+ assert.throws(()=>run('gestao',{action:'move',op:op(),id:grouped[1].id,person:second,time:'14:00',day,rev:1,staffChecked:true}),/CONFLICT/);
+
 
  ids.reverse();
  assert.deepEqual(run('gestao',{action:'profile'}),p);
