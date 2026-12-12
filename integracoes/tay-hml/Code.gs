@@ -252,10 +252,11 @@ function proposed_(c,state,id,a){
  const seen=new Set();let end=null;
  const parallel=a.option.parts.length===2&&a.option.parts.every(p=>p&&Array.isArray(p.services))&&paralelo_(...a.option.parts);
  const parts=a.option.parts.map(x=>{
-  const person=x.person,time=x.time,start=time_(time),services=services_(c,x.services),duration=duration_(c,{services});
+  const person=x.person,time=x.time,start=time_(time),services=services_(c,x.services),duration=duration_(c,{services,duration:x.duration});
+  if(c.operational)assertSmartBooking_(c,person,day,time,services,duration);
   if((end!==null&&(start<end||start-end>30)&&!parallel)||services.some(s=>!old.services.includes(s)||booked.has(s)||seen.has(s)))fail_('CONFLICT');
   if(!eligible_(person_(c,person),services)||!openTimes_(c,person,day,duration,calendar_(c,person)).includes(time))fail_('CONFLICT');
-  overlapPedido_(c,state,{person,time,services,day,requestId:id},null);
+  overlapPedido_(c,state,{person,time,services,day,requestId:id,duration},null);
   end=start+duration;services.forEach(s=>seen.add(s));return {person,time,services,duration};
  });
  return {...old,proposal:{day,parts}};
@@ -297,7 +298,12 @@ function dispatch_(c,p,actor,a){
  if(['site-team-list','site-team-save','site-team-photo-preview'].includes(a.action))return teamAdmin_(c,p,actor,a);
  if(['site-partner-list','site-partner-save','site-partner-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'partner',a);
  if(['site-blog-list','site-blog-save','site-blog-photo-preview'].includes(a.action))return editorialAdmin_(c,p,actor,'blog',a);
- if(a.action==='profile')return {role:p.role,...(c.operational?{operational:true}:{}),services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
+ if(['agenda-rules-list','agenda-rules-save'].includes(a.action)){
+  if(!c.operational)fail_('DENIED');
+  return a.action==='agenda-rules-list'?agendaRulesList_(c):saveAgendaRule_(c,actor,a);
+ }
+ if(c.operational&&a.action==='availability-search')return searchRealAvailability_(c,a);
+ if(a.action==='profile')return {role:p.role,...(c.operational?{operational:true,smartBooking:true}:{}),services:Object.keys(c.services),people:Object.entries(c.people).filter(([id])=>reception||p.role==='financeiro'||id===p.person).map(([id,r])=>({id,name:r.name}))};
  const tab=tab_(c), state=snapshot_(tab);
  if(a.action==='day'){
   day_(a.day);
@@ -329,7 +335,7 @@ function dispatch_(c,p,actor,a){
   const reserved=new Set([...state.records.values()].filter(x=>x.requestId===r.id&&!['cancelado','falta'].includes(x.status)).flatMap(x=>x.services));
   return {...r,remaining:r.services.filter(s=>!reserved.has(s))};
  });
- if(a.action==='availability-search'){if(c.operational)fail_('DENIED');if(state.pending.size)fail_('PENDING');return searchAvailability_(c,a);}
+ if(a.action==='availability-search'){if(state.pending.size)fail_('PENDING');return searchAvailability_(c,a);}
  if(a.action==='availability'){
   if(state.pending.size)fail_('PENDING');
   const old=state.records.get(a.id), except=old?.person===a.person?old?.eventId:null;
@@ -361,6 +367,7 @@ function dispatch_(c,p,actor,a){
   }
   const items=a.parts.map((x,i)=>{
    const services=services_(c,x.services),duration=duration_(c,{services,duration:x.duration});
+   if(c.operational&&a.ruleChecked===true)assertSmartBooking_(c,x.person,a.day,x.time,services,duration);
    if(request)overlapPedido_(c,state,{person:x.person,time:x.time,services,day:a.day,requestId,duration},null);
    const cal=calendar_(c,x.person);
    if(!eligible_(person_(c,x.person),services)||!openTimes_(c,x.person,a.day,duration,cal).includes(x.time))fail_('CONFLICT');
@@ -393,7 +400,6 @@ function dispatch_(c,p,actor,a){
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }
  if(a.action==='proposal'){
-  if(c.operational)fail_('DENIED');
   const item=proposed_(c,state,id,a);
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }
@@ -428,6 +434,7 @@ function dispatch_(c,p,actor,a){
  }
  const client=old||request||contact_(a,c);
  if(c.operational&&a.staffChecked!==true)fail_('INVALID');
+ if(c.operational&&a.ruleChecked===true)assertSmartBooking_(c,a.person,a.day,a.time,ss,old?.duration??a.duration);
  const cal=calendar_(c,a.person), duration=duration_(c,{services:ss,duration:old?.duration??a.duration});
  const suggested=openTimes_(c,a.person,a.day,duration,cal,old?.eventId);
  if(!eligible_(person_(c,a.person),ss)||!suggested.includes(a.time))fail_('CONFLICT');
@@ -822,4 +829,102 @@ function consultaRealTay_(c,a){
  const start=dateTime_(a.day,'00:00');
  if(Math.abs(+start-Date.now())>92*86400000)fail_('INVALID');
  return {lanes:dayOccupancy_(c,{role:'admin'},a.day,[]).lanes};
+}
+
+// Jornada e duração confirmadas pela Gestão; nunca reutiliza horários da simulação.
+const AGENDA_RULE_TAB='Configuração da agenda';
+const AGENDA_RULE_MARKER='tay-agenda-grade-v1';
+function agendaRuleTab_(c,create){
+ const book=book_(c);
+ let tab=book.getSheetByName(AGENDA_RULE_TAB);
+ if(!tab&&create){tab=book.insertSheet(AGENDA_RULE_TAB);tab.getRange(1,1).setValue(AGENDA_RULE_MARKER);SpreadsheetApp.flush();}
+ if(tab&&(tab.getRange('A1').getValue()!==AGENDA_RULE_MARKER||tab.getLastRow()>501))fail_('UNAVAILABLE');
+ return tab;
+}
+function agendaRuleRows_(t){
+ if(!t||t.getLastRow()<=1)return [];
+ const records=t.getRange(2,1,t.getLastRow()-1,1).getValues().flatMap(([raw],i)=>{
+  if(!raw)return [];
+  try{const rec=JSON.parse(raw);if(!/^agenda-[-\w]{22}$/.test(rec.id)||!Number.isInteger(rec.rev)||rec.rev<1||!rec.minutes||!rec.hours)fail_('UNAVAILABLE');return [{...rec,index:i+2}];}
+  catch{fail_('UNAVAILABLE');}
+ });
+ if(new Set(records.map(r=>r.id)).size!==records.length)fail_('UNAVAILABLE');
+ return records;
+}
+function agendaRulesList_(c){
+ const rules=new Map(agendaRuleRows_(agendaRuleTab_(c,false)).map(r=>[r.id,r]));
+ const source={...c,operational:false};
+ let equipe=[];
+ // Só usa o perfil público com nome completo idêntico como referência, não como regra.
+ try{equipe=teamRows_(source,teamTab_(source,false)).filter(x=>x.published);}catch{}
+ return Object.values(c.people).map(p=>{
+  const r=rules.get(p.id), same=equipe.filter(t=>t.name.trim().toLowerCase()===p.name.trim().toLowerCase());
+  return {id:p.id,name:p.name,minutes:r?.minutes||{},hours:r?.hours||{},rev:r?.rev||0,
+   suggested:same.length===1?same[0].services.filter(s=>own_(c.services,s)):[]};
+ });
+}
+function saveAgendaRule_(c,actor,a){
+ const p=person_(c,a.person);
+ if(!p.cal||!a.minutes||!a.hours||typeof a.minutes!=='object'||typeof a.hours!=='object'||Array.isArray(a.minutes)||Array.isArray(a.hours))fail_('INVALID');
+ const minutes={};
+ for(const [service,duration] of Object.entries(a.minutes)){
+  if(!own_(c.services,service)||!Number.isInteger(duration)||duration<5||duration>180)fail_('INVALID');
+  minutes[service]=duration;
+ }
+ const hours={};
+ for(const [d,rs] of Object.entries(a.hours)){
+  if(!/^[0-6]$/.test(d)||!Array.isArray(rs)||rs.length>2)fail_('INVALID');
+  let end=-1;
+  for(const range of rs){
+   if(!Array.isArray(range)||range.length!==2)fail_('INVALID');
+   const start=time_(range[0]),finish=time_(range[1]);
+   if(start<end||finish<=start||!(p.hours[d]||[]).some(([lo,hi])=>time_(lo)<=start&&time_(hi)>=finish))fail_('INVALID');
+   end=finish;
+  }
+  if(rs.length)hours[d]=rs;
+ }
+ if(Boolean(Object.keys(minutes).length)!==Boolean(Object.keys(hours).length))fail_('INVALID');
+ const tab=agendaRuleTab_(c,true),prior=agendaRuleRows_(tab).find(x=>x.id===p.id),rev=prior?.rev||0;
+ if(a.rev!==rev)fail_('CONFLICT');
+ const row={id:p.id,minutes,hours,rev:rev+1,actor,updatedAt:new Date().toISOString()};
+ tab.getRange(prior?.index??tab.getLastRow()+1,1).setValue(JSON.stringify(row));
+ SpreadsheetApp.flush();
+ return {rev:row.rev};
+}
+function ruleDuration_(rule,services){
+ if(!rule||!services.every(s=>own_(rule.minutes,s)&&Number.isInteger(rule.minutes[s])&&rule.minutes[s]>=5&&rule.minutes[s]<=180))return null;
+ const sum=services.reduce((n,s)=>n+rule.minutes[s],0);
+ return sum<=240?sum:null;
+}
+function assertSmartBooking_(c,person,day,time,services,duration){
+ const rule=agendaRuleRows_(agendaRuleTab_(c,false)).find(x=>x.id===person);
+ if(ruleDuration_(rule,services)!==duration)fail_('CONFLICT');
+ const t=time_(time), weekday=day_(day).getUTCDay();
+ if(!(rule.hours[weekday]||[]).some(([a,b])=>time_(a)<=t&&t+duration<=time_(b)))fail_('CONFLICT');
+}
+function searchRealAvailability_(c,a){
+ const first=day_(a.day),now=new Date(),lim=new Date(+now+91*86400000);
+ if(first>lim||a.day<Utilities.formatDate(now,TZ,'yyyy-MM-dd'))fail_('INVALID');
+ const ss=services_(c,a.services);
+ const days=Array.from({length:7},(_,i)=>addDay_(a.day,i)).filter(x=>day_(x)<=lim),groups=ss.length===1?[ss]:[ss,...ss.map(s=>[s])];
+ const tab=tab_(c);
+ if(snapshot_(tab).pending.size)fail_('PENDING');
+ const rules=agendaRuleRows_(agendaRuleTab_(c,false));
+ const result={days:days.map(day=>({day,slots:[]})),configured:0,eligible:0,unavailable:0};
+ for(const rule of rules){
+  if(!own_(c.people,rule.id)||!Object.keys(rule.minutes).length||!Object.keys(rule.hours).length)continue;
+  result.configured++;
+  const combinations=groups.flatMap(g=>{const duration=ruleDuration_(rule,g);return duration?[{services:g,duration}]:[];});
+  if(!combinations.length)continue;
+  result.eligible++;
+  try{
+   const cal=calendar_(c,rule.id), events=occupied_(c,rule.id,dateTime_(days[0],'00:00'),dateTime_(addDay_(days.at(-1),1),'00:00'),cal);
+   const checked={...c,people:{[rule.id]:{...c.people[rule.id],hours:rule.hours}}};
+   for(const block of result.days)for(const p of combinations){
+    const times=openTimes_(checked,rule.id,block.day,p.duration,cal,null,events);
+    if(times.length)block.slots.push({person:rule.id,...p,times});
+   }
+  }catch{result.unavailable++;}
+ }
+ return result;
 }

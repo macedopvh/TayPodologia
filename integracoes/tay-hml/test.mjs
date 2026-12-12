@@ -703,14 +703,14 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
     createEvent:(title,start,end)=>{const k='nw'+(written.length+1), x=event(start,end,k);x.deleteEvent=()=>evs.delete(k);written.push({title,start,end,id: k,cal:id});evs.set(k,x);return x;}};
  };
  const calendars=[cal(id1,'TAY | Profissional Um',initial),cal(outside,'TAY | Excluída'),cal(id2,'TAY | Profissional Dois')];
- const marks=['tay-hml-v1'], operational=[];
+ const marks=['tay-hml-v1'], operational=[], rules=[];
  const tab={getLastRow:()=>ids.length+1,getRange:()=>({getDisplayValues:()=>['Agenda Google',...ids].map(id=>[id])})};
  const journal=arr=>({getLastRow:()=>arr.length,getRange:(row,col,n)=>row==='A1'?{getValue:()=>arr[0]}:n===undefined?{setValue:v=>arr[row-1]=v}:{getValues:()=>arr.slice(row-1,row-1+n).map(x=>[x])}});
- let opTab=null,i=99;
+ let opTab=null,ruleTab=null,i=99;
  const op=()=> 'cb57b543-aaae-4e04-9eb0-'+String(++i).padStart(12,'0');
  const context=vm.createContext({
   CalendarApp:{getAllOwnedCalendars:()=>calendars,EventTransparency:{TRANSPARENT:'TRANSPARENT'}},
-  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Agendas da operação'?tab:n==='Operações'?journal(marks):n==='Operação da agenda'?opTab:null,insertSheet:n=>{assert.equal(n,'Operação da agenda');return opTab=journal(operational);}}),flush(){}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operação',getSheetByName:n=>n==='Agendas da operação'?tab:n==='Operações'?journal(marks):n==='Operação da agenda'?opTab:n==='Configuração da agenda'?ruleTab:null,insertSheet:n=>{if(n==='Configuração da agenda')return ruleTab=journal(rules);assert.equal(n,'Operação da agenda');return opTab=journal(operational);}}),flush(){}},
   Utilities:{getUuid:op,formatDate:()=>day,base64EncodeWebSafe:b=>b.toString('base64url'),computeHmacSha256Signature:(d,k)=>createHmac('sha256',k).update(d).digest()}
  });
  vm.runInContext(code,context);
@@ -747,6 +747,31 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  update('chegou',1);update('em_atendimento',2);update('concluido',3);
  assert.deepEqual(run('gestao',{action:'report',from:day,to:day}),[{person,service:'Podologia',total:1}]);
  assert.deepEqual(marks,['tay-hml-v1']);assert.equal(operational[0],'tay-agenda-operacao-v1');
+ // Configuração real: sem regra confirmada, nenhum horário da clínica vira vaga.
+ const search=(services)=>run('gestao',{action:'availability-search',day,services});
+ assert.equal(search(['Podologia']).configured,0);
+ const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+ const hours={[weekday]:[['08:00','12:00'],['13:00','15:00']]};
+ const save=(a)=>run('gestao',{action:'agenda-rules-save',...a});
+ assert.throws(()=>run('admin',{action:'agenda-rules-save',person}),/DENIED/);
+ assert.throws(()=>save({person,rev:0,minutes:{Podologia:45},hours:{[weekday]:[['06:00','15:00']]}}),/INVALID/);
+ assert.throws(()=>save({person,rev:0,minutes:{'Outro serviço':45},hours}),/INVALID/);
+ assert.equal(save({person,rev:0,minutes:{Podologia:40,Manicure:25},hours}).rev,1);
+ assert.equal(save({person:second,rev:0,minutes:{Pedicure:35},hours}).rev,1);
+ assert.throws(()=>save({person,rev:0,minutes:{Podologia:55},hours}),/CONFLICT/);
+ const pods=search(['Podologia']);
+ const today=pods.days[0].slots;
+ assert.equal(today.length,1);assert.equal(today[0].person,person);assert.equal(today[0].duration,40);
+ assert.ok(today[0].times.includes('13:00'));
+ assert.ok(!today[0].times.includes('12:00')&&!today[0].times.includes('10:15')&&!today[0].times.includes('11:00'));
+ const both=search(['Manicure','Pedicure']).days[0].slots;
+ assert.ok(both.find(x=>x.person===person&&x.services[0]==='Manicure').times.includes('13:00'));
+ assert.ok(both.find(x=>x.person===second&&x.services[0]==='Pedicure').times.includes('13:00'));
+ assert.throws(()=>run('gestao',{...book,op:op(),time:'12:00',duration:40,ruleChecked:true}),/CONFLICT/);
+ assert.throws(()=>run('gestao',{...book,op:op(),time:'13:00',duration:35,ruleChecked:true}),/CONFLICT/);
+ const smart=run('gestao',{...book,op:op(),time:'13:00',duration:40,ruleChecked:true});
+ assert.equal(run('gestao',{action:'day',day}).rows.find(x=>x.id===smart.id).duration,40);
+
  ids.reverse();
  assert.deepEqual(run('gestao',{action:'profile'}),p);
  ids.push(id1);

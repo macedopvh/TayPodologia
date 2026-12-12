@@ -3,6 +3,7 @@ import { instalarBuscador, rotuloVaga, textoProposta } from '../vagas.mjs';
 import { mostrarMapa, instalarModos } from '../painel-dia.mjs';
 import { mascararWhatsApp } from '../../pre-agendamento/validacao.mjs';
 import { api } from '../../homologacao/conexao.mjs';
+import { instalarRegras } from './regras.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
 const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
 const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendimento:'Em atendimento',concluido:'Concluído',falta:'Não compareceu',cancelado:'Cancelado',aguardando:'Aguardando retorno',pendente:'Pendente',encerrado:'Encerrado'};
@@ -76,14 +77,16 @@ function listGroup(group){
 }
 function listQueue(x){
  const done=x.status==='encerrado'||!x.remaining.length;
- const buscar=profile.operational?['Agendar pedido',()=>open('new',x,true)]:['Buscar horários',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})];
+ const buscar=profile.operational&&!profile.smartBooking?['Agendar pedido',()=>open('new',x,true)]:['Buscar horários',()=>abrirBusca({day:x.day||today,hour:x.time,request:{id:x.id,customer:x.customer},services:x.remaining,preferred:x.people||[]})];
  const a=[], extras=done?[]:[['Aguardar retorno',()=>operation({action:'queue-status',id:x.id,status:'aguardando'},'Pedido atualizado.')],['Encerrar',()=>{if(confirm('Encerrar sem cancelar horários já confirmados?'))operation({action:'queue-status',id:x.id,status:'encerrado'},'Pedido encerrado.');}]];
  if(x.status==='encerrado')a.push(['Reabrir pedido',()=>operation({action:'queue-status',id:x.id,status:'pendente'},'Pedido reaberto.')]);
  const parts=x.proposal?.parts.filter(slot=>slot.services.every(s=>x.remaining.includes(s)))||[];
  if(!done&&parts.length){
   extras.unshift(buscar);
   a.push(['Copiar proposta para WhatsApp',()=>copy(textoProposta(x.customer,{day:x.proposal.day,parts},person))]);
-  for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
+  const simultaneo=profile.smartBooking&&parts.length===2&&parts[0].person!==parts[1].person&&parts[0].time===parts[1].time&&parts.every(p=>p.services.length===1)&&parts.some(p=>p.services[0]==='Manicure')&&parts.some(p=>p.services[0]==='Pedicure');
+  if(simultaneo)a.push(['Confirmar simultâneos',()=>open('parallel',x,true,null,{day:x.proposal.day,parts})]);
+  else for(const slot of parts)a.push(['Confirmar '+slot.services.join(' + '),()=>open('new',x,true,{...slot,day:x.proposal.day})]);
  }
  if(!done&&!parts.length)a.push(buscar);
  if(!done)extras.push(['Copiar resposta',()=>copy('Olá, '+(x.contactName||x.customer)+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
@@ -147,7 +150,11 @@ $('relatorio').addEventListener('click',refresh);
 $('fone').addEventListener('input',()=>{if(profile?.operational)$('fone').value=mascararWhatsApp($('fone').value);});
 $('fechar').addEventListener('click',()=>{dialog.close();slotSeq++;});
 dialog.addEventListener('close',()=>{slotSeq++;ctx=null;});
+const configurarAgenda=instalarRegras({getServices:()=>profile?.services||[]});
+$('agenda-regras').addEventListener('click',configurarAgenda);
+$('agenda-manual').addEventListener('click',()=>open('new'));
 const abrirBusca=instalarBuscador({
+ configurable:()=>profile?.smartBooking===true,onConfigure:configurarAgenda,
  getPeople:()=>profile?.people||[],getServices:()=>profile?.services||[],dayNow:()=>today,
  warning:'Escolha o serviço antes de cadastrar o paciente. Buscar não reserva horário.',
  load:a=>api({...a,action:'availability-search'}),
@@ -158,7 +165,7 @@ const abrirBusca=instalarBuscador({
   await refresh();message('Proposta preparada. Copie para o WhatsApp. Nenhuma vaga foi reservada.');
  }
 });
-$('criar').addEventListener('click',()=>profile.operational?open('new'):abrirBusca({day:$('dia').value,preferred:$('filtro').value?[$('filtro').value]:[]}));
+$('criar').addEventListener('click',()=>profile.operational&&!profile.smartBooking?open('new'):abrirBusca({day:$('dia').value,preferred:$('filtro').value?[$('filtro').value]:[]}));
 $('pedido').addEventListener('click',()=>open('request'));
 $('sair').addEventListener('click',async()=>{try{await api({},'logout');location.replace(location.pathname);}catch(e){message(e.message);}});
 function services(){return [...$('servicos').querySelectorAll('input:checked')].map(x=>x.value);}
@@ -183,7 +190,9 @@ function abrirSlots(rs){
  $('vaga').disabled=!rs.length;
 }
 function open(mode,x=null,linked=false,vaga=null,parallel=null){
- form.reset();ctx={mode,x,linked,parallel,op:crypto.randomUUID()};
+ form.reset();
+ const smart=Boolean(profile.smartBooking&&(vaga||parallel));
+ ctx={mode,x,linked,parallel,smart,op:crypto.randomUUID()};
  const req=mode==='request', move=mode==='move';
  const chosen=parallel?.parts||[];
  const nota=$('paralelo');nota.hidden=!parallel;nota.replaceChildren();
@@ -194,21 +203,22 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  $('cliente').value=x?.customer||'';$('contato').value=x?.contactName||'';$('fone').value=x?.phone||'';
  $('cliente').readOnly=$('contato').readOnly=$('fone').readOnly=Boolean(x);
  $('campo-prof').hidden=req||Boolean(parallel);$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
- $('prof').disabled=req||move;$('prof').value=vaga?.person||x?.person||(profile.operational&&!req?$('filtro').value:'');
- $('data').disabled=$('hora').disabled=$('pref').disabled=Boolean(parallel);
+ $('prof').disabled=req||move||smart;$('prof').value=vaga?.person||x?.person||(profile.operational&&!req?$('filtro').value:'');
+ $('data').disabled=$('hora').disabled=$('pref').disabled=Boolean(parallel)||smart;
  $('hora').value=chosen[0]?.time||'';
  for(const o of $('pref').options)o.selected=chosen.some(v=>v.person===o.value);
  $('data').value=parallel?.day||vaga?.day||x?.day||(req?'':$('dia').value);$('data').required=!req;
  $('disponibilidade').hidden=req||Boolean(parallel);$('salvar').textContent=parallel?'Confirmar os dois serviços':req?'Adicionar à fila':move?'Confirmar novo horário':'Confirmar agendamento';$('erro').textContent='';$('buscar').disabled=false;$('salvar').disabled=false;form.dataset.busy='';
  $('servicos').replaceChildren(...(move?x.services:linked?x.remaining:profile.services).map(s=>{
-  const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move||Boolean(vaga?.services.includes(s))||chosen.some(v=>v.services.includes(s));b.disabled=move||Boolean(parallel);l.append(b,node('span',s));return l;
+  const l=node('label','');const b=document.createElement('input');b.type='checkbox';b.value=s;b.checked=move||Boolean(vaga?.services.includes(s))||chosen.some(v=>v.services.includes(s));b.disabled=move||Boolean(parallel)||smart;l.append(b,node('span',s));return l;
  }));
- const real=profile.operational&&!req;
+ const real=profile.operational&&!req&&!smart;
+ $('buscar').hidden=smart;
  $('regras-operacao').hidden=!real;
  $('jornada-conferida').required=Boolean(real);
  $('duracao').required=Boolean(real);
  $('duracao').readOnly=move;
- $('duracao').value=move&&x?.duration?String(x.duration):'';
+ $('duracao').value=smart&&vaga?String(vaga.duration):move&&x?.duration?String(x.duration):'';
  atualizarCamposOperacao();
  resetSlot();
  if(vaga){$('vaga').replaceChildren(new Option(vaga.time+' (revalidado ao salvar)',vaga.time));$('vaga').disabled=false;}
@@ -234,11 +244,11 @@ $('buscar').addEventListener('click',async()=>{
 });
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(!ctx||form.dataset.busy)return;
- const {mode,x,linked,op,parallel}=ctx,ss=services();
+ const {mode,x,linked,op,parallel,smart}=ctx,ss=services();
  if(!ss.length){$('erro').textContent='Selecione o serviço.';return;}
  const a={action:mode,op,customer:$('cliente').value,contactName:$('contato').value,phone:$('fone').value,day:$('data').value,services:ss};
  const sim=paraleloManual();
- if(parallel){a.parts=parallel.parts.map(v=>({person:v.person,time:v.time,services:v.services}));}
+ if(parallel){a.parts=parallel.parts.map(v=>({person:v.person,time:v.time,services:v.services,...(smart?{duration:v.duration}:{})}));if(linked)a.requestId=x.id;}
  else if(sim){
   const t=$('vaga').value;
   if(!t){$('erro').textContent='Consulte e selecione um horário comum.';return;}
@@ -249,7 +259,7 @@ form.addEventListener('submit',async e=>{
  }
  else if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
  else{a.person=$('prof').value;a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
- if(profile.operational&&mode!=='request'){a.duration=Number($('duracao').value);a.staffChecked=$('jornada-conferida').checked;}
+ if(profile.operational&&mode!=='request'){a.duration=Number($('duracao').value);a.staffChecked=smart||$('jornada-conferida').checked;if(smart)a.ruleChecked=true;}
  form.dataset.busy='1';$('salvar').disabled=true;$('fechar').disabled=true;
  try{
   await api(a);
@@ -301,7 +311,8 @@ try{
   $('ontem').disabled=$('dia').value<=today;
  }else if(profile.operational){
   $('contexto-agenda').textContent='Gestão da agenda · Google Agenda integrado';
-  $('criar').textContent='Novo agendamento';
+  $('criar').textContent=profile.smartBooking?'Buscar por serviço':'Novo agendamento';
+  $('agenda-manual').hidden=!profile.smartBooking;$('agenda-regras').hidden=!profile.smartBooking;
   $('modo-horarios').textContent='Consultar horários';
   $('tab-relatorio').querySelector('.modal-dica').textContent='Serviços marcados como concluídos no painel. Eventos lançados diretamente no Google Agenda não entram neste relatório.';
   $('mapa-dica').textContent='Intervalos sem eventos no horário da clínica. Confira a jornada da profissional antes de confirmar.';

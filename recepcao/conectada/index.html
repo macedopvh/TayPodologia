@@ -24,7 +24,7 @@
 <div id="sessao" hidden>
 <nav class="visoes" aria-label="Seções"><button data-tab="agenda" aria-pressed="true">Agenda</button><button data-tab="fila" aria-pressed="false">Pedidos</button><button data-tab="relatorio" aria-pressed="false">Relatórios</button></nav>
 <section class="agenda" id="tab-agenda" aria-label="Agenda">
- <div class="cabecalho-agenda"><div><h2>Consultar o dia</h2></div><button id="criar" class="primario">Buscar por serviço</button></div>
+ <div class="cabecalho-agenda"><div><h2>Consultar o dia</h2></div><div class="acoes-agenda"><button id="criar" class="primario">Buscar por serviço</button><button id="agenda-manual" type="button" hidden>Agendar manualmente</button><button id="agenda-regras" type="button" hidden>Horários e serviços</button></div></div>
  <div class="agenda-ferramentas">
   <div class="campo"><label for="dia">Data da agenda</label><div class="controle-dia"><button type="button" id="ontem" aria-label="Dia anterior" title="Dia anterior">‹</button><input id="dia" type="date"><button type="button" id="amanha" aria-label="Dia seguinte" title="Dia seguinte">›</button><button type="button" id="hoje">Hoje</button></div></div>
   <div class="campo" id="filtro-profissional"><label for="filtro">Profissional</label><select id="filtro"></select></div>

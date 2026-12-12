@@ -13,3 +13,9 @@
 .agenda-acoes-topo { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
 #voltar-modulos { color:#5c1524; font-weight:750; padding:8px 0; }
 #voltar-modulos:hover { text-decoration:underline; }
+.acoes-agenda{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+#config-agenda .config-dia,#config-agenda .config-servicos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;margin:.45rem 0}
+#config-agenda .config-dia label,#config-agenda .config-servicos label{display:grid;gap:.2rem;font-weight:600}
+#config-agenda .config-dia input,#config-agenda .config-servicos input{width:100%;min-width:0}
+.vagas-horas{display:flex;flex-wrap:wrap;gap:.4rem}
+.vagas-horas button{min-height:42px}

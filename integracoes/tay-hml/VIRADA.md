@@ -9,3 +9,7 @@
 - A gestão informa a duração e confere a jornada e o serviço com a profissional antes de confirmar. A pesquisa e a confirmação conferem os conflitos no Google Agenda; não usam jornadas individuais ou durações da simulação.
 - Pedidos registrados pela gestão não reservam horário. Relatórios contam somente serviços concluídos no painel. Histórico de calendário, preços e repasses não são importados.
 - A entrada pública de simulação continua separada. A implantação não deve ser promovida ao domínio oficial nessa etapa.
+
+## Busca por serviço na agenda real
+- Gestão → Agenda → Horários e serviços: configure a jornada e as durações de cada profissional, uma vez. Dias e serviços em branco não entram na busca. Os vínculos usam a lista autorizada de agendas. Não há valores de teste ou importação automática.
+- Gestão → Agenda → Buscar por serviço: mostra as profissionais aptas e as vagas do dia dentro da jornada, confrontadas com os eventos atuais do Google Agenda. A confirmação consulta a agenda novamente e rejeita uma regra alterada. Agendamento manual e Pedidos continuam disponíveis.

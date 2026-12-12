@@ -73,7 +73,7 @@ function button(text,fn,cls=''){
 function field(tag,id,title){
  const wrap=el('div','','campo'),lbl=el('label',title),control=el(tag);lbl.htmlFor=id;control.id=id;wrap.append(lbl,control);return [wrap,control];
 }
-export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,onParallel,warning}){
+export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onProposal,onParallel,warning,configurable=()=>false,onConfigure}){
  const dialog=el('dialog');dialog.id='buscador-vagas';dialog.setAttribute('aria-labelledby','buscador-titulo');
  const title=el('h2','Encontrar horário');title.id='buscador-titulo';
  const top=el('div','','modal-topo'), close=button('Fechar',()=>dialog.close());top.append(title,close);
@@ -105,6 +105,23 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
  }
  f.addEventListener('change',invalidar);
  dialog.addEventListener('close',()=>{seq++;submit.disabled=false;});
+ function montarPorProfissional(slots,preferidas,date,fragment){
+  if(!slots.length)return;
+  const ranking=(a,b)=>Number(preferidas.includes(b.person))-Number(preferidas.includes(a.person))||names(a.person).localeCompare(names(b.person),'pt-BR');
+  const sec=el('section','','vagas-grupo');sec.append(el('h3','Profissionais livres no dia escolhido'));
+  for(const slot of [...slots].sort(ranking)){
+   const card=el('div','','vaga-opcao'), hours=el('div','','vagas-horas');
+   card.append(el('strong',names(slot.person)),el('p',slot.duration+' min · '+slot.times.length+(slot.times.length===1?' horário':' horários')),hours);
+   const options=slot.times.map(time=>button(time,()=>{const current=context;dialog.close();onChoose(current,date,{person:slot.person,services:slot.services,time,duration:slot.duration});}));
+   if(options.length>10){
+    const visible=options.slice(0,10),details=el('details'), hidden=el('div','','vagas-horas');
+    details.append(el('summary','Ver mais '+(options.length-10)+' horários'),hidden);hidden.append(...options.slice(10));
+    hours.append(...visible);card.append(details);
+   }else hours.append(...options);
+   sec.append(card);
+  }
+  fragment.append(sec);
+ }
  function montar(heading, opts,fragment){
   if(!opts.length)return;
   const section=el('section','','vagas-grupo');section.append(el('h3',heading));
@@ -143,8 +160,16 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
   const cur=++seq;submit.disabled=true;results.replaceChildren();setInfo('Consultando horários…');
   const preferidas=pessoa.value?[pessoa.value]:ctx.preferred;
   try{
-   let raw=await load({day:date,services:servicos});
+   const payload=await load({day:date,services:servicos});
    if(cur!==seq)return;
+   const operational=configurable()&&!Array.isArray(payload);
+   let raw=operational?payload.days:payload;
+   if(!Array.isArray(raw))throw new Error('Tente novamente.');
+   if(operational&&(!payload.configured||!payload.eligible)){
+    setInfo(payload.configured?'Nenhuma profissional está configurada para os serviços selecionados.':'A busca ainda precisa da jornada e da duração dos serviços das profissionais.');
+    if(onConfigure)results.replaceChildren(button('Configurar horários e serviços',()=>{dialog.close();onConfigure();}));
+    return;
+   }
    if(ctx.janela)raw=recortarVagas(raw,ctx.janela);
    const opts=montarOpcoes(raw,{dia:date,hora:pref,preferidas,servicos,permitirDividir:Boolean(ctx.request),permitirParalelo:Boolean(ctx.request||onParallel)});
    const today=opts.sameDay,later=opts.alternatives;
@@ -154,10 +179,13 @@ export function instalarBuscador({getPeople,getServices,load,dayNow,onChoose,onP
    const fragment=document.createDocumentFragment();
    if(preferredPair)montar('Mãos e pés no mesmo horário',today.filter(o=>o.mode==='parallel'),fragment);
    else if(futurePair)montar('Próximo horário em que as duas podem atender juntas', [futurePair],fragment);
-   montar(preferredPair?'Outras vagas no dia escolhido':'Vagas no dia escolhido',today.filter(o=>o.mode!=='parallel'),fragment);
+   if(operational&&!ctx.request&&servicos.length===1)
+    montarPorProfissional(raw.find(d=>d.day===date)?.slots||[],preferidas,date,fragment);
+   else montar(preferredPair?'Outras vagas no dia escolhido':'Vagas no dia escolhido',today.filter(o=>o.mode!=='parallel'),fragment);
    montar('Alternativas no próximo dia com vaga',later.filter(o=>o!==futurePair||preferredPair),fragment);
+   if(operational&&payload.unavailable)fragment.append(el('p','Não consegui consultar '+payload.unavailable+(payload.unavailable===1?' agenda Google.':' agendas Google.'),'modal-dica'));
    results.replaceChildren(fragment);
-   setInfo(ctx.janela&&!today.length?'Não cabe um horário para essa seleção nesta faixa. Escolha outro serviço ou volte para ver outros horários.':pair&&!preferredPair?(futurePair?'As duas profissionais não têm um horário em comum no dia escolhido. Veja a próxima opção juntas.':'Não há duas profissionais livres ao mesmo tempo para mãos e pés nos próximos 7 dias.'):(today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.'));
+   setInfo(operational&&payload.unavailable===payload.eligible?'Não foi possível verificar a disponibilidade para estes serviços.':ctx.janela&&!today.length?'Não cabe um horário para essa seleção nesta faixa. Escolha outro serviço ou volte para ver outros horários.':pair&&!preferredPair?(futurePair?'As duas profissionais não têm um horário em comum no dia escolhido. Veja a próxima opção juntas.':'Não há duas profissionais livres ao mesmo tempo para mãos e pés nos próximos 7 dias.'):(today.length?'Horários encontrados. A vaga só é confirmada ao salvar.':later.length?'Sem vaga no dia escolhido. Veja as alternativas abaixo.':'Não encontramos vaga nos próximos 7 dias para esta seleção. Tente outro dia ou consulte um serviço por vez.'));
   }catch(e){if(cur===seq)setInfo('Disponibilidade não verificada. '+(e?.message||'Tente novamente.'));}
   finally{if(cur===seq)submit.disabled=false;}
  });
