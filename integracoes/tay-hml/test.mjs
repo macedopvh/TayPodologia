@@ -736,7 +736,8 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  assert.equal(run('gestao',{action:'day',day}).rows[0].customer,'Pessoa QA');
  assert.throws(()=>run('gestao',{...book,op:op()}),/CONFLICT/);
  assert.equal(run('gestao',{action:'queue'}).length,0);
- const reqId=run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure']}).id;
+ assert.throws(()=>run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure']}),/INVALID/);
+ const reqId=run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure'],people:[person,second]}).id;
  assert.equal(run('gestao',{action:'queue'})[0].remaining.length,2);
  assert.equal(written.length,1);
  run('gestao',{...book,action:'parallel',requestId:reqId,op:op(),parts:[{person,time:'11:00',duration:30,services:['Manicure']},{person:second,time:'11:00',duration:45,services:['Pedicure']}]});

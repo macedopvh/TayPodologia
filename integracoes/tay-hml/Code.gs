@@ -396,6 +396,7 @@ function dispatch_(c,p,actor,a){
  if(a.action==='request'){
   const item={id,...contact_(a,c),services:services_(c,a.services),status:'pendente',...(actor==='@formulario-teste'?{source:'site'}:{})};
   if(a.day){day_(a.day);item.day=a.day;}if(a.time){time_(a.time);item.time=a.time;}
+  if(c.operational&&(!Array.isArray(a.people)||!a.people.length||a.people.length>item.services.length))fail_('INVALID');
   if(a.people!==undefined){if(!Array.isArray(a.people)||a.people.length>12||new Set(a.people).size!==a.people.length)fail_('INVALID');for(const id of a.people)person_(c,id);item.people=a.people;}
   log_(tab,{actor,op:a.op,id,type:'request',phase:'done',item});return {id};
  }

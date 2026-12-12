@@ -183,7 +183,7 @@ function atualizarCamposOperacao(){
  $('profissional-simultaneo').hidden=!sim;
  $('prof2').required=$('duracao2').required=sim;
  $('rotulo-duracao').textContent=sim?'Duração da manicure (minutos)':'Duração total (minutos)';
- $('prof').labels[0].textContent=sim?'Profissional da manicure':'Profissional';
+ $('prof').labels[0].textContent=sim?'Profissional da manicure (obrigatória)':'Profissional (obrigatória)';
 }
 function abrirSlots(rs){
  $('vaga').replaceChildren(new Option(rs.length?'Selecione um horário':'Sem horário livre',''),...rs.map(s=>new Option(s,s)));
@@ -203,6 +203,9 @@ function open(mode,x=null,linked=false,vaga=null,parallel=null){
  $('cliente').value=x?.customer||'';$('contato').value=x?.contactName||'';$('fone').value=x?.phone||'';
  $('cliente').readOnly=$('contato').readOnly=$('fone').readOnly=Boolean(x);
  $('campo-prof').hidden=req||Boolean(parallel);$('campo-pref').hidden=!req;$('campo-hora').hidden=!req;
+ $('prof').required=!req&&!parallel;
+ $('pref').required=Boolean(req&&profile.operational);
+ $('pref').labels[0].textContent=profile.operational?'Profissional para o pedido (obrigatória)':'Preferências (opcional)';
  $('prof').disabled=req||move||smart;$('prof').value=vaga?.person||x?.person||(profile.operational&&!req?$('filtro').value:'');
  $('data').disabled=$('hora').disabled=$('pref').disabled=Boolean(parallel)||smart;
  $('hora').value=chosen[0]?.time||'';
@@ -257,8 +260,11 @@ form.addEventListener('submit',async e=>{
    {person:$('prof2').value,time:t,services:['Pedicure'],duration:Number($('duracao2').value)}];
   if(linked)a.requestId=x.id;
  }
- else if(mode==='request'){a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);}
- else{a.person=$('prof').value;a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
+ else if(mode==='request'){
+  a.time=$('hora').value;a.people=[...$('pref').selectedOptions].map(o=>o.value);
+  if(profile.operational&&(!a.people.length||a.people.length>ss.length)){$('erro').textContent='Selecione pelo menos uma profissional, sem ultrapassar o número de serviços.';return;}
+ }
+ else{a.person=$('prof').value;if(!a.person){$('erro').textContent='Selecione a profissional.';return;}a.time=$('vaga').value;if(!a.time){$('erro').textContent='Consulte e selecione um horário.';return;}if(linked)a.requestId=x.id;if(mode==='move'){a.id=x.id;a.rev=x.rev;}}
  if(profile.operational&&mode!=='request'){a.duration=Number($('duracao').value);a.staffChecked=smart||$('jornada-conferida').checked;if(smart)a.ruleChecked=true;}
  form.dataset.busy='1';$('salvar').disabled=true;$('fechar').disabled=true;
  try{
