@@ -37,7 +37,7 @@ function doPost(e){
   if(cache.get('nonce:'+q.nonce))fail_('DENIED');
   cache.put('nonce:'+q.nonce,'1',180);
   if(q.kind==='login'){
-   if(!/^[-\w]{43}$/.test(q.source)||!/^[a-f0-9]{64}$/.test(q.proof))fail_('DENIED');
+   if(!/^[-\w]{43}$/.test(q.source)||(!/^[a-f0-9]{64}$/.test(q.proof||'')&&!/^[a-f0-9]{64}$/.test(q.proofStrong||'')))fail_('DENIED');
    const slot=Math.floor(Date.now()/300000);
    const limit='login:'+q.source+':'+slot, total='login:all:'+slot;
    const current=Number(cache.get(limit)||0), all=Number(cache.get(total)||0);
@@ -45,7 +45,7 @@ function doPost(e){
    cache.put(limit,String(current+1),310);
    cache.put(total,String(all+1),310);
    const user=user_(c,q.actor);
-   if(!user||!eq_(q.proof,user.hash))fail_('DENIED');
+   if(!user||!eq_(user.method==='scrypt-v1'?q.proofStrong:q.proof,user.hash))fail_('DENIED');
    const operational=REAL_ROLES.includes(user.role);
    if(q.surface==='official'&&!operational)fail_('DENIED');
    return out_({ok:true,data:{stamp:stamp_(c,q.actor,user),...(operational?{operational:true}:{}) ,...(user.firstAccess?{firstAccess:true}:{})}});
@@ -86,7 +86,10 @@ function doPost(e){
    if(q.surface!=='official'||!/^[a-f0-9]{64}$/.test(q.next||''))fail_('DENIED');
    const user=user_(c,q.actor);
    if(!user||!user.firstAccess||!REAL_ROLES.includes(user.role)||!eq_(q.stamp,stamp_(c,q.actor,user))||eq_(q.next,user.hash))fail_('REVOKED');
-   book_(c).getSheetByName('Usuarios').getRange(user.row,5,1,2).setValues([[q.next,'NAO']]);
+   if(q.method!==undefined&&q.method!=='scrypt-v1')fail_('INVALID');
+   if(q.method==='scrypt-v1'&&eq_(q.sameProof,user.hash))fail_('INVALID');
+   const method=q.method==='scrypt-v1'?'scrypt-v1':'';
+   book_(c).getSheetByName('Usuarios').getRange(user.row,5,1,3).setValues([[q.next,'NAO',method]]);
    SpreadsheetApp.flush();
    return out_({ok:true,data:{stamp:stamp_(c,q.actor,{...user,hash:q.next}),operational:true}});
   }
@@ -112,14 +115,15 @@ function user_(c,login){
  if(typeof login!=='string'||!/^[a-z][a-z0-9._-]{2,44}$/.test(login))return null;
  const tab=book_(c).getSheetByName('Usuarios');
  if(!tab||tab.getLastRow()>501)fail_('UNAVAILABLE');
- const rows=tab.getRange(1,1,Math.max(1,tab.getLastRow()),6).getDisplayValues();
+ const rows=tab.getRange(1,1,Math.max(1,tab.getLastRow()),7).getDisplayValues();
  if(!USER_HEADER.every((x,i)=>rows[0][i]===x))fail_('UNAVAILABLE');
  const matched=rows.map((r,i)=>({r,row:i+1})).slice(1).filter(x=>x.r[0].trim().toLowerCase()===login);
  if(matched.length!==1)return null;
- const [,role,active,person,hash,first]=matched[0].r.map(s=>s.trim());
+ const [,role,active,person,hash,first,method]=matched[0].r.map(s=>s.trim());
  if(active.toUpperCase()!=='SIM'||!['admin','recepcao','profissional','financeiro',...REAL_ROLES].includes(role)||!/^[a-f0-9]{64}$/.test(hash))return null;
  if(role==='profissional'&&!own_(c.people,person))return null;
- return {role,person:role==='profissional'?person:'',hash,row:matched[0].row,firstAccess:first==='SIM'};
+ if(method&&method!=='scrypt-v1')return null;
+ return {role,person:role==='profissional'?person:'',hash,row:matched[0].row,firstAccess:first==='SIM',method};
 }
 function stamp_(c,login,user){
  const data=JSON.stringify([login,user.role,user.person,user.hash]);

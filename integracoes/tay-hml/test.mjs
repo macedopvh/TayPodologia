@@ -880,34 +880,47 @@ test('prévia protegida da produção só lê conteúdo publicado, sem acessar a
  assert.deepEqual(checked,['site-blog','site-partners','site-team']);
 });
 
-test('primeiro acesso escolhe código seguro e só libera gestão após confirmar',async()=>{
+
+test('primeiro acesso salva a senha escolhida, nunca a envia em texto à planilha e invalida o código inicial',async()=>{
  const {users,bridge}=harness();
  const user='primeiro-acesso';
  const original='x'.repeat(32);
- const data=[user,'gestao','SIM','',hash(original),'SIM'];
- users.push(data);
+ const picked='Minha frase fictícia de teste 29';
+ const row=[user,'gestao','SIM','',hash(original),'SIM'];
+ users.push(row);
  const official='https://www.taypodologia.com.br';
- const prod={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1'};
+ const prod={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1',TAY_PASSWORD_KDF_KEY:'k'.repeat(64)};
+ const seen=[];
+ const transport=async(url,opts)=>{
+  const q=JSON.parse(Buffer.from(JSON.parse(opts.body).p,'base64url').toString());
+  seen.push(q);
+  assert.ok(!JSON.stringify(q).includes(picked));
+  return bridge(url,opts);
+ };
  const call=(op,body={},cookie)=>request(prod,{
   query:op?{op}:{},body,headers:{host:new URL(official).host,origin:official,'content-type':'application/json',...(cookie?{cookie}:{})}
- },bridge);
+ },transport);
  assert.equal((await call('password-prepare')).code,401);
  const first=await call('login',{login:user,code:original});
  assert.equal(first.body.data.firstAccess,true);
  const pending=cookieOf(first);
  assert.equal((await call('',{action:'site-team-list'},pending)).code,401);
- assert.equal((await call('password-save',{ticket:'invalid'},pending)).code,400);
- const prepared=await call('password-prepare',{},pending);
- const {next,ticket}=prepared.body.data;
- assert.match(next,/^[A-Za-z0-9_-]{32}$/);
- assert.equal(data[4],hash(original));
- const changed=await call('password-save',{ticket},pending);
+ const ready=await call('password-prepare',{},pending);
+ assert.deepEqual(ready.body,{data:{ready:true}});
+ assert.equal((await call('password-save',{password:'short'},pending)).code,400);
+ assert.equal((await call('password-save',{password:original},pending)).code,400);
+ assert.equal(row[4],hash(original));
+ const changed=await call('password-save',{password:picked},pending);
  assert.equal(changed.code,200);
- assert.equal(data[4],hash(next));
- assert.equal(data[5],'NAO');
- assert.equal((await call('password-save',{ticket},pending)).code,401);
+ assert.equal(row[5],'NAO');
+ assert.equal(row[6],'scrypt-v1');
+ assert.match(row[4],/^[a-f0-9]{64}$/);
+ assert.notEqual(row[4],hash(picked));
+ assert.equal(seen.findLast(q=>q.kind==='change-first-code').next,row[4]);
+ assert.equal((await call('password-save',{password:picked},pending)).code,401);
  assert.equal((await call('login',{login:user,code:original})).code,401);
- const again=await call('login',{login:user,code:next});
+ assert.equal((await call('login',{login:user,code:'Senha incorreta de teste'},pending)).code,401);
+ const again=await call('login',{login:user,code:picked});
  assert.equal(again.code,200);
  assert.equal(again.body.data?.firstAccess,undefined);
  assert.equal((await call('',{action:'site-team-list'},cookieOf(again))).code,200);

@@ -3,19 +3,19 @@
 <meta name="robots" content="noindex,nofollow"><title>Primeiro acesso | Gestão TAY</title>
 <link rel="stylesheet" href="/pre-agendamento/marca.css"><link rel="stylesheet" href="/recepcao/recepcao.css">
 <link rel="stylesheet" href="/gestao/gestao.css">
-<script type="module" src="./primeiro.mjs"></script>
+<script type="module" src="./primeiro.mjs?v=2"></script>
 </head><body class="painel-tay gestao-tay">
 <header class="topo"><div class="wrap topo-linha"><div class="tay-wordmark">TAY<span>Podologia &amp; Estética</span></div><strong>Gestão da clínica</strong></div></header>
 <main class="wrap"><section class="gestao-bloco">
 <h1>Defina a senha do seu acesso</h1>
-<p>Gere uma nova senha e salve-a antes de confirmar. Depois da troca, o código inicial não funciona mais.</p>
-<button type="button" id="gerar" class="primario">Gerar minha senha</button>
-<div id="nova" hidden>
- <label for="valor">Sua nova senha</label>
- <input type="text" id="valor" readonly autocomplete="off" spellcheck="false" autocapitalize="none">
- <button type="button" id="copiar">Copiar senha</button>
- <button type="button" id="confirmar" class="primario">Já salvei, confirmar troca</button>
-</div>
+<p>Escolha uma senha com pelo menos 15 caracteres. Pode ser uma frase. Depois da troca, o código inicial deixa de funcionar.</p>
+<form id="trocar-senha">
+ <div class="campo"><label for="nova-senha">Nova senha</label>
+ <input type="password" id="nova-senha" autocomplete="new-password" required minlength="15" maxlength="128"></div>
+ <div class="campo"><label for="confirmar-senha">Confirme a nova senha</label>
+ <input type="password" id="confirmar-senha" autocomplete="new-password" required minlength="15" maxlength="128"></div>
+ <button type="submit" id="salvar-senha" class="primario" disabled>Salvar minha senha</button>
+</form>
 <p id="situacao" role="status" aria-live="polite"></p>
 <a href="/gestao/">Voltar ao login</a>
 </section></main></body></html>

@@ -1,5 +1,5 @@
 import { paginar, paginaValida, relacionados } from '../blog/catalogo.mjs';
-import { createHmac, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual, createHash, scrypt } from 'node:crypto';
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
 import { consultaHorasValida, sugerirHorarios } from '../pre-agendamento/horarios.mjs';
 import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
@@ -21,6 +21,18 @@ const cookie=(v,age)=>sessionName+'='+v+'; Path=/; HttpOnly; Secure; SameSite=St
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const userRE=/^[a-z][a-z0-9._-]{2,44}$/;
 const codeRE=/^[A-Za-z0-9_-]{32}$/;
+const chosenPassword=v=>typeof v==='string'&&v.length<=128&&Array.from(v).length>=15&&v.trim().length>0&&!/\p{Cc}/u.test(v);
+let pendingKdfs=0;
+async function passwordVerifier(account,password,key){
+ if(pendingKdfs>=4)throw Object.assign(Error('O painel está ocupado.'),{code:'KDF_BUSY'});
+ const salt=createHmac('sha256',key).update('tay/gestao/password/kdf-v1\0'+account).digest();
+ pendingKdfs++;
+ try{
+  const derived=await new Promise((resolve,reject)=>
+   scrypt(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024},(e,r)=>e?reject(e):resolve(r)));
+  return derived.toString('hex');
+ }finally{pendingKdfs--;}
+}
 const stampRE=/^[\w-]{43}$/;
 const jpegRE=/^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const profileIdRE=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -157,9 +169,12 @@ export function makeHandler(env=process.env, fetcher=fetch){
    if(op==='login'){
     const actor=typeof input.login==='string'?input.login.trim().toLowerCase():'';
     const code=input.code;
-    if(!userRE.test(actor)||typeof code!=='string'||!codeRE.test(code))return response(res,401,{error:'Usuário ou código inválido.'});
+    const kdfKey=c.official&&typeof env.TAY_PASSWORD_KDF_KEY==='string'&&env.TAY_PASSWORD_KDF_KEY.length>=32?env.TAY_PASSWORD_KDF_KEY:null;
+    const legacy=typeof code==='string'&&codeRE.test(code);
+    if(!userRE.test(actor)||(!legacy&&!(kdfKey&&chosenPassword(code))))return response(res,401,{error:'Usuário ou senha inválidos.'});
     const source=String(req.headers['x-vercel-forwarded-for']||'unknown').slice(0,80);
-    const result=await send({kind:'login',actor,source:hmac(c.secret,source),proof:digest(code)});
+    const proofStrong=kdfKey?await passwordVerifier(actor,code,kdfKey):null;
+    const result=await send({kind:'login',actor,source:hmac(c.secret,source),proof:legacy?digest(code):null,...(proofStrong?{proofStrong}:{})});
     if(result?.code==='LIMIT'){
      res.setHeader('Retry-After','300');
      return response(res,429,{error:'Muitas tentativas. Aguarde alguns minutos.'});
@@ -183,16 +198,15 @@ export function makeHandler(env=process.env, fetcher=fetch){
     if(!c.official||s?.kind!=='official-first-access'||!userRE.test(s.actor)||!stampRE.test(s.stamp)){
      return response(res,401,{error:'Entre novamente para concluir o primeiro acesso.'});
     }
-    if(op==='password-prepare'){
-     const next=randomBytes(24).toString('base64url');
-     const ticket=seal({kind:'official-first-ticket',actor:s.actor,stamp:s.stamp,nextDigest:digest(next),exp:s.exp},c.secret);
-     return response(res,200,{data:{next,ticket}});
-    }
-    const ticket=typeof input.ticket==='string'?unseal(input.ticket,c.secret):null;
-    if(ticket?.kind!=='official-first-ticket'||ticket.actor!==s.actor||ticket.stamp!==s.stamp||!/^[a-f0-9]{64}$/.test(ticket.nextDigest||'')){
-     return response(res,400,{error:'Gere uma nova senha antes de confirmar.'});
-    }
-    const result=await send({kind:'change-first-code',actor:s.actor,stamp:s.stamp,next:ticket.nextDigest});
+    const key=env.TAY_PASSWORD_KDF_KEY;
+    if(typeof key!=='string'||key.length<32)return response(res,503,{error:'Não foi possível iniciar a troca de senha.'});
+    if(op==='password-prepare')return response(res,200,{data:{ready:true}});
+    const password=input.password;
+    if(!chosenPassword(password))return response(res,400,{error:'Escolha uma senha com pelo menos 15 caracteres.'});
+    const next=await passwordVerifier(s.actor,password,key);
+    const sameProof=codeRE.test(password)?digest(password):null;
+    const result=await send({kind:'change-first-code',actor:s.actor,stamp:s.stamp,next,method:'scrypt-v1',...(sameProof?{sameProof}:{})});
+    if(result?.code==='INVALID')return response(res,400,{error:'Escolha uma senha diferente do código inicial.'});
     if(result?.code==='REVOKED')return response(res,401,{error:'Entre novamente. Se a troca já foi concluída, use a nova senha.'});
     if(!result?.ok||result.data?.operational!==true||!stampRE.test(result.data?.stamp||''))return response(res,503,{error:unavailable});
     res.setHeader('Set-Cookie',cookie(seal({kind:'official-session',actor:s.actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
@@ -258,6 +272,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
    if(error)return response(res,error[0],{error:error[1]});
    return response(res,503,{error:unavailable});
   }catch(e){
+   if(e?.code==='KDF_BUSY'){res.setHeader('Retry-After','5');return response(res,429,{error:'O painel está ocupado. Tente novamente em alguns segundos.'});}
    if(op==='login')console.warn('TAY_LOGIN_EXCEPTION',{cause:['TimeoutError','AbortError','TypeError'].includes(e?.name)?e.name:'unexpected'});
    return response(res,503,{error:unavailable});
   }
