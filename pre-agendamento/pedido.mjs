@@ -71,10 +71,17 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   return { mensagem, url: link.toString() };
 }
 
+export function modoPreAgendamento(busca, local, modoPublico) {
+  const oficial = ['taypodologia.com.br', 'www.taypodologia.com.br'].includes(local.hostname);
+  const parametros = [busca, local.search];
+  const teste = !oficial && parametros.some(q => modoLaboratorio(q, local));
+  const conectado = teste && parametros.some(q => new URLSearchParams(q).get('teste') === 'conectado');
+  return { teste, conectado, consultarAgenda: !oficial && !teste && modoPublico !== 'whatsapp' };
+}
+
 export function iniciarPedido(raiz, busca = window.location.search, rascunho = null) {
   const form = raiz.querySelector('#pedido');
-  const teste=modoLaboratorio(busca)||modoLaboratorio(window.location.search);
-  const conectado=teste&&[busca,window.location.search].some(q=>new URLSearchParams(q).get('teste')==='conectado');
+  const { teste, conectado, consultarAgenda } = modoPreAgendamento(busca, window.location, form.dataset.modoPublico);
   const statusTeste=raiz.querySelector('#resultado-teste');
   let idTeste=null,enviando=false;
   if(teste){
@@ -181,10 +188,10 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   }
   if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;
   atualizarResumo(limitarProfissionais());
-  const consulta = teste?null:instalarConsultaHorarios({
+  const consulta = consultarAgenda?instalarConsultaHorarios({
     raiz, data, hora, servicos:()=>selecionados().map(o=>o.value),
     formatoInicial:rascunho?.formatoPreferido
-  });
+  }):null;
 
 
   form.addEventListener('change', (event) => {

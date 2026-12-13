@@ -29,7 +29,7 @@
       <p>Escolha o serviço e combine o horário com a recepção.</p>
     </header>
 
-    <form id="pedido" novalidate>
+    <form id="pedido" data-modo-publico="whatsapp" novalidate>
       <fieldset class="servicos-campo">
         <legend>1. O que você precisa?</legend>
         <details id="seletor-servicos">
@@ -155,7 +155,7 @@
         </div>
       </fieldset>
       <section class="confirmacao" id="aviso" aria-label="Aviso de confirmação">
-        <p><strong>O pedido não reserva horário.</strong> Envie pelo WhatsApp e aguarde a confirmação da recepção.</p>
+        <p><strong>O pré-agendamento não reserva horário.</strong> Toque em Continuar no WhatsApp, envie a mensagem e aguarde a confirmação da recepção.</p>
       </section>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button id="abrir-whatsapp" type="submit">Continuar no WhatsApp</button>

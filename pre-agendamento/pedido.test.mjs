@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { limparServicos, montarPedido } from './pedido.mjs';
+import { limparServicos, montarPedido, modoPreAgendamento } from './pedido.mjs';
 import { agoraEmPortoVelho, mascararWhatsApp } from './validacao.mjs';
 const montar=campos=>montarPedido({agora:{data:'2026-12-05',hora:'08:00'},data:'2026-12-05',hora:'09:30',...campos});
 const whatsappContato='(69) 91234-5678';
@@ -101,4 +101,23 @@ test('máscara formata celular, fixo, colagem internacional e o DDD fictício se
  assert.equal(mascararWhatsApp('00900000051'),'(00) 90000-0051');
  assert.equal(mascararWhatsApp('55912345678'),'(55) 91234-5678');
  assert.throws(()=>montar({servicos:['Podologia'],nomeAtendido:'Clara Souza',whatsappContato:mascararWhatsApp('912345678')}),{campo:'whatsapp-contato'});
+});
+
+test('domínio oficial mantém WhatsApp e não consulta agenda, nem em URL de teste',()=>{
+ for(const hostname of ['taypodologia.com.br','www.taypodologia.com.br']){
+  for(const search of ['', '?teste=1','?teste=conectado']){
+   assert.deepEqual(modoPreAgendamento(search,{hostname,search}),{
+    teste:false,conectado:false,consultarAgenda:false
+   });
+  }
+ }
+});
+test('consultas e fila fictícia continuam disponíveis na homologação',()=>{
+ const hostname='taypodologia-git-rece-5f4018-cristianomendes1989-4608s-projects.vercel.app';
+ assert.deepEqual(modoPreAgendamento('',{hostname,search:''}),{teste:false,conectado:false,consultarAgenda:true});
+ assert.deepEqual(modoPreAgendamento('',{hostname,search:'?teste=conectado'}),{teste:true,conectado:true,consultarAgenda:false});
+});
+test('prévia da candidata permite testar o fluxo WhatsApp sem bater na agenda',()=>{
+ const local={hostname:'taypodologia-git-lancamento-tay.vercel.app',search:''};
+ assert.deepEqual(modoPreAgendamento('',local,'whatsapp'),{teste:false,conectado:false,consultarAgenda:false});
 });
