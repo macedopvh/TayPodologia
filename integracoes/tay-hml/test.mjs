@@ -857,3 +857,25 @@ test('consulta pública em HML é assinatura de leitura; valida entrada, protege
  const noLink=await request(env,pub,async()=>Response.json({ok:false,code:'UNAVAILABLE'}));
  assert.equal(noLink.code,503);assert.ok(!('data' in noLink.body));
 });
+
+test('prévia protegida da produção só lê conteúdo publicado, sem acessar a Gestão',async()=>{
+ const host='tay-release-preview.vercel.app';
+ const prod={...env,VERCEL_ENV:'production',VERCEL_URL:host,TAY_OFFICIAL_SITE_ENABLED:'1'};
+ const headers={host,origin:'https://'+host,'content-type':'application/json'};
+ const checked=[];
+ const bridge=async(_url,{body})=>{
+  const q=JSON.parse(Buffer.from(JSON.parse(body).p,'base64url').toString());
+  checked.push(q.kind);assert.equal(q.surface,'official');
+  return Response.json({ok:true,data:[]});
+ };
+ assert.equal((await request(prod,{method:'GET',query:{op:'site-blog'},headers},bridge)).code,200);
+ assert.equal((await request(prod,{method:'GET',query:{op:'site-partners'},headers},bridge)).code,200);
+ assert.equal((await request(prod,{query:{op:'site-team'},headers,body:{}},bridge)).code,200);
+ for(const op of ['login','logout','intake','site-availability']){
+  assert.equal((await request(prod,{query:{op},headers,body:{}},bridge)).code,421);
+ }
+ assert.equal((await request(prod,{headers,body:{action:'site-team-save'}},bridge)).code,421);
+ assert.equal((await request(prod,{query:{op:'site-team'},headers:{...headers,origin:'https://other.test'},body:{}},bridge)).code,403);
+ assert.equal((await request(prod,{method:'GET',query:{op:'site-blog'},headers:{host:'taypodologia.vercel.app'}},bridge)).code,421);
+ assert.deepEqual(checked,['site-blog','site-partners','site-team']);
+});

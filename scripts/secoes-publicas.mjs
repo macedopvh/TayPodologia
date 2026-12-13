@@ -9,9 +9,22 @@ export function mostrarSecao(id, disponivel) {
         section.getBoundingClientRect().bottom <= 0) section.scrollIntoView({block:'start',behavior:'instant'}); });
   }
 }
-export async function conteudoPublico(op, options = {}, query = {}) {
+// As três listas compartilham a mesma planilha. Uma resposta transitória
+// não deve esconder a seção quando a ponte ainda está atendendo outra leitura.
+let leituraAnterior = Promise.resolve();
+export function conteudoPublico(op, options = {}, query = {}) {
   const params = new URLSearchParams({op,...query});
-  const response = await fetch('/api/tay-hml?' + params, {cache:'no-store', ...options});
-  if (!response.ok) throw Object.assign(new Error('Conteúdo indisponível'), {status:response.status});
-  return response.json();
+  const consultar = async () => {
+    for (let tentativa = 0; ; tentativa++) {
+      const r = await fetch('/api/tay-hml?' + params, {cache:'no-store', ...options});
+      if (r.ok) return r.json();
+      if (tentativa > 0 || ![429,502,503,504].includes(r.status)) {
+        throw Object.assign(new Error('Conteúdo indisponível'), {status:r.status});
+      }
+      await new Promise(resolver => setTimeout(resolver, 900));
+    }
+  };
+  const atual = leituraAnterior.then(consultar);
+  leituraAnterior = atual.catch(() => {});
+  return atual;
 }

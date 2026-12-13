@@ -71,14 +71,26 @@ export function makeHandler(env=process.env, fetcher=fetch){
   res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   const c=cfg(env);
   if(!c)return response(res,503,{error:'Integração da TAY ainda não configurada.'});
-  if(req.headers.host!==new URL(c.origin).host)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
+  const op=req.query?.op, input=req.body;
+  const host=req.headers.host;
+  let origin=c.origin;
+  if(host!==new URL(c.origin).host){
+   // A URL única da versão de produção, ainda protegida pela Vercel,
+   // comprova apenas a leitura do conteúdo que já é público.
+   const preflight=c.official&&/^[a-z0-9-]+\.vercel\.app$/.test(env.VERCEL_URL||'')&&host===env.VERCEL_URL;
+   const leitura=(
+    req.method==='GET'&&(photoOps.has(op)||['site-blog','site-blog-thumb','site-partners'].includes(op))||
+    req.method==='POST'&&op==='site-team'&&input&&Object.keys(input).length===0
+   );
+   if(!preflight||!leitura)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
+   origin='https://'+host;
+  }
   const send=async data=>{
    const p=ba(JSON.stringify({...data,...(c.official?{surface:'official'}:{}),ts:Date.now(),nonce:nonce()}));
    const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(14000)});
    if(!r.ok)throw Error('bridge');
    return r.json();
   };
-  const op=req.query?.op, input=req.body;
   if(req.method==='GET'&&photoOps.has(op)){
    const id=req.query?.id, version=req.query?.v, slot=req.query?.slot;
    if(typeof id!=='string'||!profileIdRE.test(id)||typeof version!=='string'||!/^\d{1,8}$/.test(version))return response(res,404,{error:'Foto indisponível.'});
@@ -130,7 +142,7 @@ export function makeHandler(env=process.env, fetcher=fetch){
    return response(res,503,{error:'Conteúdo da TAY indisponível.'});
   }
   if(req.method!=='POST')return response(res,405,{error:'Método não permitido.'});
-  if(req.headers.origin!==c.origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
+  if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
   if(op==='logout'){res.setHeader('Set-Cookie',cookie('',0));return response(res,200,{ok:true});}
   if(!input||typeof input!=='object'||Array.isArray(input))return response(res,400,{error:'Pedido inválido.'});
   const isBlogSave=!op&&input.action==='site-blog-save';
