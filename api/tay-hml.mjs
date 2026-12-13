@@ -165,9 +165,37 @@ export function makeHandler(env=process.env, fetcher=fetch){
      return response(res,429,{error:'Muitas tentativas. Aguarde alguns minutos.'});
     }
     if(result?.code==='DENIED')return response(res,401,{error:'Usuário ou código inválido.'});
-    if(result?.ok!==true||!stampRE.test(result.data?.stamp||''))return response(res,503,{error:unavailable});
+    if(result?.ok!==true||!stampRE.test(result.data?.stamp||'')){
+     console.warn('TAY_LOGIN_BRIDGE', {cause:result?.code==='UNAVAILABLE'?'unavailable':'unexpected-response'});
+     return response(res,503,{error:unavailable});
+    }
     if(c.official&&result.data?.operational!==true)return response(res,401,{error:'Usuário ou código inválido.'});
+    if(result.data.firstAccess===true){
+     if(!c.official)return response(res,401,{error:'Conclua o primeiro acesso no painel oficial.'});
+     res.setHeader('Set-Cookie',cookie(seal({kind:'official-first-access',actor,stamp:result.data.stamp,exp:Date.now()+600000},c.secret),600));
+     return response(res,200,{ok:true,data:{firstAccess:true}});
+    }
     res.setHeader('Set-Cookie',cookie(seal({kind:c.official?'official-session':'sheet-session',actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
+    return response(res,200,{ok:true});
+   }
+   if(op==='password-prepare'||op==='password-save'){
+    const s=unseal(cookies(req)[sessionName],c.secret);
+    if(!c.official||s?.kind!=='official-first-access'||!userRE.test(s.actor)||!stampRE.test(s.stamp)){
+     return response(res,401,{error:'Entre novamente para concluir o primeiro acesso.'});
+    }
+    if(op==='password-prepare'){
+     const next=randomBytes(24).toString('base64url');
+     const ticket=seal({kind:'official-first-ticket',actor:s.actor,stamp:s.stamp,nextDigest:digest(next),exp:s.exp},c.secret);
+     return response(res,200,{data:{next,ticket}});
+    }
+    const ticket=typeof input.ticket==='string'?unseal(input.ticket,c.secret):null;
+    if(ticket?.kind!=='official-first-ticket'||ticket.actor!==s.actor||ticket.stamp!==s.stamp||!/^[a-f0-9]{64}$/.test(ticket.nextDigest||'')){
+     return response(res,400,{error:'Gere uma nova senha antes de confirmar.'});
+    }
+    const result=await send({kind:'change-first-code',actor:s.actor,stamp:s.stamp,next:ticket.nextDigest});
+    if(result?.code==='REVOKED')return response(res,401,{error:'Entre novamente. Se a troca já foi concluída, use a nova senha.'});
+    if(!result?.ok||result.data?.operational!==true||!stampRE.test(result.data?.stamp||''))return response(res,503,{error:unavailable});
+    res.setHeader('Set-Cookie',cookie(seal({kind:'official-session',actor:s.actor,stamp:result.data.stamp,exp:Date.now()+3600000},c.secret),3600));
     return response(res,200,{ok:true});
    }
    if(op==='site-availability'&&!c.official){
@@ -229,7 +257,10 @@ export function makeHandler(env=process.env, fetcher=fetch){
    if(result?.code==='LIMIT'&&editorialSave)return response(res,409,{error:'Limite de cadastros atingido.'});
    if(error)return response(res,error[0],{error:error[1]});
    return response(res,503,{error:unavailable});
-  }catch{return response(res,503,{error:unavailable});}
+  }catch(e){
+   if(op==='login')console.warn('TAY_LOGIN_EXCEPTION',{cause:['TimeoutError','AbortError','TypeError'].includes(e?.name)?e.name:'unexpected'});
+   return response(res,503,{error:unavailable});
+  }
  };
 }
 export default makeHandler();

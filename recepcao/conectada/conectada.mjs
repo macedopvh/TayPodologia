@@ -323,8 +323,9 @@ $('acesso').addEventListener('submit',async event=>{
  $('acesso-enviar').disabled=true;
  $('acesso-erro').hidden=true;
  try{
-  await api({login:$('acesso-usuario').value,code:$('acesso-codigo').value},'login');
+  const sessao=await api({login:$('acesso-usuario').value,code:$('acesso-codigo').value},'login');
   $('acesso-codigo').value='';
+  if(sessao?.firstAccess){location.assign('/gestao/primeiro-acesso/');return;}
   location.replace(location.pathname);
  }catch(e){
   $('acesso-codigo').value='';

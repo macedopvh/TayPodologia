@@ -48,7 +48,7 @@ function doPost(e){
    if(!user||!eq_(q.proof,user.hash))fail_('DENIED');
    const operational=REAL_ROLES.includes(user.role);
    if(q.surface==='official'&&!operational)fail_('DENIED');
-   return out_({ok:true,data:{stamp:stamp_(c,q.actor,user),...(operational?{operational:true}:{})}});
+   return out_({ok:true,data:{stamp:stamp_(c,q.actor,user),...(operational?{operational:true}:{}) ,...(user.firstAccess?{firstAccess:true}:{})}});
   }
   if(q.kind==='site-availability'){
    if(q.surface==='official'||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
@@ -82,9 +82,17 @@ function doPost(e){
   if(q.kind==='site-team')return out_({ok:true,data:publishedTeam_(c)});
   if(q.kind==='site-partners')return out_({ok:true,data:editorialPublished_(c,'partner')});
   if(q.kind==='site-blog')return out_({ok:true,data:editorialPublished_(c,'blog',q.slug)});
+  if(q.kind==='change-first-code'){
+   if(q.surface!=='official'||!/^[a-f0-9]{64}$/.test(q.next||''))fail_('DENIED');
+   const user=user_(c,q.actor);
+   if(!user||!user.firstAccess||!REAL_ROLES.includes(user.role)||!eq_(q.stamp,stamp_(c,q.actor,user))||eq_(q.next,user.hash))fail_('REVOKED');
+   book_(c).getSheetByName('Usuarios').getRange(user.row,5,1,2).setValues([[q.next,'NAO']]);
+   SpreadsheetApp.flush();
+   return out_({ok:true,data:{stamp:stamp_(c,q.actor,{...user,hash:q.next}),operational:true}});
+  }
   if(q.kind!=='session')fail_('DENIED');
   const user=user_(c,q.actor);
-  if(!user||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
+  if(!user||user.firstAccess||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
   const operational=REAL_ROLES.includes(user.role);
   if(q.surface==='official'&&!operational)fail_('REVOKED');
   return out_({ok:true,data:dispatch_(c,{role:user.role,person:user.person},q.actor,q.input),...(operational?{operational:true}:{})});
@@ -104,14 +112,14 @@ function user_(c,login){
  if(typeof login!=='string'||!/^[a-z][a-z0-9._-]{2,44}$/.test(login))return null;
  const tab=book_(c).getSheetByName('Usuarios');
  if(!tab||tab.getLastRow()>501)fail_('UNAVAILABLE');
- const rows=tab.getRange(1,1,Math.max(1,tab.getLastRow()),5).getDisplayValues();
+ const rows=tab.getRange(1,1,Math.max(1,tab.getLastRow()),6).getDisplayValues();
  if(!USER_HEADER.every((x,i)=>rows[0][i]===x))fail_('UNAVAILABLE');
- const matched=rows.slice(1).filter(r=>r[0].trim().toLowerCase()===login);
+ const matched=rows.map((r,i)=>({r,row:i+1})).slice(1).filter(x=>x.r[0].trim().toLowerCase()===login);
  if(matched.length!==1)return null;
- const [,role,active,person,hash]=matched[0].map(s=>s.trim());
+ const [,role,active,person,hash,first]=matched[0].r.map(s=>s.trim());
  if(active.toUpperCase()!=='SIM'||!['admin','recepcao','profissional','financeiro',...REAL_ROLES].includes(role)||!/^[a-f0-9]{64}$/.test(hash))return null;
  if(role==='profissional'&&!own_(c.people,person))return null;
- return {role,person:role==='profissional'?person:'',hash};
+ return {role,person:role==='profissional'?person:'',hash,row:matched[0].row,firstAccess:first==='SIM'};
 }
 function stamp_(c,login,user){
  const data=JSON.stringify([login,user.role,user.person,user.hash]);

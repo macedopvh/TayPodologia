@@ -17,8 +17,10 @@ get('acesso').addEventListener('submit',async event=>{
  if(submit.disabled)return;
  submit.disabled=true;error.hidden=true;
  try{
-  await api({login:get('acesso-usuario').value,code:code.value},'login');
-  code.value='';location.reload();
+  const sessao=await api({login:get('acesso-usuario').value,code:code.value},'login');
+  code.value='';
+  if(sessao?.firstAccess){location.assign('/gestao/primeiro-acesso/');return;}
+  location.reload();
  }catch(e){code.value='';error.textContent=e.message;error.hidden=false;code.focus();}
  finally{submit.disabled=false;}
 });

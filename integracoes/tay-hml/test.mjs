@@ -108,7 +108,7 @@ function harness({photos=false}={}){
    if(row==='D:D')return {setNumberFormat(){}};
    const getValues=()=>Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>items[row+i-1]?.[(col||1)+j-1]??''));
    const setValues=v=>v.forEach((x,i)=>x.forEach((y,j)=>{items[row+i-1]??=[];items[row+i-1][(col||1)+j-1]=y;}));
-   return {getValue:()=>getValues()[0][0],getValues,setValues,setValue:x=>setValues([[x]])};
+   return {getValue:()=>getValues()[0][0],getValues,getDisplayValues:()=>getValues().map(row=>row.map(String)),setValues,setValue:x=>setValues([[x]])};
   }
  });
  let team=null;
@@ -126,7 +126,7 @@ function harness({photos=false}={}){
    return {getResponseCode:()=>image?200:404,getBlob:()=>({getBytes:()=>image.blob})};
   }},
   CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
-  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?{getLastRow:()=>users.length,getRange:()=>({getDisplayValues:()=>users})}:n==='Equipe do site'?team:n==='Operacoes'?tab:editorialTabs.get(n)??(n==='Operações'?tab:null),insertSheet:n=>{if(n==='Equipe do site')return team=sheetOf(teamRows);assert.ok(['Parceiros do site','Blog do site'].includes(n));const rows=[];const made=sheetOf(rows);editorialTabs.set(n,made);editorialRows.set(n,rows);return made;}}),flush(){}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?sheetOf(users):n==='Equipe do site'?team:n==='Operacoes'?tab:editorialTabs.get(n)??(n==='Operações'?tab:null),insertSheet:n=>{if(n==='Equipe do site')return team=sheetOf(teamRows);assert.ok(['Parceiros do site','Blog do site'].includes(n));const rows=[];const made=sheetOf(rows);editorialTabs.set(n,made);editorialRows.set(n,rows);return made;}}),flush(){}},
   PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]??prop.get(k)})},
   LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
   CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x),remove:k=>cache.delete(k)})},
@@ -146,7 +146,7 @@ function harness({photos=false}={}){
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
  const getPublic=query=>request(env,{method:'GET',query},bridge);
  const fetchPhoto=(id,rev)=>getPublic({op:'site-team-photo',id,v:String(rev)});
- return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows,editorialRows,getPublic};
+ return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows,editorialRows,getPublic,users,bridge};
 }
 test('fila compartilhada, serviços parciais, conflito e remarcação/cancelamento auditados',()=>{
  const {run,draft,toId,day,rows,calendarA}=harness();
@@ -878,4 +878,37 @@ test('prévia protegida da produção só lê conteúdo publicado, sem acessar a
  assert.equal((await request(prod,{query:{op:'site-team'},headers:{...headers,origin:'https://other.test'},body:{}},bridge)).code,403);
  assert.equal((await request(prod,{method:'GET',query:{op:'site-blog'},headers:{host:'taypodologia.vercel.app'}},bridge)).code,421);
  assert.deepEqual(checked,['site-blog','site-partners','site-team']);
+});
+
+test('primeiro acesso escolhe código seguro e só libera gestão após confirmar',async()=>{
+ const {users,bridge}=harness();
+ const user='primeiro-acesso';
+ const original='x'.repeat(32);
+ const data=[user,'gestao','SIM','',hash(original),'SIM'];
+ users.push(data);
+ const official='https://www.taypodologia.com.br';
+ const prod={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1'};
+ const call=(op,body={},cookie)=>request(prod,{
+  query:op?{op}:{},body,headers:{host:new URL(official).host,origin:official,'content-type':'application/json',...(cookie?{cookie}:{})}
+ },bridge);
+ assert.equal((await call('password-prepare')).code,401);
+ const first=await call('login',{login:user,code:original});
+ assert.equal(first.body.data.firstAccess,true);
+ const pending=cookieOf(first);
+ assert.equal((await call('',{action:'site-team-list'},pending)).code,401);
+ assert.equal((await call('password-save',{ticket:'invalid'},pending)).code,400);
+ const prepared=await call('password-prepare',{},pending);
+ const {next,ticket}=prepared.body.data;
+ assert.match(next,/^[A-Za-z0-9_-]{32}$/);
+ assert.equal(data[4],hash(original));
+ const changed=await call('password-save',{ticket},pending);
+ assert.equal(changed.code,200);
+ assert.equal(data[4],hash(next));
+ assert.equal(data[5],'NAO');
+ assert.equal((await call('password-save',{ticket},pending)).code,401);
+ assert.equal((await call('login',{login:user,code:original})).code,401);
+ const again=await call('login',{login:user,code:next});
+ assert.equal(again.code,200);
+ assert.equal(again.body.data?.firstAccess,undefined);
+ assert.equal((await call('',{action:'site-team-list'},cookieOf(again))).code,200);
 });
