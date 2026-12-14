@@ -1,7 +1,7 @@
 import { el, preencherArtigo } from './render.mjs?v=10';
 import { ARTIGOS_POR_PAGINA, paginaValida, paginaUrl, slugValido, maisRecentes } from './catalogo.mjs';
 import { card } from './cards.mjs?v=10';
-import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
+import { conteudoPublico, conteudoVitrine, mostrarSecao } from '../scripts/secoes-publicas.mjs?v=2';
 
 const get = id => document.getElementById(id);
 const status = get('blog-status'), lista = get('blog-artigos'), artigo = get('blog-artigo'),
@@ -65,7 +65,7 @@ async function indice() {
   const request = params.get('pagina');
   const pagina = paginaValida(request) ? request : '1';
   try {
-    const {data,pagination} = await conteudoPublico('site-blog',{}, {pagina});
+    const {data,pagination} = await (pagina==='1'?conteudoVitrine('site-blog'):conteudoPublico('site-blog',{}, {pagina}));
     if (!Array.isArray(data)) throw new Error();
     const rows = maisRecentes(data);
     if (!rows.length) { vazio('Ainda não há artigos publicados.'); return; }

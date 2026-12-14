@@ -1,0 +1,7 @@
+{
+  "name": "taypodologia",
+  "private": true,
+  "dependencies": {
+    "@vercel/functions": "4.0.0"
+  }
+}

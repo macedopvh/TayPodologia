@@ -1,11 +1,11 @@
 import { elemento, thumb, handleInstagram, perfisPorNome } from './visual.mjs?v=3';
-import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
+import { conteudoVitrine, mostrarSecao } from '../scripts/secoes-publicas.mjs?v=2';
 import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs?v=2';
 
 const grid=document.getElementById('equipe-publicada');
 if(grid || document.querySelector('[data-when-section="equipe"]')){
  try{
-   const {data}=await conteudoPublico('site-team',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const {data}=await conteudoVitrine('site-team');
    const rows=Array.isArray(data)?data.filter(p=>p&&p.published!==false&&typeof p.name==='string'&&p.name.trim()&&Array.isArray(p.services)&&p.services.length):[];
    if(rows.length){
     grid?.replaceChildren(...perfisPorNome(rows).map(p=>{
@@ -20,10 +20,10 @@ if(grid || document.querySelector('[data-when-section="equipe"]')){
      }
      const tile=thumb(p.name);
      if(typeof p.photo==='string'&&/^\/api\/tay-hml\?op=site-team-photo&id=[a-f0-9-]{36}&v=\d{1,8}$/i.test(p.photo)){
-      const img=elemento('img');img.alt='';img.decoding='async';img.loading='lazy';
-      img.addEventListener('load',()=>tile.replaceChildren(img),{once:true});
-      // Keep the initials visible until the private media proxy responds.
-      img.loading='eager';img.src=p.photo;
+      const img=elemento('img');img.alt='';img.decoding='async';img.loading='lazy';img.style.visibility='hidden';
+      img.addEventListener('load',()=>{img.style.visibility='';tile.replaceChildren(img);},{once:true});
+      img.addEventListener('error',()=>img.remove(),{once:true});
+      img.src=p.photo;tile.append(img);
      }
      card.append(tile,box);return card;
     }));

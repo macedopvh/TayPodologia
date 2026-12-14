@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tay-podologia-v12';
+const CACHE_NAME = 'tay-podologia-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -28,6 +28,16 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin === self.location.origin && requestUrl.pathname.startsWith('/api/')) return;
 
+  if (requestUrl.origin === self.location.origin && /^\/images\/tay-hero-(600|1122)-v1\.webp$/.test(requestUrl.pathname)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request,response.clone()).catch(() => {});
+      return response;
+    }));
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)

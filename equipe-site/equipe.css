@@ -15,10 +15,10 @@
   min-width: 0; overflow-wrap: anywhere; scroll-snap-align: start;
 }
 .equipe-thumb {
-  aspect-ratio: 4 / 3; display: grid; place-items: center;
+  aspect-ratio: 4 / 3; display: grid; place-items: center; position: relative;
   overflow: hidden; background: #f0e4e6;
 }
-.equipe-thumb > img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.equipe-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .equipe-thumb > span {
   width: 40%; max-width: 74px; aspect-ratio: 1;
   display: grid; place-items: center; border-radius: 50%; border: 1px solid #a9832e;

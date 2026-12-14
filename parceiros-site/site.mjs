@@ -1,6 +1,6 @@
 import { elemento, iniciais, handleInstagram } from '../equipe-site/visual.mjs';
 import { numeroWhatsApp, chaveNome } from './visual.mjs';
-import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
+import { conteudoVitrine, mostrarSecao } from '../scripts/secoes-publicas.mjs?v=2';
 
 import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs?v=2';
 
@@ -43,7 +43,7 @@ function montarPerfil(p,phone){
 const grid=document.getElementById('parceiros-publicados');
 if(grid || document.querySelector('[data-when-section="coworking"]')){
  try{
-  const {data}=await conteudoPublico('site-partners');
+  const {data}=await conteudoVitrine('site-partners');
   const seen=new Set(), cards=[];
   for(const p of Array.isArray(data)?data:[]){
    if(!p||p.published===false||typeof p.name!=='string'||typeof p.specialty!=='string'||typeof p.bio!=='string')continue;

@@ -1,3 +1,4 @@
+import { dangerouslyDeleteByTag } from '@vercel/functions';
 import { paginar, paginaValida, relacionados } from '../blog/catalogo.mjs';
 import { createHmac, randomBytes, timingSafeEqual, createHash, scrypt } from 'node:crypto';
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
@@ -51,6 +52,32 @@ function publicPartner(raw){
   phone:typeof phone==='string'&&/^\d{10,11}$/.test(phone)?phone:'',
   instagram:cleanText(instagram,30),photo:photoUrl('site-partner-photo',photo)};
 }
+const vitrineTag='tay-site-vitrine-publica-v1';
+const vitrineLeituras=['site-team','site-partners','site-blog'];
+function equipePublica(rows){
+ return rows.filter(x=>x?.published!==false).map(x=>({
+  name:cleanText(x?.name,80),
+  services:Array.isArray(x?.services)?x.services.filter(v=>typeof v==='string').map(v=>cleanText(v,100)).filter(Boolean):[],
+  instagram:cleanText(x?.instagram,30),
+  ...(photoUrl('site-team-photo',x?.photo)?{photo:photoUrl('site-team-photo',x.photo)}:{})
+ })).filter(x=>x.name.trim()&&x.services.length);
+}
+async function vitrinePublica(send){
+ const data={};
+ // O Apps Script mantém um lock comum: os misses não podem disputar entre si.
+ for(const kind of vitrineLeituras){
+  data[kind]=null; // null = falha transitória; [] = seção de fato vazia.
+  try{
+   const result=await send({kind},7000);
+   if(result?.ok!==true||!Array.isArray(result.data))continue;
+   if(kind==='site-team')data[kind]={data:equipePublica(result.data)};
+   if(kind==='site-partners')data[kind]={data:result.data.filter(x=>x?.published!==false).map(publicPartner).filter(x=>x.name&&x.phone)};
+   if(kind==='site-blog')data[kind]=paginar(result.data.filter(x=>x?.published!==false)
+     .map(x=>publicBlog(x,false)).filter(x=>x.slug&&x.title.trim()),1);
+  }catch{/* As outras seções continuam disponíveis. */}
+ }
+ return data;
+}
 function publicBlog(raw,detail){
  const {title,slug,excerpt,body,photo,alt,bodyPhoto,bodyAlt,publishedAt}=raw??{};
  const safeSlug=validSlug(slug)?slug:'',cover=photoUrl('site-blog-photo',photo,'cover'),internal=photoUrl('site-blog-photo',bodyPhoto,'body');
@@ -78,7 +105,7 @@ function cfg(env){
 }
 const unavailable='Não foi possível acessar a integração da TAY. Confira a agenda antes de repetir.';
 const errors={DENIED:[403,'Este acesso não tem permissão para a operação.'],INVALID:[400,'Revise os dados da operação.'],CONFLICT:[409,'Horário ocupado ou registro alterado. Atualize e tente outro horário.'],PENDING:[409,'Operação sem confirmação. Confira a agenda antes de tentar novamente.']};
-export function makeHandler(env=process.env, fetcher=fetch){
+export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerouslyDeleteByTag){
  return async function(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   const c=cfg(env);
@@ -91,18 +118,30 @@ export function makeHandler(env=process.env, fetcher=fetch){
    // comprova apenas a leitura do conteúdo que já é público.
    const preflight=c.official&&/^[a-z0-9-]+\.vercel\.app$/.test(env.VERCEL_URL||'')&&host===env.VERCEL_URL;
    const leitura=(
-    req.method==='GET'&&(photoOps.has(op)||['site-blog','site-blog-thumb','site-partners'].includes(op))||
+    req.method==='GET'&&(photoOps.has(op)||['site-blog','site-blog-thumb','site-partners','site-vitrine'].includes(op))||
     req.method==='POST'&&op==='site-team'&&input&&Object.keys(input).length===0
    );
    if(!preflight||!leitura)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
    origin='https://'+host;
   }
-  const send=async data=>{
+  const send=async (data,timeout=14000)=>{
    const p=ba(JSON.stringify({...data,...(c.official?{surface:'official'}:{}),ts:Date.now(),nonce:nonce()}));
-   const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(14000)});
+   const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(timeout)});
    if(!r.ok)throw Error('bridge');
    return r.json();
   };
+  if(req.method==='GET'&&op==='site-vitrine'){
+   if(Object.keys(req.query).length!==1)return response(res,400,{error:'Seleção inválida.'});
+   const data=await vitrinePublica(send);
+   if(vitrineLeituras.every(kind=>data[kind]===null))return response(res,503,{error:'Vitrine da TAY indisponível.'});
+   if(c.official&&vitrineLeituras.every(kind=>data[kind]!==null)){
+    // Apenas listas públicas completas. Fora da CDN, não persiste no navegador.
+    // O TTL limita a defasagem mesmo se a invalidação ou edição direta falhar.
+    res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=60');
+    res.setHeader('Vercel-Cache-Tag',vitrineTag);
+   }
+   return response(res,200,{data});
+  }
   if(req.method==='GET'&&photoOps.has(op)){
    const id=req.query?.id, version=req.query?.v, slot=req.query?.slot;
    if(typeof id!=='string'||!profileIdRE.test(id)||typeof version!=='string'||!/^\d{1,8}$/.test(version))return response(res,404,{error:'Foto indisponível.'});
@@ -258,7 +297,17 @@ export function makeHandler(env=process.env, fetcher=fetch){
    const s=unseal(cookies(req)[sessionName],c.secret);
    if(s?.kind!==(c.official?'official-session':'sheet-session')||!userRE.test(s.actor)||!stampRE.test(s.stamp))return response(res,401,{error:'Entre com seu usuário e código de acesso.'});
    const result=await send({kind:'session',actor:s.actor,stamp:s.stamp,input});
-   if(result?.ok===true&&(!c.official||result.operational===true))return response(res,200,{data:result.data});
+   if(result?.ok===true&&(!c.official||result.operational===true)){
+    if(c.official&&editorialSave&&(input.id!==undefined||input.published===true)){
+     try{
+      // Não servir cadastro retirado do ar enquanto atualiza o cache.
+      await apagarCache(vitrineTag,{revalidationDeadlineSeconds:60});
+     }catch{
+      console.warn('TAY_VITRINE_INVALIDATION_UNAVAILABLE');
+     }
+    }
+    return response(res,200,{data:result.data});
+   }
    if(result?.code==='REVOKED'||(c.official&&result?.ok===true)){
     res.setHeader('Set-Cookie',cookie('',0));
     return response(res,401,{error:'Acesso encerrado. Entre novamente ou fale com a administração.'});
