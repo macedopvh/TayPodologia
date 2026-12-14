@@ -6,6 +6,7 @@ import { api } from '../../homologacao/conexao.mjs';
 import { instalarRegras } from './regras.mjs';
 const $=id=>document.getElementById(id), msg=$('msg'), dialog=$('editor'), form=$('form');
 const today=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Porto_Velho'}).format();
+import { referenciaPedido } from '../../pre-agendamento/pedido-publico.mjs';
 const labels={confirmado:'Aguardando chegada',chegou:'Na recepção',em_atendimento:'Em atendimento',concluido:'Concluído',falta:'Não compareceu',cancelado:'Cancelado',aguardando:'Aguardando retorno',pendente:'Pendente',encerrado:'Encerrado'};
 let profile=null,ctx=null,view='agenda',requestSeq=0,slotSeq=0,mutating=false,pauseActions=false;
 function node(tag,s){const n=document.createElement(tag);n.textContent=s;return n;}
@@ -93,8 +94,8 @@ function listQueue(x){
  }
  if(!done&&!parts.length)a.push(buscar);
  if(!done)extras.push(['Copiar resposta',()=>copy('Olá, '+(x.contactName||x.customer)+'! Recebemos seu pedido. Vamos conferir os horários e te responder. Por enquanto, a vaga ainda não está reservada.')]);
- const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':labels[x.status];
- return line(x.customer,[x.source==='site'?'Recebido pelo site':'',x.contactName?'Contato: '+x.contactName:'',x.phone?(profile.operational?'WhatsApp: ':'WhatsApp de teste: ')+x.phone:'','Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada. Confirme o horário só depois de combinar com o cliente.',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras,x.status==='encerrado'?'encerrado':pending,parts.length?parts.length+1:1);
+ const pending=x.remaining.length===0?'Agendado':x.remaining.length<x.services.length?'Parcial':x.source==='site'&&profile.operational&&x.status==='pendente'?'Aguardando contato pelo WhatsApp':labels[x.status];
+ return line(x.customer,[x.source==='site'?(profile.operational?'Pedido do site · '+referenciaPedido(x.id):'Recebido pelo site'):'',x.contactName?'Contato: '+x.contactName:'',x.phone?(profile.operational?'WhatsApp: ':'WhatsApp de teste: ')+x.phone:'','Serviços: '+x.services.join(', '),x.remaining.length?'Falta agendar: '+x.remaining.join(', '):'',x.day?'Preferência: '+x.day.split('-').reverse().join('/')+' '+(x.time||''):'',x.people?.length?x.people.map(person).join(', '):'',...(!done&&parts.length?['Proposta preparada. Confirme o horário só depois de combinar com o cliente.',...parts.map(slot=>rotuloVaga(x.proposal.day,slot,person))]:[])],a,extras,x.status==='encerrado'?'encerrado':pending,parts.length?parts.length+1:1);
 }
 async function refresh(){
  const seq=++requestSeq,target=view, key=target==='agenda'?'agenda':target==='fila'?'fila':'contagens';

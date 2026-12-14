@@ -64,6 +64,10 @@ function doPost(e){
    lock.releaseLock();lock=null;
    return out_({ok:true,data:searchRealAvailability_(configOperacaoTay_(c),{day:q.day,services:q.services},1,true)});
   }
+  if(q.kind==='site-request'){
+   if(q.surface!=='official'||PropertiesService.getScriptProperties().getProperty('TAY_PUBLIC_REQUESTS_ENABLED')!=='1'||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
+   return out_({ok:true,data:publicRequest_(c,q.input,cache,q.source)});
+  }
   if(q.kind==='intake'){
    if(q.surface==='official'||!c.siteIntake||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
    const slot=Math.floor(Date.now()/300000);
@@ -106,6 +110,30 @@ function doPost(e){
 }
 function synthetic_(name){return typeof name==='string'&&name.startsWith('TAY HML | ');}
 const USER_HEADER=['Usuário','Perfil','Ativo','Profissional','Verificador'];
+// Entrada pública limitada: a mesma fila da Gestão, sem consultar calendários.
+function publicRequest_(c,a,cache,source){
+ if(!a||typeof a!=='object'||Array.isArray(a)||!UUID.test(a.op||''))fail_('INVALID');
+ const settings={...c,operational:true};
+ const customer=contact_(a,settings);
+ const item={id:a.op,...customer,services:services_(settings,a.services),day:a.day,time:a.time,status:'pendente',source:'site'};
+ const fingerprint=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(JSON.stringify(item),c.key)).replace(/=+$/,'');
+ const slot=Math.floor(Date.now()/300000), per='site-request:'+source+':'+slot, total='site-request:all:'+slot;
+ const count=Number(cache.get(per)||0),all=Number(cache.get(total)||0);
+ if(count>=8||all>=60)fail_('LIMIT');
+ cache.put(per,String(count+1),310);cache.put(total,String(all+1),310);
+ // doPost segura o lock até persistir ou confirmar que o mesmo pedido já existe.
+ const tab=tab_(settings), prior=snapshot_(tab).ops.get(a.op);
+ if(prior){
+  if(prior.actor!=='@formulario-site'||prior.fingerprint!==fingerprint||prior.phase!=='done')fail_('CONFLICT');
+  return {id:a.op};
+ }
+ const today=Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd');
+ if(day_(a.day)<day_(today)||day_(a.day)>day_(addDay_(today,365)))fail_('INVALID');
+ time_(a.time);
+ if(a.day===today&&dateTime_(a.day,a.time)<new Date(Date.now()-60000))fail_('INVALID');
+ log_(tab,{actor:'@formulario-site',op:a.op,id:a.op,type:'request',phase:'done',fingerprint,item});
+ return {id:a.op};
+}
 function book_(c){
  const s=SpreadsheetApp.openById(c.sheet);
  if(!synthetic_(s.getName()))fail_('UNAVAILABLE');

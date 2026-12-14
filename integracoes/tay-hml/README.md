@@ -102,3 +102,9 @@ no Drive. As iniciais continuam disponíveis se não houver foto ou ela falhar.
 - A vitrine da home mostra até cinco artigos publicados. O arquivo em `/blog/` mostra dez por página, e os artigos incluem outras leituras quando disponíveis.
 - O cabeçalho e o rodapé têm a home como fonte. Se algum deles mudar, rode `node scripts/sincronizar-layout-blog.mjs`. Para apenas conferir: `node scripts/sincronizar-layout-blog.mjs --check`.
 - Testes editoriais locais: `node --test integracoes/tay-hml/test.mjs blog/catalogo.test.mjs`. O teste de navegador `homologacao/testes/blog-publico.py` usa dados fictícios, sem gravar na base.
+
+## Pedidos do site oficial
+
+- A rota escrita `POST /api/tay-hml?op=site-request` é exclusiva do domínio oficial, com chave `TAY_PUBLIC_REQUESTS_ENABLED=1` na Vercel e no Apps Script. Não habilita o modo de teste e não guarda nomes ou telefones no cache público da Vercel.
+- A ponte grava na mesma aba operacional usada por Gestão → Pedidos de agendamento, sob lock, sem consultar nem alterar Google Agenda. A mesma referência e os mesmos dados não geram outra linha. A recepção confirma no fluxo existente e a fila exibe pendente, parcial ou agendado conforme os serviços confirmados.
+- Antes de ativar: conferir o código vivo do Apps Script, aplicar apenas a mudança isolada em uma cópia de teste, validar formulário → fila → confirmação com dados fictícios, conferir catálogo, status e regressões; aprovar a virada separadamente. Desligar a chave bloqueia novas gravações sem excluir registros. O cliente ainda pode continuar manualmente pelo WhatsApp se o registro não for confirmado.
