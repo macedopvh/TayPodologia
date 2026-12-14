@@ -3,12 +3,12 @@ import { conteudoPublico, mostrarSecao } from '../scripts/secoes-publicas.mjs';
 import { iniciarCarrossel } from '../scripts/carrossel-publico.mjs?v=2';
 
 const grid=document.getElementById('equipe-publicada');
-if(grid){
+if(grid || document.querySelector('[data-when-section="equipe"]')){
  try{
    const {data}=await conteudoPublico('site-team',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
    const rows=Array.isArray(data)?data.filter(p=>p&&p.published!==false&&typeof p.name==='string'&&p.name.trim()&&Array.isArray(p.services)&&p.services.length):[];
    if(rows.length){
-    grid.replaceChildren(...perfisPorNome(rows).map(p=>{
+    grid?.replaceChildren(...perfisPorNome(rows).map(p=>{
      const card=elemento('article','people-card equipe-perfil'),box=elemento('div','people-copy');
      box.append(elemento('h3','',p.name),elemento('p','people-area',p.services.join(' · ')));
      const handle=handleInstagram(p.instagram);
@@ -28,7 +28,7 @@ if(grid){
      card.append(tile,box);return card;
     }));
     mostrarSecao('equipe',true);
-    const controles=grid.nextElementSibling;
+    const controles=grid?.nextElementSibling;
     if(controles?.matches('.equipe-controles'))iniciarCarrossel(grid,controles);
    }
  }catch{/* Sem dados publicados confiáveis, a seção continua fechada. */}
