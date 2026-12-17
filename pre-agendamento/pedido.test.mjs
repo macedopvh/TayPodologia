@@ -121,3 +121,12 @@ test('prévia da candidata permite testar o fluxo WhatsApp sem bater na agenda',
  const local={hostname:'taypodologia-git-lancamento-tay.vercel.app',search:''};
  assert.deepEqual(modoPreAgendamento('',local,'whatsapp'),{teste:false,conectado:false,consultarAgenda:false});
 });
+
+test('o pedido identifica o cartão virtual sem alterar os pedidos de outras origens',()=>{
+ const base={servicos:['Podologia'],nomeAtendido:'Cliente de teste',whatsappContato};
+ const origem=montar({...base,origem:'cartao-virtual'});
+ assert.match(origem.mensagem,/^Origem: cartão virtual da Tay\.$/m);
+ assert.equal(new URL(origem.url).searchParams.get('text'),origem.mensagem);
+ assert.doesNotMatch(montar(base).mensagem,/Origem:/);
+ assert.doesNotMatch(montar({...base,origem:'perfil'}).mensagem,/Origem:/);
+});
