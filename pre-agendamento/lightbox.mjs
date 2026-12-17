@@ -1,4 +1,4 @@
-import { iniciarPedido } from './pedido.mjs?v=2';
+import { iniciarPedido } from './pedido.mjs?v=3';
 import './contato.mjs?v=2';
 
 const pagina = new URL('./', import.meta.url);
