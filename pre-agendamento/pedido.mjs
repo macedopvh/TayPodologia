@@ -27,7 +27,7 @@ function formatarWhatsAppContato(valor) {
   return '(' + local.slice(0, 2) + ') ' + local.slice(2, -4) + '-' + local.slice(-4);
 }
 
-export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', formatoPreferido = '', teste = false, agora = agoraEmPortoVelho() }) {
+export function montarPedido({ servicos, profissionais = [], data = '', hora = '', nomeAtendido = '', paraOutraPessoa = false, nomeContato = '', whatsappContato = '', formatoPreferido = '', origem = '', teste = false, agora = agoraEmPortoVelho() }) {
   servicos=limparServicos(servicos);
   if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
   profissionais=[...new Set(profissionais.filter(Boolean))];
@@ -49,6 +49,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   const dataBR = data.split('-').reverse().join('/');
   const mensagem = [
     'Olá! Gostaria de pedir um pré-agendamento na Tay Podologia e Estética.',
+    ...(origem === 'cartao-virtual' ? ['Origem: cartão virtual da Tay.'] : []),
     '',
     'Paciente: ' + paciente,
     ...(contato ? ['Contato para confirmação: ' + contato] : []),
@@ -223,7 +224,8 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       const pedido = montarPedido({
         servicos, profissionais: profissionaisMarcadas(), data: data.value, hora: hora.value,
         nomeAtendido: nomeAtendido.value, paraOutraPessoa: paraOutraPessoa.checked, nomeContato: nomeContato.value,
-        whatsappContato: whatsappContato.value, formatoPreferido:consulta?.formato(), teste,
+        whatsappContato: whatsappContato.value, formatoPreferido:consulta?.formato(),
+        origem: parametros.get('origem'), teste,
       });
       if(teste){
         idTeste??=crypto.randomUUID();
