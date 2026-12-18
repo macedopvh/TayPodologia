@@ -1,5 +1,6 @@
 import { modoLaboratorio, pacienteFicticio, contatoFicticio, telefoneFicticio, guardarPedidoSite } from '../homologacao/dados.mjs';
 import { agoraEmPortoVelho, erroDataHorario, mascararWhatsApp } from './validacao.mjs';
+import { registrarPedidoPublico, referenciaPedido } from './pedido-publico.mjs';
 import { instalarConsultaHorarios } from './consulta.mjs';
 export { agoraEmPortoVelho };
 const RECEPCAO = '5569999993889';
@@ -69,7 +70,7 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
   ].join('\n');
   const link = new URL('https://wa.me/' + RECEPCAO);
   link.searchParams.set('text', mensagem);
-  return { mensagem, url: link.toString() };
+  return { mensagem, url: link.toString(), dadosPublicos:{customer:paciente,contactName:contato,phone:whatsapp.replace(/\D/g,''),services:servicos,day:data,time:hora} };
 }
 
 export function modoPreAgendamento(busca, local, modoPublico) {
@@ -84,7 +85,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
   const form = raiz.querySelector('#pedido');
   const { teste, conectado, consultarAgenda } = modoPreAgendamento(busca, window.location, form.dataset.modoPublico);
   const statusTeste=raiz.querySelector('#resultado-teste');
-  let idTeste=null,enviando=false;
+  let idTeste=null,enviando=false,idPublico=null,chavePublica=null;
   if(teste){
     raiz.querySelector('#modo-teste-publico').hidden=false;
     raiz.querySelector('#aviso').replaceChildren('O pedido aparece na fila de teste. Nenhum horário será reservado e nada será enviado pelo WhatsApp.');
@@ -238,6 +239,28 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
         }else guardarPedidoSite({id:idTeste,...pedido.dadosTeste});
         statusTeste.hidden=false;form.hidden=true;
         statusTeste.querySelector('a').focus();
+      }else if(window.location.hostname==='www.taypodologia.com.br'){
+        const chave=JSON.stringify(pedido.dadosPublicos);
+        if(chavePublica!==chave){idPublico=crypto.randomUUID();chavePublica=chave;}
+        enviando=true;
+        const enviar=raiz.querySelector('#abrir-whatsapp');
+        enviar.disabled=true;
+        const url=new URL(pedido.url);
+        url.searchParams.set('text',pedido.mensagem+'\nReferência do pedido: '+referenciaPedido(idPublico));
+        try{
+          await registrarPedidoPublico({...pedido.dadosPublicos,op:idPublico});
+        }catch{
+          // Não diga que falhou de vez: o servidor pode ter gravado antes de cair a conexão.
+          const mensagem=document.createElement('span');
+          mensagem.textContent='Não deu para confirmar o registro no painel. Você pode tentar novamente ou ';
+          const continuar=document.createElement('a');
+          continuar.href=url.toString();continuar.textContent='continuar pelo WhatsApp';
+          erro.replaceChildren(mensagem,continuar,document.createTextNode('. Nenhum horário foi reservado.'));
+          erro.hidden=false;
+          continuar.focus();
+          return;
+        }
+        window.location.assign(url.toString());
       }else window.location.assign(pedido.url);
     } catch (falha) {
       erro.hidden = false;

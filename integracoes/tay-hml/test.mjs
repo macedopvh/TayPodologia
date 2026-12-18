@@ -737,13 +737,31 @@ test('gestão real tem um único papel; agenda, pedidos e relatórios ficam fora
  assert.throws(()=>run('gestao',{...book,op:op()}),/CONFLICT/);
  assert.equal(run('gestao',{action:'queue'}).length,0);
  assert.throws(()=>run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure']}),/INVALID/);
+ const siteOp=op(), site={op:siteOp,customer:'Paciente de Demonstração',contactName:'Contato de Demonstração',phone:'69900000000',services:['Pedicure'],day,time:'16:00'};
+ const cc={sheet:'test',key,services:{Podologia:45,Manicure:30,Pedicure:45}};
+ const map=new Map(), publicCache={get:k=>map.get(k),put:(k,v)=>map.set(k,v)};
+ const previous=context.CalendarApp.getAllOwnedCalendars;
+ context.CalendarApp.getAllOwnedCalendars=()=>assert.fail('A entrada do site não acessa Google Agenda');
+ const siteWrite=(draft=site)=>context.publicRequest_(cc,draft,publicCache,'a'.repeat(43));
+ const oldRows=operational.length;
+ assert.equal(siteWrite().id,siteOp);
+ assert.equal(siteWrite().id,siteOp);
+ assert.throws(()=>siteWrite({...site,customer:'Outro nome'}),/CONFLICT/);
+ assert.throws(()=>siteWrite({...site,op:op(),services:['Desconhecido']}),/INVALID/);
+ assert.equal(operational.length,oldRows+1);
+ assert.equal(written.length,1);
+ context.CalendarApp.getAllOwnedCalendars=previous;
+ const pending=run('gestao',{action:'queue'}).find(x=>x.id===siteOp);
+ assert.equal(pending.status,'pendente');assert.equal(pending.source,'site');assert.equal(pending.contactName,site.contactName);
+ assert.deepEqual(pending.remaining,['Pedicure']);
+
  const reqId=run('gestao',{...book,op:op(),action:'request',services:['Manicure','Pedicure'],people:[person,second]}).id;
- assert.equal(run('gestao',{action:'queue'})[0].remaining.length,2);
+ assert.equal(run('gestao',{action:'queue'}).find(x=>x.id===reqId).remaining.length,2);
  assert.equal(written.length,1);
  run('gestao',{...book,action:'parallel',requestId:reqId,op:op(),services:['Manicure','Pedicure'],parts:[{person,time:'11:00',duration:30,services:['Manicure']},{person:second,time:'11:00',duration:45,services:['Pedicure']}]});
  assert.equal(written.length,3);
  assert.equal(+written[1].start,+written[2].start);assert.notEqual(written[1].cal,written[2].cal);
- assert.equal(run('gestao',{action:'queue'})[0].remaining.length,0);
+ assert.equal(run('gestao',{action:'queue'}).find(x=>x.id===reqId).remaining.length,0);
  const update=(status,rev)=>run('gestao',{action:'status',id:newId,op:op(),rev,status});
  update('chegou',1);update('em_atendimento',2);update('concluido',3);
  assert.deepEqual(run('gestao',{action:'report',from:day,to:day}),[{person,service:'Podologia',total:1}]);
@@ -924,4 +942,27 @@ test('primeiro acesso salva a senha escolhida, nunca a envia em texto à planilh
  assert.equal(again.code,200);
  assert.equal(again.body.data?.firstAccess,undefined);
  assert.equal((await call('',{action:'site-team-list'},cookieOf(again))).code,200);
+});
+
+test('intake oficial usa apenas a operação assinada e nunca expõe dados do pedido',async()=>{
+ const official='https://www.taypodologia.com.br';
+ const production={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1',TAY_PUBLIC_REQUESTS_ENABLED:'1'};
+ const headers={host:new URL(official).host,origin:official,'content-type':'application/json'};
+ const body={op:'6f574713-c288-4212-b770-993f95754f43',customer:'Pessoa QA',contactName:'Contato QA',phone:'69900000000',services:['Podologia'],day:new Date(Date.now()+86400000).toISOString().slice(0,10),time:'10:00',action:'session'};
+ const rq={headers,body,query:{op:'site-request'}};
+ assert.equal((await request({...production,TAY_PUBLIC_REQUESTS_ENABLED:'0'},rq)).code,404);
+ assert.equal((await request({...env,TAY_PUBLIC_REQUESTS_ENABLED:'1'},{body,query:rq.query})).code,404);
+ assert.equal((await request(production,{...rq,headers:{...headers,origin:'https://other.example'}})).code,403);
+ assert.equal((await request(production,{...rq,body:{...body,phone:'00900000000'}})).code,400);
+ const r=await request(production,rq,async(_url,opts)=>{
+  const {p,sig}=JSON.parse(opts.body);
+  assert.equal(sig,sign(p));
+  const q=JSON.parse(Buffer.from(p,'base64url'));
+  assert.equal(q.surface,'official');assert.equal(q.kind,'site-request');assert.equal(q.input.action,undefined);
+  assert.equal(q.input.customer,body.customer);
+  return Response.json({ok:true,data:{id:body.op,other:'não mostrar'}});
+ });
+ assert.equal(r.code,200);assert.deepEqual(r.body,{data:{id:body.op}});assert.equal(r.headers['Cache-Control'],'no-store');
+ assert.equal((await request(production,rq,async()=>Response.json({ok:false,code:'LIMIT'}))).code,429);
+ assert.equal((await request(production,rq,async()=>{throw Error('timeout');})).code,503);
 });

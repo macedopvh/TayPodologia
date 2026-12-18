@@ -1,6 +1,7 @@
 import { dangerouslyDeleteByTag } from '@vercel/functions';
 import { paginar, paginaValida, relacionados } from '../blog/catalogo.mjs';
 import { createHmac, randomBytes, timingSafeEqual, createHash, scrypt } from 'node:crypto';
+import { validarPedidoPublico } from '../pre-agendamento/pedido-publico.mjs';
 import { erroDataHorario } from '../pre-agendamento/validacao.mjs';
 import { consultaHorasValida, sugerirHorarios } from '../pre-agendamento/horarios.mjs';
 import { pacienteFicticio, contatoFicticio, telefoneFicticio } from '../homologacao/dados.mjs';
@@ -263,6 +264,20 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
     }
     const data=result?.ok===true?sugerirHorarios(result.data,{dia,servicos}):null;
     return data?response(res,200,{data}):response(res,503,{error:'Não foi possível consultar horários agora.'});
+   }
+   if(op==='site-request'){
+    if(!c.official||env.TAY_PUBLIC_REQUESTS_ENABLED!=='1')return response(res,404,{error:'Registro pelo site indisponível.'});
+    const dados=validarPedidoPublico(input);
+    if(!dados)return response(res,400,{error:'Confira os dados do pedido.'});
+    const source=String(req.headers['x-vercel-forwarded-for']||'unknown').slice(0,80);
+    const result=await send({kind:'site-request',source:hmac(c.secret,source),input:dados},7500);
+    if(result?.code==='LIMIT'){
+     res.setHeader('Retry-After','300');return response(res,429,{error:'Aguarde antes de tentar registrar novamente.'});
+    }
+    if(result?.code==='CONFLICT')return response(res,409,{error:'Já há outro pedido com esta referência.'});
+    if(result?.code==='INVALID')return response(res,400,{error:'Confira os dados do pedido.'});
+    if(result?.ok===true&&result.data?.id===dados.op)return response(res,200,{data:{id:dados.op}});
+    return response(res,503,{error:'Não foi possível confirmar o registro do pedido.'});
    }
    if(op==='intake'&&c.siteIntake){
     const {day,time,customer,thirdParty,contactName,phone,services}=input;
