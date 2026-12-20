@@ -184,3 +184,9 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 #localizacao .location-acesso{margin-block:10px;color:#fff}
 #localizacao .location-card .tay-link-texto{color:#f6e3ad;text-decoration-color:#dfbf70;font-weight:800;display:inline-flex;padding:5px 0}
 #localizacao .location-card .tay-link-texto:focus-visible{outline-color:#f6e3ad}
+
+.tay-especialidade-orientacoes{display:grid;gap:14px;margin:26px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.tay-especialidade-orientacoes section{min-width:0;border:1px solid #e3d9d1;border-radius:16px;background:#fff;padding:20px}
+.tay-especialidade-orientacoes h2{color:#540114;font-size:1.15rem;margin:0 0 .55rem}
+.tay-especialidade-orientacoes p{line-height:1.65;margin:0}
+.tay-especialidade-orientacoes a{color:#540114;text-decoration:underline;text-underline-offset:.15em}
