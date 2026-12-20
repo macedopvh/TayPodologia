@@ -1,0 +1,32 @@
+.tay-studio-credit {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 20px;
+}
+.tay-studio-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 3px 8px;
+  text-decoration: none;
+  background: transparent;
+  border-radius: 4px;
+}
+.tay-studio-credit a:focus-visible {
+  outline: 2px solid #e9b95e;
+  outline-offset: 2px;
+}
+.tay-studio-credit .tay-studio-lumi {
+  display: block;
+  width: 24px;
+  height: auto;
+}
+.tay-studio-credit .tay-studio-logo {
+  display: block;
+  width: 90px;
+  height: auto;
+}
+.tay-especialidade-pagina .tay-studio-credit {
+  padding-bottom: 0;
+}
