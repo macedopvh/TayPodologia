@@ -8,8 +8,6 @@ const status = get('blog-status'), lista = get('blog-artigos'), artigo = get('bl
   intro = get('blog-abertura'), voltar = get('blog-voltar'), paginacao = get('blog-paginacao'),
   mais = get('blog-continue'), outros = get('blog-outros');
 const params = new URLSearchParams(location.search), slug = params.get('artigo');
-const materiaNova = get('blog-materia-nova');
-if (materiaNova) materiaNova.hidden = slug !== null || Number(params.get('pagina') || '1') > 1;
 const vazio = mensagem => { status.textContent = mensagem; status.hidden = !mensagem; };
 const tituloStatus = text => { get('blog-aviso-titulo').textContent = text; get('blog-aviso-titulo').hidden = !text; };
 function links({page,totalPages,total}) {
