@@ -1,0 +1,2 @@
+/* Preserva composição das avaliações após retirar o depoimento de gestão. */
+@media(min-width:901px){.tay-home-page .reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px;margin:0 auto}}

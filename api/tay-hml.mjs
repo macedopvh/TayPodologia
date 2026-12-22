@@ -107,6 +107,10 @@ function cfg(env){
 const unavailable='Não foi possível acessar a integração da TAY. Confira a agenda antes de repetir.';
 const errors={DENIED:[403,'Este acesso não tem permissão para a operação.'],INVALID:[400,'Revise os dados da operação.'],CONFLICT:[409,'Horário ocupado ou registro alterado. Atualize e tente outro horário.'],PENDING:[409,'Operação sem confirmação. Confira a agenda antes de tentar novamente.']};
 export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerouslyDeleteByTag){
+ // The original business contract is exercised only by the in-process
+ // synthetic Apps Script/Calendar fixture. A deployed handler always receives
+ // process.env and native fetch; no URL, cookie, header or request can opt in.
+ const isolatedFixture=env!==process.env&&env.VERCEL_ENV==='test'&&fetcher!==fetch;
  return async function(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   const c=cfg(env);
@@ -188,7 +192,10 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
       if(sugestoes!==undefined)return response(res,200,{data:relacionados(rows,sugestoes)});
       return response(res,200,{data:rows});
      }
-     if(slug!==undefined&&result.data?.slug===slug)return response(res,200,{data:publicBlog(result.data,true)});
+     if(slug!==undefined&&result.data?.slug===slug){
+      if(result.data?.published===false)return response(res,404,{error:'Artigo não encontrado.'});
+      return response(res,200,{data:publicBlog(result.data,true)});
+     }
     }
    }catch{}
    return response(res,503,{error:'Conteúdo da TAY indisponível.'});
@@ -197,6 +204,13 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
   if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
   if(op==='logout'){res.setHeader('Set-Cookie',cookie('',0));return response(res,200,{ok:true});}
   if(!input||typeof input!=='object'||Array.isArray(input))return response(res,400,{error:'Pedido inválido.'});
+  // A candidata SEO usa a ponte compartilhada em preview apenas para o
+  // conteúdo editorial que já é público. Não consulte disponibilidade real,
+  // não autentique usuários operacionais/legados e não use sessões antigas.
+  // O formulário de laboratório funciona com dados fictícios locais.
+  if(!c.official&&!isolatedFixture&&op==='site-request')return response(res,404,{error:'Registro pelo site indisponível.'});
+  if(!c.official&&!isolatedFixture&&(op!=='site-team'||Object.keys(input).length!==0))
+   return response(res,403,{error:'Homologação isolada: use os dados fictícios locais.'});
   const isBlogSave=!op&&input.action==='site-blog-save';
   const editorialSave=isBlogSave||!op&&['site-team-save','site-partner-save'].includes(input.action);
   const fields=isBlogSave?['photo','bodyPhoto']:editorialSave?['photo']:[];

@@ -76,18 +76,35 @@ export function montarPedido({ servicos, profissionais = [], data = '', hora = '
 export function modoPreAgendamento(busca, local, modoPublico) {
   const oficial = ['taypodologia.com.br', 'www.taypodologia.com.br'].includes(local.hostname);
   const parametros = [busca, local.search];
-  const teste = !oficial && parametros.some(q => modoLaboratorio(q, local));
-  const conectado = teste && parametros.some(q => new URLSearchParams(q).get('teste') === 'conectado');
+  // Preview nunca envia mensagens reais ou consulta a agenda compartilhada.
+  // O laboratório conectado continua disponível apenas nos testes locais.
+  const previa = !oficial && /\.vercel\.app$/i.test(local.hostname);
+  const teste = previa || !oficial && parametros.some(q => modoLaboratorio(q, local));
+  const conectado = !previa && teste && parametros.some(q => new URLSearchParams(q).get('teste') === 'conectado');
   return { teste, conectado, consultarAgenda: !oficial && !teste && modoPublico !== 'whatsapp' };
 }
 
 export function iniciarPedido(raiz, busca = window.location.search, rascunho = null) {
   const form = raiz.querySelector('#pedido');
   const { teste, conectado, consultarAgenda } = modoPreAgendamento(busca, window.location, form.dataset.modoPublico);
-  const statusTeste=raiz.querySelector('#resultado-teste');
+  let statusTeste=null;
   let idTeste=null,enviando=false,idPublico=null,chavePublica=null;
   if(teste){
-    raiz.querySelector('#modo-teste-publico').hidden=false;
+    // Somente um endereço/parametro explicitamente de laboratório monta as
+    // mensagens e a fila fictícia. O HTML público nunca contém esses textos.
+    const nota=document.createElement('p');
+    nota.id='modo-teste-publico';nota.className='confirmacao';
+    const rotulo=document.createElement('strong');rotulo.textContent='Homologação.';
+    nota.append(rotulo,document.createTextNode(' Use Cliente teste Miguel, Contato teste Ana e (00) 90000-0051. Nenhuma mensagem será enviada.'));
+    form.prepend(nota);
+    statusTeste=document.createElement('section');
+    statusTeste.id='resultado-teste';statusTeste.className='confirmacao';statusTeste.hidden=true;
+    const resultado=document.createElement('p');resultado.setAttribute('role','status');
+    const confirmado=document.createElement('strong');confirmado.textContent='Pedido recebido na fila de teste.';
+    resultado.append(confirmado,document.createTextNode(' Nenhum horário foi reservado.'));
+    const acesso=document.createElement('p');const fila=document.createElement('a');
+    fila.href='/recepcao/?teste=1#pedidos';fila.textContent='Abrir a fila na recepção';acesso.append(fila);
+    statusTeste.append(resultado,acesso);form.after(statusTeste);
     raiz.querySelector('#aviso').replaceChildren('O pedido aparece na fila de teste. Nenhum horário será reservado e nada será enviado pelo WhatsApp.');
     raiz.querySelector('#abrir-whatsapp').textContent='Enviar pedido de teste';
     raiz.querySelector('#seletor-profissionais').closest('fieldset').hidden=true;

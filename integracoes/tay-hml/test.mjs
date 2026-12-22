@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { makeHandler, seal, unseal } from '../../api/tay-hml.mjs';
 
 const origin='https://tay-preview.vercel.app', secret='s'.repeat(40);
-const env={TAY_HML_ENABLED:'1',TAY_HML_ORIGIN:origin,TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:'https://script.google.com/macros/s/TEST/exec',TAY_HML_BRIDGE_SECRET:'b'.repeat(41)};
+const env={VERCEL_ENV:'test',TAY_HML_ENABLED:'1',TAY_HML_ORIGIN:origin,TAY_SESSION_SECRET:secret,TAY_HML_BRIDGE_URL:'https://script.google.com/macros/s/TEST/exec',TAY_HML_BRIDGE_SECRET:'b'.repeat(41)};
 const request=async(env,override={},transport=()=>{throw Error('unexpected network');})=>{
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(body){this.body=body;},send(blob){this.body=blob;},end(){}};
  await makeHandler(env,transport)({method:'POST',query:{},headers:{host:new URL(origin).host,origin,'content-type':'application/json'},body:{action:'profile'},...override},res);

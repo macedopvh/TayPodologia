@@ -112,14 +112,15 @@ test('domínio oficial mantém WhatsApp e não consulta agenda, nem em URL de te
   }
  }
 });
-test('consultas e fila fictícia continuam disponíveis na homologação',()=>{
+test('prévia canônica mantém apenas fila fictícia local; modo conectado não consulta a ponte',()=>{
  const hostname='taypodologia-git-rece-5f4018-cristianomendes1989-4608s-projects.vercel.app';
- assert.deepEqual(modoPreAgendamento('',{hostname,search:''}),{teste:false,conectado:false,consultarAgenda:true});
- assert.deepEqual(modoPreAgendamento('',{hostname,search:'?teste=conectado'}),{teste:true,conectado:true,consultarAgenda:false});
+ assert.deepEqual(modoPreAgendamento('',{hostname,search:''}),{teste:true,conectado:false,consultarAgenda:false});
+ assert.deepEqual(modoPreAgendamento('',{hostname,search:'?teste=conectado'}),{teste:true,conectado:false,consultarAgenda:false});
+ assert.deepEqual(modoPreAgendamento('',{hostname:'localhost',search:'?teste=conectado'}),{teste:true,conectado:true,consultarAgenda:false});
 });
-test('prévia da candidata permite testar o fluxo WhatsApp sem bater na agenda',()=>{
+test('prévia única da candidata nunca envia WhatsApp real nem consulta a agenda',()=>{
  const local={hostname:'taypodologia-git-lancamento-tay.vercel.app',search:''};
- assert.deepEqual(modoPreAgendamento('',local,'whatsapp'),{teste:false,conectado:false,consultarAgenda:false});
+ assert.deepEqual(modoPreAgendamento('',local,'whatsapp'),{teste:true,conectado:false,consultarAgenda:false});
 });
 
 test('o pedido identifica o cartão virtual sem alterar os pedidos de outras origens',()=>{

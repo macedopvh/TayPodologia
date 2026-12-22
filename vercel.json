@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {"api/tay-blog.mjs":{"includeFiles":"blog/index.html"}},
+  "routes": [
+    {"src":"^/.*$","missing":[{"type":"host","value":"^www\\.taypodologia\\.com\\.br$"}],"headers":{"X-Robots-Tag":"noindex,nofollow"},"continue":true},
+    {"src":"^/blog/?$","dest":"/api/tay-blog?mode=html"},
+    {"src":"^/blog/index\\.html$","dest":"/api/tay-blog?mode=html&alias=1"},
+    {"src":"^/sitemap\\.xml$","dest":"/api/tay-blog?mode=sitemap"},
+    {"src":"^/robots\\.txt$","dest":"/api/tay-blog?mode=robots"},
+    {"handle":"filesystem"}
+  ]
+}

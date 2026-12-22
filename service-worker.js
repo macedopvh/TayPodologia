@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tay-podologia-v13';
+const CACHE_NAME = 'tay-podologia-v14';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin === self.location.origin && requestUrl.pathname.startsWith('/api/')) return;
+  if (requestUrl.origin === self.location.origin && (requestUrl.pathname.startsWith('/api/') || requestUrl.pathname === '/blog' || requestUrl.pathname === '/blog/' || requestUrl.pathname === '/blog/index.html' || requestUrl.pathname === '/sitemap.xml' || requestUrl.pathname === '/robots.txt')) return;
 
   if (requestUrl.origin === self.location.origin && /^\/images\/tay-hero-(600|1122)-v1\.webp$/.test(requestUrl.pathname)) {
     event.respondWith(caches.open(CACHE_NAME).then(async cache => {

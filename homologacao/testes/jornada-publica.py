@@ -5,7 +5,7 @@ from urllib.parse import parse_qs,urlparse
 from playwright.sync_api import expect,sync_playwright
 
 BASE=os.getenv("TAY_BLOG_URL","http://127.0.0.1:9489")
-ORDER="topo servicos sobre equipe diferenciais seguranca avaliacoes destaques coworking blog localizacao faq agendamento".split()
+ORDER="topo servicos sobre equipe coworking diferenciais seguranca avaliacoes destaques blog localizacao faq agendamento".split()
 POST={"slug":"teste","title":"Artigo de teste","body":"Texto de teste.","excerpt":"Resumo fictício.","publishedAt":"2026-12-11T12:00:00Z"}
 PARTNER={"name":"Especialista QA","specialty":"Estética","bio":"Perfil fictício de homologação","phone":"69900000000"}
 with sync_playwright() as pw:
