@@ -8,7 +8,9 @@ const dataISO=value=>{
  const t=Date.parse(value+'T00:00:00Z');
  return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===value?t:null;
 };
-const campo=(v)=>typeof v==='string'&&v.trim().length>0&&v.length<=80;
+const campo=(v,max=80)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+// A ponte emite este fallback quando há cliques históricos de um perfil removido.
+const especialidadeValida=item=>campo(item.specialty,100)||(item.name==='Perfil indisponível'&&item.specialty===''&&item.clicks>0);
 const rejeitar=()=>{throw new Error('Relatório de cliques inválido.')};
 export function validarRelatorioCliques(payload,dias){
  if(!diasAceitos.has(dias)||payload?.dias!==dias||!Array.isArray(payload.items)||payload.items.length>1000||!seguro(payload.total))rejeitar();
@@ -17,7 +19,7 @@ export function validarRelatorioCliques(payload,dias){
  if(ini===null||end===null||end-ini!==(dias-1)*86400000)rejeitar();
  const ids=new Set();let total=0;
  const items=payload.items.map(item=>{
-  if(!item||typeof item.id!=='string'||!profileId.test(item.id)||ids.has(item.id.toLowerCase())||!seguro(item.clicks)||!campo(item.name)||!campo(item.specialty))rejeitar();
+  if(!item||typeof item.id!=='string'||!profileId.test(item.id)||ids.has(item.id.toLowerCase())||!seguro(item.clicks)||!campo(item.name)||!especialidadeValida(item))rejeitar();
   ids.add(item.id.toLowerCase());
   total+=item.clicks;
   if(!seguro(total))rejeitar();
@@ -52,7 +54,9 @@ export function instalarRelatorioCliques(api){
    periodo.textContent=dataBR(dados.periodo.inicio)+' a '+dataBR(dados.periodo.fim)+' · horário de Porto Velho';
    for(const item of dados.items){
     const tr=elemento('tr'),th=elemento('td'),td=elemento('td',formato.format(item.clicks));
-    th.append(elemento('strong',item.name),elemento('span',item.specialty));tr.append(th,td);linhas.append(tr);
+    th.append(elemento('strong',item.name));
+    if(item.specialty)th.append(elemento('span',item.specialty));
+    tr.append(th,td);linhas.append(tr);
    }
    tabela.hidden=!dados.items.length;
    if(!dados.items.length||dados.total===0){

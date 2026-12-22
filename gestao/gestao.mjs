@@ -33,7 +33,7 @@ try{
    const { instalarEquipe }=await import('./equipe/formulario.mjs?v=3');
    instalarEquipe(api).carregar();
   }else if(modulo==='parceiros'){
-   const { instalarParceiros }=await import('./parceiros/formulario.mjs');
+   const { instalarParceiros }=await import('./parceiros/formulario.mjs?v=2');
    instalarParceiros(api).carregar();
   }else if(modulo==='blog'){
    const { instalarBlog }=await import('./blog/editor.mjs');

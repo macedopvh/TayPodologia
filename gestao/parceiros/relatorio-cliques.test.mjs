@@ -21,3 +21,17 @@ test('limite inteiro seguro',()=>{
  assert.throws(()=>validar(payload([row(id1,'A',Number.MAX_SAFE_INTEGER),row(id2,'B',1)],Number.MAX_SAFE_INTEGER),7));
 });
 
+
+test('historical removed partner retains count without inventing specialty',()=>{
+ const data=payload([{id:id1,name:'Perfil indisponível',specialty:'',clicks:3},{...row(id2,'Perfil ativo',2),specialty:'C'.repeat(100)}],5);
+ const result=validar(data,7);
+ assert.deepEqual(result.items[0],{id:id1,name:'Perfil indisponível',specialty:'',clicks:3});
+ assert.equal(result.items[1].specialty.length,100);
+ assert.equal(result.total,5);
+ for(const invalid of [
+  {...row(id1,'Perfil ativo',1),specialty:''},
+  {...row(id1,'Perfil indisponível',0),specialty:''},
+  {...row(id1,'Perfil indisponível',1),specialty:null},
+  {...row(id1,'Perfil ativo',1),specialty:'C'.repeat(101)},
+ ])assert.throws(()=>validar(payload([invalid],invalid.clicks),7));
+});

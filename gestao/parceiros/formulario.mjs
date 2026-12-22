@@ -1,7 +1,7 @@
 import { elemento, thumb, handleInstagram } from '../../equipe-site/visual.mjs';
 import { numeroWhatsApp, mascaraTelefone } from '../../parceiros-site/visual.mjs';
 import { criarEditorFoto } from '../equipe/foto.mjs';
-import { instalarRelatorioCliques } from './relatorio-cliques.mjs';
+import { instalarRelatorioCliques } from './relatorio-cliques.mjs?v=2';
 
 export function instalarParceiros(api){
  const get=id=>document.getElementById('parceiro-'+id);
