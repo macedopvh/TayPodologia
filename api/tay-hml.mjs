@@ -47,9 +47,10 @@ function photoUrl(op,ref,slot){
  return '/api/tay-hml?op='+op+'&id='+ref.id+'&v='+ref.rev+(slot?'&slot='+slot:'');
 }
 const cleanText=(v,max)=>typeof v==='string'?v.slice(0,max):'';
-function publicPartner(raw){
- const {name,specialty,bio,phone,instagram,photo}=raw??{};
- return {name:cleanText(name,80),specialty:cleanText(specialty,100),bio:cleanText(bio,400),
+function publicPartner(raw,tracking=false){
+ const {id,name,specialty,bio,phone,instagram,photo}=raw??{};
+ const partnerId=typeof id==='string'&&profileIdRE.test(id)?id.toLowerCase():'';
+ return {...(partnerId?{id:partnerId,...(tracking?{clickTrackingEnabled:true}:{})}:{}),name:cleanText(name,80),specialty:cleanText(specialty,100),bio:cleanText(bio,400),
   phone:typeof phone==='string'&&/^\d{10,11}$/.test(phone)?phone:'',
   instagram:cleanText(instagram,30),photo:photoUrl('site-partner-photo',photo)};
 }
@@ -63,7 +64,7 @@ function equipePublica(rows){
   ...(photoUrl('site-team-photo',x?.photo)?{photo:photoUrl('site-team-photo',x.photo)}:{})
  })).filter(x=>x.name.trim()&&x.services.length);
 }
-async function vitrinePublica(send){
+async function vitrinePublica(send,tracking=false){
  const data={};
  // O Apps Script mantém um lock comum: os misses não podem disputar entre si.
  for(const kind of vitrineLeituras){
@@ -72,7 +73,7 @@ async function vitrinePublica(send){
    const result=await send({kind},7000);
    if(result?.ok!==true||!Array.isArray(result.data))continue;
    if(kind==='site-team')data[kind]={data:equipePublica(result.data)};
-   if(kind==='site-partners')data[kind]={data:result.data.filter(x=>x?.published!==false).map(publicPartner).filter(x=>x.name&&x.phone)};
+   if(kind==='site-partners')data[kind]={data:result.data.filter(x=>x?.published!==false).map(row=>publicPartner(row,tracking)).filter(x=>x.name&&x.phone)};
    if(kind==='site-blog')data[kind]=paginar(result.data.filter(x=>x?.published!==false)
      .map(x=>publicBlog(x,false)).filter(x=>x.slug&&x.title.trim()),1);
   }catch{/* As outras seções continuam disponíveis. */}
@@ -129,6 +130,7 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
    if(!preflight||!leitura)return response(res,421,{error:'Use o endereço autorizado para acessar o painel.'});
    origin='https://'+host;
   }
+  const tracking=c.official&&origin===officialOrigin&&env.TAY_PARTNER_CLICK_TRACKING_ENABLED==='1';
   const send=async (data,timeout=14000)=>{
    const p=ba(JSON.stringify({...data,...(c.official?{surface:'official'}:{}),ts:Date.now(),nonce:nonce()}));
    const r=await fetcher(c.bridge,{method:'POST',body:JSON.stringify({p,sig:hmac(c.key,p)}),headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(timeout)});
@@ -137,7 +139,7 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
   };
   if(req.method==='GET'&&op==='site-vitrine'){
    if(Object.keys(req.query).length!==1)return response(res,400,{error:'Seleção inválida.'});
-   const data=await vitrinePublica(send);
+   const data=await vitrinePublica(send,tracking);
    if(vitrineLeituras.every(kind=>data[kind]===null))return response(res,503,{error:'Vitrine da TAY indisponível.'});
    if(c.official&&vitrineLeituras.every(kind=>data[kind]!==null)){
     // Apenas listas públicas completas. Fora da CDN, não persiste no navegador.
@@ -185,7 +187,7 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
     const result=await send({kind:op,...(slug!==undefined?{slug}:{})});
     if(slug!==undefined&&(result?.code==='NOT_FOUND'||result?.code==='INVALID'))return response(res,404,{error:'Artigo não encontrado.'});
     if(result?.ok===true){
-     if(op==='site-partners'&&Array.isArray(result.data))return response(res,200,{data:result.data.map(publicPartner).filter(x=>x.name&&x.phone)});
+     if(op==='site-partners'&&Array.isArray(result.data))return response(res,200,{data:result.data.map(row=>publicPartner(row,tracking)).filter(x=>x.name&&x.phone)});
      if(slug===undefined&&Array.isArray(result.data)){
       const rows=result.data.filter(x=>x?.published!==false).map(x=>publicBlog(x,false)).filter(x=>x.slug&&x.title.trim());
       if(pagina!==undefined)return response(res,200,paginar(rows,Number(pagina)));
@@ -204,6 +206,25 @@ export function makeHandler(env=process.env, fetcher=fetch, apagarCache=dangerou
   if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return response(res,403,{error:'Origem não autorizada.'});
   if(op==='logout'){res.setHeader('Set-Cookie',cookie('',0));return response(res,200,{ok:true});}
   if(!input||typeof input!=='object'||Array.isArray(input))return response(res,400,{error:'Pedido inválido.'});
+  // Public telemetry contains only two random/catalog identifiers, never customer data.
+  if(op==='site-partner-click'){
+   if(!tracking)return response(res,404,{error:'Operação indisponível.'});
+   if(Object.keys(req.query).length!==1||Object.keys(input).length!==2||
+     req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'||
+     !['partnerId','eventId'].every(k=>typeof input[k]==='string'&&profileIdRE.test(input[k])))
+    return response(res,400,{error:'Pedido inválido.'});
+   try{
+    const result=await send({kind:'site-partner-click',input:{partnerId:input.partnerId.toLowerCase(),eventId:input.eventId.toLowerCase()}},5500);
+    if(result?.code==='LIMIT')return response(res,429,{error:'Limite temporário.'});
+    if(result?.code==='INVALID'||result?.code==='DENIED')return response(res,400,{error:'Pedido inválido.'});
+    if(result?.ok===true){res.status(204).end();return;}
+   }catch{}
+   return response(res,503,{error:'Métrica indisponível.'});
+  }
+  if(!op&&input.action==='site-partner-clicks-report'){
+   if(!tracking)return response(res,404,{error:'Operação indisponível.'});
+   if(Object.keys(input).length!==2||![7,30].includes(input.dias))return response(res,400,{error:'Pedido inválido.'});
+  }
   // A candidata SEO usa a ponte compartilhada em preview apenas para o
   // conteúdo editorial que já é público. Não consulte disponibilidade real,
   // não autentique usuários operacionais/legados e não use sessões antigas.

@@ -1,6 +1,7 @@
 import { elemento, thumb, handleInstagram } from '../../equipe-site/visual.mjs';
 import { numeroWhatsApp, mascaraTelefone } from '../../parceiros-site/visual.mjs';
 import { criarEditorFoto } from '../equipe/foto.mjs';
+import { instalarRelatorioCliques } from './relatorio-cliques.mjs';
 
 export function instalarParceiros(api){
  const get=id=>document.getElementById('parceiro-'+id);
@@ -8,14 +9,20 @@ export function instalarParceiros(api){
  const phone=get('whatsapp'), handle=get('instagram'), published=get('publicar'), saving=get('salvar');
  const list=get('lista'), listState=get('carregando'), msg=get('msg'), cancel=get('limpar'), reload=get('recarregar');
  const menuList=get('menu-lista'), menuNew=get('menu-novo'), viewList=get('tela-lista'), viewForm=get('tela-form'), notice=get('retorno');
+ const menuClicks=get('menu-cliques'), viewClicks=get('tela-cliques');
+ const relatorio=instalarRelatorioCliques(api);
  const foto=criarEditorFoto({prefixo:'parceiro',api,nome:name,acaoPreview:'site-partner-photo-preview'});
  let selected=null, ready=false, savingProfile=false, loadRevision=0;
 
  function show(editor){
-  viewList.hidden=editor;
-  viewForm.hidden=!editor;
-  menuList.setAttribute('aria-pressed',String(!editor));
-  menuNew.setAttribute('aria-pressed',String(editor));
+  const clicks=editor==='cliques', cadastro=editor===true;
+  viewList.hidden=clicks||cadastro;
+  viewForm.hidden=!cadastro;
+  viewClicks.hidden=!clicks;
+  menuList.setAttribute('aria-pressed',String(!clicks&&!cadastro));
+  menuNew.setAttribute('aria-pressed',String(cadastro));
+  menuClicks.setAttribute('aria-pressed',String(clicks));
+  if(!clicks)relatorio.ocultar();
  }
  function clean(){
   selected=null;
@@ -26,7 +33,7 @@ export function instalarParceiros(api){
  }
  function filling(value){
   savingProfile=value;
-  for(const button of [menuList,menuNew,cancel,reload])button.disabled=value;
+  for(const button of [menuList,menuNew,menuClicks,cancel,reload])button.disabled=value;
   saving.disabled=value||!ready;
  }
  function edit(row){
@@ -77,6 +84,7 @@ export function instalarParceiros(api){
  phone.addEventListener('change',()=>{phone.value=mascaraTelefone(phone.value);});
  menuList.addEventListener('click',()=>{show(false);carregar();});
  menuNew.addEventListener('click',()=>{clean();notice.hidden=true;show(true);name.focus();});
+ menuClicks.addEventListener('click',()=>{notice.hidden=true;show('cliques');relatorio.carregar();});
  cancel.addEventListener('click',()=>{clean();show(false);menuList.focus();});
  reload.addEventListener('click',carregar);
  form.addEventListener('submit',async event=>{

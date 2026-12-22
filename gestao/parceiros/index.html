@@ -35,6 +35,7 @@
 <nav class="visoes parceiro-menu" aria-label="Menu do Coworking">
  <button type="button" id="parceiro-menu-lista" aria-pressed="true" aria-controls="parceiro-tela-lista">Perfis cadastrados</button>
  <button type="button" id="parceiro-menu-novo" aria-pressed="false" aria-controls="parceiro-tela-form">Cadastro</button>
+ <button type="button" id="parceiro-menu-cliques" aria-pressed="false" aria-controls="parceiro-tela-cliques">Cliques no WhatsApp</button>
 </nav>
 <p id="parceiro-retorno" class="aviso" role="status" aria-live="polite" hidden></p>
 <section class="parceiro-painel" id="parceiro-tela-lista" aria-labelledby="parceiro-titulo-lista">
@@ -67,6 +68,30 @@
    <div class="parceiro-botoes"><button class="primario" type="submit" id="parceiro-salvar" disabled>Salvar perfil</button><button type="button" id="parceiro-limpar">Voltar à lista</button></div>
    <p id="parceiro-msg" role="status" aria-live="polite"></p>
   </form>
+</section>
+<section class="parceiro-painel parceiro-cliques" id="parceiro-tela-cliques" aria-labelledby="parceiro-titulo-cliques" hidden>
+ <div class="parceiro-topo">
+  <div><h2 id="parceiro-titulo-cliques">Cliques no WhatsApp</h2><p class="parceiro-dica">Interações com o botão de agendamento de cada perfil do Coworking no site.</p></div>
+  <button type="button" id="parceiro-cliques-atualizar">Atualizar relatório</button>
+ </div>
+ <p class="parceiro-cliques-aviso">Cliques não representam mensagens enviadas, clientes únicos ou agendamentos confirmados. O relatório apresenta somente contagens agregadas por profissional.</p>
+ <div class="parceiro-cliques-filtro">
+  <label for="parceiro-cliques-dias">Período</label>
+  <select id="parceiro-cliques-dias"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+ </div>
+ <p id="parceiro-cliques-status" role="status" aria-live="polite"></p>
+ <div id="parceiro-cliques-resultado" hidden>
+  <div class="parceiro-cliques-resumo">
+   <div><span>Total de cliques</span><strong id="parceiro-cliques-total">0</strong></div>
+   <p id="parceiro-cliques-periodo"></p>
+  </div>
+  <p id="parceiro-cliques-vazio" class="parceiro-dica" hidden></p>
+  <table class="parceiro-cliques-tabela" id="parceiro-cliques-tabela">
+   <caption>Cliques por perfil no período selecionado</caption>
+   <thead><tr><th scope="col">Profissional / especialidade</th><th scope="col">Cliques</th></tr></thead>
+   <tbody id="parceiro-cliques-linhas"></tbody>
+  </table>
+ </div>
 </section>
 <p class="gestao-nota">Acesso exclusivo da equipe autorizada.</p>
 </div>

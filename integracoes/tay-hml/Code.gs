@@ -31,9 +31,15 @@ function doPost(e){
   if(q.kind==='site-team-photo')return out_({ok:true,data:teamPhotoPublic_(c,q)});
   if(q.kind==='site-partner-photo')return out_({ok:true,data:editorialPhotoPublic_(c,'partner',q)});
   if(q.kind==='site-blog-photo')return out_({ok:true,data:editorialPhotoPublic_(c,'blog',q)});
-  lock=LockService.getScriptLock();
-  if(!lock.tryLock(3500))fail_('UNAVAILABLE');
   const cache=CacheService.getScriptCache();
+  if(q.kind==='site-partner-click'){
+   if(q.surface!=='official'||!partnerClicksEnabled_())fail_('DENIED');
+   validatePartnerClick_(q.input);
+   // Telemetry is optional: fail cheaply before the shared operational lock.
+   if(!cache.get('pc-event:'+q.input.eventId))partnerClickLimits_(q.input.partnerId,cache);
+  }
+  lock=LockService.getScriptLock();
+  if(!lock.tryLock(q.kind==='site-partner-click'?100:3500))fail_('UNAVAILABLE');
   if(cache.get('nonce:'+q.nonce))fail_('DENIED');
   cache.put('nonce:'+q.nonce,'1',180);
   if(q.kind==='login'){
@@ -63,6 +69,9 @@ function doPost(e){
    // A consulta não ocupa o lock durante a leitura do Google Agenda e nunca escreve reservas.
    lock.releaseLock();lock=null;
    return out_({ok:true,data:searchRealAvailability_(configOperacaoTay_(c),{day:q.day,services:q.services},1,true)});
+  }
+  if(q.kind==='site-partner-click'){
+   return out_({ok:true,data:partnerClick_(c,q.input,cache)});
   }
   if(q.kind==='site-request'){
    if(q.surface!=='official'||PropertiesService.getScriptProperties().getProperty('TAY_PUBLIC_REQUESTS_ENABLED')!=='1'||!/^[-\w]{43}$/.test(q.source))fail_('DENIED');
@@ -102,6 +111,10 @@ function doPost(e){
   if(!user||user.firstAccess||!eq_(q.stamp,stamp_(c,q.actor,user)))fail_('REVOKED');
   const operational=REAL_ROLES.includes(user.role);
   if(q.surface==='official'&&!operational)fail_('REVOKED');
+  if(q.input?.action==='site-partner-clicks-report'){
+   if(q.surface!=='official'||!partnerClicksEnabled_()||!['gestao','admin-operacao'].includes(user.role))fail_('DENIED');
+   return out_({ok:true,operational:true,data:partnerClicksReport_(c,q.input)});
+  }
   return out_({ok:true,data:dispatch_(c,{role:user.role,person:user.person},q.actor,q.input),...(operational?{operational:true}:{})});
  }catch(e){
   const code=['DENIED','INVALID','UNAVAILABLE','CONFLICT','PENDING','REVOKED','LIMIT','MEDIA_UNAVAILABLE','NOT_FOUND'].includes(e.message)?e.message:'UNAVAILABLE';
@@ -747,7 +760,7 @@ function editorialPublished_(c,kind,slug){
  const ready=editorialMediaEnabled_(kind),compact=row=>{
   const ref=ready?{id:row.id,rev:row.rev}:null;
   const {body,...summary}=row.data;
-  return {...summary,...(slug!==undefined?{body}:{}),publishedAt:row.publishedAt,
+  return {...summary,...(kind==='partner'?{id:row.id}:{}),...(slug!==undefined?{body}:{}),publishedAt:row.publishedAt,
    ...(ref&&row.coverFile?{photo:ref}:{}),
    ...(ref&&row.bodyFile&&slug!==undefined?{bodyPhoto:ref}:{})};
  };
@@ -1045,4 +1058,85 @@ function bookGroupTay_(c,tab,state,actor,a,id){
  }
  log_(tab,{...record,phase:'done'});
  return {id};
+}
+
+// Privacy-minimized, production-only partner click metric. No customer metadata.
+const PARTNER_CLICKS_TAB='Cliques do coworking';
+const PARTNER_CLICKS_MARKER='tay-partner-clicks-v1';
+const PARTNER_CLICKS_HEADERS=['Dia (Porto Velho)','Parceiro UUID','Cliques'];
+const PARTNER_CLICKS_MAX_ROWS=25000;
+function partnerClicksEnabled_(){
+ return PropertiesService.getScriptProperties().getProperty('TAY_PARTNER_CLICK_TRACKING_ENABLED')==='1';
+}
+function partnerClickTab_(c,create){
+ const book=book_(c);
+ let tab=book.getSheetByName(PARTNER_CLICKS_TAB);
+ if(!tab&&create){
+  tab=book.insertSheet(PARTNER_CLICKS_TAB);
+  tab.getRange('A1').setValue(PARTNER_CLICKS_MARKER);
+  tab.getRange(2,1,1,3).setValues([PARTNER_CLICKS_HEADERS]);
+  tab.setFrozenRows(2);
+  tab.getRange('A:A').setNumberFormat('@');
+ }
+ if(tab){
+  const header=tab.getRange(2,1,1,3).getValues()[0];
+  if(tab.getRange('A1').getValue()!==PARTNER_CLICKS_MARKER||
+   !PARTNER_CLICKS_HEADERS.every((label,i)=>header[i]===label)||
+   tab.getLastRow()>PARTNER_CLICKS_MAX_ROWS+2)fail_('UNAVAILABLE');
+ }
+ return tab;
+}
+function partnerClickRows_(tab){
+ if(!tab||tab.getLastRow()<3)return [];
+ const seen=new Set();
+ return tab.getRange(3,1,tab.getLastRow()-2,3).getValues().map(([day,id,clicks],i)=>{
+  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||typeof id!=='string'||!UUID.test(id)||
+   !Number.isSafeInteger(clicks)||clicks<1||seen.has(day+'|'+id))fail_('UNAVAILABLE');
+  seen.add(day+'|'+id);
+  return {day,id,clicks,row:i+3};
+ });
+}
+function validatePartnerClick_(input){
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==2||
+  !['partnerId','eventId'].every(k=>typeof input[k]==='string'&&UUID.test(input[k])&&input[k]===input[k].toLowerCase()))fail_('INVALID');
+}
+function partnerClickLimits_(partnerId,cache){
+ const minute=Math.floor(Date.now()/60000),global='pc-all:'+minute,local='pc-partner:'+partnerId+':'+minute;
+ const all=Number(cache.get(global)||0),individual=Number(cache.get(local)||0);
+ if(all>=40||individual>=12)fail_('LIMIT');
+ return {global,local,all,individual};
+}
+function partnerClick_(c,input,cache){
+ validatePartnerClick_(input);
+ const {partnerId,eventId}=input;
+ // Verify UUID against the actual currently published editorial catalog; no mutation here.
+ const partner=editorialRows_(editorialTab_(c,'partner',false)).find(row=>row.id===partnerId&&row.published);
+ if(!partner)fail_('INVALID');
+ // Replay protection is deliberately short-lived and best effort: Apps Script CacheService may evict.
+ const dedupe='pc-event:'+eventId;
+ if(cache.get(dedupe))return {accepted:true};
+ const {global,local,all,individual}=partnerClickLimits_(partnerId,cache);
+ const day=Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd');
+ const tab=partnerClickTab_(c,true),rows=partnerClickRows_(tab);
+ const row=rows.find(r=>r.day===day&&r.id===partnerId);
+ if(row&&row.clicks>=10000||!row&&rows.length>=PARTNER_CLICKS_MAX_ROWS)fail_('LIMIT');
+ if(row)tab.getRange(row.row,3).setValue(row.clicks+1);
+ else tab.getRange(tab.getLastRow()+1,1,1,3).setValues([[day,partnerId,1]]);
+ SpreadsheetApp.flush();
+ cache.put(dedupe,'1',600);
+ cache.put(global,String(all+1),65);cache.put(local,String(individual+1),65);
+ return {accepted:true};
+}
+function partnerClicksReport_(c,input){
+ if(!input||Object.keys(input).length!==2||![7,30].includes(input.dias))fail_('INVALID');
+ const fim=Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd'),inicio=addDay_(fim,1-input.dias);
+ const counts=new Map(),rows=partnerClickRows_(partnerClickTab_(c,false));
+ for(const row of rows)if(row.day>=inicio&&row.day<=fim)counts.set(row.id,(counts.get(row.id)||0)+row.clicks);
+ const catalog=editorialRows_(editorialTab_(c,'partner',false));
+ const items=catalog.filter(row=>row.published||counts.has(row.id)).map(row=>({id:row.id,
+  name:STR(row.data.name),specialty:STR(row.data.specialty),clicks:counts.get(row.id)||0}));
+ const known=new Set(items.map(row=>row.id));
+ for(const [id,clicks] of counts)if(!known.has(id))items.push({id,name:'Perfil indisponível',specialty:'',clicks});
+ items.sort((a,b)=>b.clicks-a.clicks||a.name.localeCompare(b.name,'pt-BR')||a.id.localeCompare(b.id));
+ return {periodo:{inicio,fim},dias:input.dias,items,total:items.reduce((sum,row)=>sum+row.clicks,0)};
 }

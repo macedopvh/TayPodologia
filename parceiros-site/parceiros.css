@@ -51,3 +51,14 @@
 .coworking-controles button:focus-visible{outline:2px solid var(--wine,#5c1524);outline-offset:2px}
 .coworking-controles button[data-carrossel-pausa]{padding-inline:16px}
 .coworking-controles button span{display:block;font-size:23px;line-height:1}
+
+/* Relatório exclusivamente de homologação, ausente no DOM oficial. */
+.coworking-cliques-hml{margin:16px auto 0;padding:14px;background:#f7f2f2;border:1px dashed #b98990;border-radius:10px;max-width:1080px;color:#50242d;overflow-wrap:anywhere}
+.coworking-cliques-hml summary{font-weight:700;cursor:pointer}
+.coworking-cliques-hml p{font-size:.875rem;margin:.6rem 0}
+.coworking-cliques-status{font-weight:600}
+.coworking-cliques-tabela{width:100%;border-collapse:collapse;font-size:.8rem;text-align:left;table-layout:fixed}
+.coworking-cliques-tabela th,.coworking-cliques-tabela td{padding:6px 3px;border-bottom:1px solid #ded0d2;vertical-align:top}
+.coworking-cliques-tabela th:last-child,.coworking-cliques-tabela td:last-child{width:3.7rem;text-align:right}
+.coworking-cliques-reset{margin:.8rem 0 0;padding:.55rem .75rem;border:1px solid #b98990;border-radius:6px;background:#fff;color:#5c1524;cursor:pointer;font:inherit;font-size:.82rem}
+.coworking-cliques-reset:disabled{opacity:.55;cursor:default}

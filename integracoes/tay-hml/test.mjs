@@ -105,7 +105,7 @@ function harness({photos=false}={}){
   getLastRow:()=>items.length,setFrozenRows(){},
   getRange:(row,col,n=1,m=1)=>{
    if(row==='A1')row=1;
-   if(row==='D:D')return {setNumberFormat(){}};
+   if(row==='D:D'||row==='A:A')return {setNumberFormat(){}};
    const getValues=()=>Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>items[row+i-1]?.[(col||1)+j-1]??''));
    const setValues=v=>v.forEach((x,i)=>x.forEach((y,j)=>{items[row+i-1]??=[];items[row+i-1][(col||1)+j-1]=y;}));
    return {getValue:()=>getValues()[0][0],getValues,getDisplayValues:()=>getValues().map(row=>row.map(String)),setValues,setValue:x=>setValues([[x]])};
@@ -126,7 +126,7 @@ function harness({photos=false}={}){
    return {getResponseCode:()=>image?200:404,getBlob:()=>({getBytes:()=>image.blob})};
   }},
   CalendarApp:{EventTransparency:{TRANSPARENT:'TRANSPARENT'},getCalendarById:id=>({a:calendarA,b:calendarB,'blocks-a':blocksA,'blocks-b':blocksB})[id]},
-  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?sheetOf(users):n==='Equipe do site'?team:n==='Operacoes'?tab:editorialTabs.get(n)??(n==='Operações'?tab:null),insertSheet:n=>{if(n==='Equipe do site')return team=sheetOf(teamRows);assert.ok(['Parceiros do site','Blog do site'].includes(n));const rows=[];const made=sheetOf(rows);editorialTabs.set(n,made);editorialRows.set(n,rows);return made;}}),flush(){}},
+  SpreadsheetApp:{openById:()=>({getName:()=> 'TAY HML | Operações',getSheetByName:n=>n==='Usuarios'?sheetOf(users):n==='Equipe do site'?team:n==='Operacoes'?tab:editorialTabs.get(n)??(n==='Operações'?tab:null),insertSheet:n=>{if(n==='Equipe do site')return team=sheetOf(teamRows);assert.ok(['Parceiros do site','Blog do site','Cliques do coworking'].includes(n));const rows=[];const made=sheetOf(rows);editorialTabs.set(n,made);editorialRows.set(n,rows);return made;}}),flush(){}},
   PropertiesService:{getScriptProperties:()=>({getProperty:k=>({TAY_HML_BRIDGE_SECRET:key,TAY_HML_MODE:'synthetic',TAY_HML_SITE_INTAKE:'1',TAY_HML_SHEET:c.sheet,TAY_HML_PEOPLE:JSON.stringify(c.people),TAY_HML_SERVICES:JSON.stringify(c.services)})[k]??prop.get(k)})},
   LockService:{getScriptLock:()=>({tryLock:()=>{if(locked)return false;locked=true;return true;},hasLock:()=>locked,releaseLock(){locked=false;}})},
   CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,x)=>cache.set(k,x),remove:k=>cache.delete(k)})},
@@ -146,7 +146,7 @@ function harness({photos=false}={}){
  const draft={customer:'Cliente teste Ana',phone:'(00) 90000-1234',day,person:'a',time:'09:00',services:['Podologia']};
  const getPublic=query=>request(env,{method:'GET',query},bridge);
  const fetchPhoto=(id,rev)=>getPublic({op:'site-team-photo',id,v:String(rev)});
- return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows,editorialRows,getPublic,users,bridge};
+ return {run,http,fetchPhoto,draft,toId,day,rows,calendarA,calendarB,blocksA,blocksB,logs,c,drive,teamRows,editorialRows,getPublic,users,bridge,prop,cache,setFixtureDay:value=>day=value};
 }
 test('fila compartilhada, serviços parciais, conflito e remarcação/cancelamento auditados',()=>{
  const {run,draft,toId,day,rows,calendarA}=harness();
@@ -965,4 +965,80 @@ test('intake oficial usa apenas a operação assinada e nunca expõe dados do pe
  assert.equal(r.code,200);assert.deepEqual(r.body,{data:{id:body.op}});assert.equal(r.headers['Cache-Control'],'no-store');
  assert.equal((await request(production,rq,async()=>Response.json({ok:false,code:'LIMIT'}))).code,429);
  assert.equal((await request(production,rq,async()=>{throw Error('timeout');})).code,503);
+});
+
+test('cliques de parceiros: DTO estável, flag dupla, armazenamento agregado, autorização e isolamento reais no fixture offline',async()=>{
+ const h=harness(), prodOrigin='https://www.taypodologia.com.br';
+ const prod={...env,VERCEL_ENV:'production',TAY_OFFICIAL_SITE_ENABLED:'1',TAY_PARTNER_CLICK_TRACKING_ENABLED:'1'};
+ const headers={host:new URL(prodOrigin).host,origin:prodOrigin,'content-type':'application/json','sec-fetch-site':'same-origin','x-vercel-forwarded-for':'fixture-never-store'};
+ const action={action:'site-partner-save',name:'Parceiro fictício A',specialty:'Cabelo',bio:'Somente teste',phone:'69900000000',published:true};
+ const a=h.run(action,'admin'), b=h.run({...action,name:'Parceiro fictício B',specialty:'Cílios'},'admin');
+ const draft=h.run({...action,name:'Rascunho',published:false},'admin');
+ const hit=(partnerId,eventId,extra={},config=prod,head=headers,transport=h.bridge)=>request(config,{query:{op:'site-partner-click'},headers:head,body:{partnerId,eventId,...extra}},transport);
+ const get=(config=prod,head=headers)=>request(config,{method:'GET',query:{op:'site-partners'},headers:head},h.bridge);
+ const preview={...env,VERCEL_ENV:'preview',TAY_PARTNER_CLICK_TRACKING_ENABLED:'1'};
+ const previewHeaders={host:new URL(origin).host,origin,'content-type':'application/json'};
+ assert.equal((await hit(a.id,h.toId(1),{},preview,previewHeaders)).code,404);
+ assert.equal((await hit(a.id,h.toId(1),{},{...prod,TAY_PARTNER_CLICK_TRACKING_ENABLED:'0'})).code,404);
+ assert.equal((await hit(a.id,h.toId(1))).code,400); // Script flag missing
+ assert.equal(h.editorialRows.has('Cliques do coworking'),false);
+ h.prop.set('TAY_PARTNER_CLICK_TRACKING_ENABLED','1');
+ const catalog=(await get()).body.data;
+ assert.equal(catalog.find(x=>x.id===a.id).clickTrackingEnabled,true);
+ assert.equal(catalog.find(x=>x.id===draft.id),undefined);
+ const off=(await get({...prod,TAY_PARTNER_CLICK_TRACKING_ENABLED:'0'})).body.data;
+ assert.equal(off.find(x=>x.id===a.id).clickTrackingEnabled,undefined);
+ assert.equal((await hit(a.id,h.toId(1),{phone:'69900000000'})).code,400);
+ assert.equal((await hit(a.id,h.toId(1),{},prod,{...headers,origin:'https://evil.test'})).code,403);
+ assert.equal((await hit(a.id,h.toId(1),{},prod,{...headers,'sec-fetch-site':'cross-site'})).code,400);
+ assert.equal((await hit(draft.id,h.toId(1))).code,400);
+ assert.equal((await hit(h.toId(99999),h.toId(1))).code,400);
+ let signed;
+ const inspect=async(url,opts)=>{
+  signed=JSON.parse(Buffer.from(JSON.parse(opts.body).p,'base64url').toString());
+  return h.bridge(url,opts);
+ };
+ assert.equal((await hit(a.id,h.toId(1),{},prod,headers,inspect)).code,204);
+ assert.deepEqual(Object.keys(signed).sort(),['input','kind','nonce','surface','ts']);
+ assert.deepEqual(signed.input,{partnerId:a.id,eventId:h.toId(1)});
+ assert.equal((await hit(a.id,h.toId(1))).code,204);
+ assert.equal((await hit(a.id,h.toId(2))).code,204);
+ assert.equal((await hit(b.id,h.toId(3))).code,204);
+ const day=h.day, next=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+ h.setFixtureDay(next);
+ assert.equal((await hit(a.id,h.toId(4))).code,204);
+ const sheet=h.editorialRows.get('Cliques do coworking');
+ assert.deepEqual(sheet.slice(2),[[day,a.id,2],[day,b.id,1],[next,a.id,1]]);
+ assert.doesNotMatch(JSON.stringify(sheet),/fixture-never-store|69900000000|Parceiro fictício/);
+ const updated=h.run({...action,id:a.id,rev:a.rev,name:'Parceiro A renomeado'},'admin');
+ assert.equal(updated.id,a.id);
+ const op='site-partner-clicks-report', code='p'.repeat(32);
+ const report=async(cookie,extra={},config=prod)=>request(config,{headers:{...headers,...(cookie?{cookie}:{})},body:{action:op,dias:7,...extra}},h.bridge);
+ assert.equal((await report()).code,401);
+ h.users.push(['gestao-teste','gestao','SIM','',hash(code)],['recepcao-operacional','recepcao-operacao','SIM','',hash(code)]);
+ const login=async(name)=>request(prod,{query:{op:'login'},headers,body:{login:name,code}},h.bridge);
+ const adminLogin=await login('gestao-teste'), receptionist=await login('recepcao-operacional');
+ assert.equal(adminLogin.code,200);assert.equal(receptionist.code,200);
+ const adminCookie=cookieOf(adminLogin), receptionCookie=cookieOf(receptionist);
+ const result=await report(adminCookie);
+ assert.equal(result.code,200);
+ assert.equal(result.body.data.total,4);
+ assert.equal(result.body.data.dias,7);
+ assert.equal(result.body.data.periodo.fim,next);
+ assert.equal(result.body.data.items.find(x=>x.id===a.id).clicks,3);
+ assert.equal(result.body.data.items.find(x=>x.id===a.id).name,'Parceiro A renomeado');
+ assert.equal(result.body.data.items.find(x=>x.id===b.id).clicks,1);
+ assert.equal((await report(adminCookie,{dias:31})).code,400);
+ assert.equal((await report(receptionCookie)).code,403);
+ assert.equal((await report(adminCookie,{}, {...prod,TAY_PARTNER_CLICK_TRACKING_ENABLED:'0'})).code,404);
+ assert.equal((await request(preview,{headers:previewHeaders,body:{action:op,dias:7}},h.bridge)).code,404);
+ // Existing fixture rate counters keep requests within limits; no IP field.
+ let rateLimited=false;
+ for(let i=10;i<35;i++){
+  const r=await hit(b.id,h.toId(i));
+  if(r.code===429){rateLimited=true;break;}
+  assert.equal(r.code,204);
+ }
+ assert.equal(rateLimited,true);
+ assert.equal(h.logs.length,0);
 });
