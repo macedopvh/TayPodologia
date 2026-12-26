@@ -108,6 +108,8 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 </style>
 <link rel="stylesheet" href="/estilos/assinatura-estudio.css">
 <link rel="stylesheet" href="/estilos/seo-editorial.css">
+<link rel="stylesheet" href="/estilos/avaliacoes.css?v=1">
+<script type="module" src="/scripts/avaliacoes-site.mjs?v=1"></script>
 </head>
 <body class="tay-home-page">
 <a class="tay-pular" href="#conteudo">Ir para o conteúdo</a>
@@ -239,30 +241,31 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 
 <section id="seguranca" class="safety"><div class="container"><div class="section-head"><div class="eyebrow">Biossegurança</div><h2>Segurança em cada atendimento</h2><p>Do preparo da sala ao descarte dos materiais, cada etapa faz parte do nosso cuidado.</p></div><div class="diff-grid"><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="10" cy="12" r="5"/><path d="M17 8h1m-1 4h1M6 20v2m12-2v2"/></svg></div><h3>Esterilização em autoclave</h3><p>Instrumentais submetidos a processos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg></div><h3>Controle de esterilização</h3><p>Monitoramento e controle dos ciclos de esterilização.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h8v3h-5v4l5 4v7H6v-7l4-4V6H9zM19 5h2m-2 3 3 1M3 5h2"/></svg></div><h3>Higienização dos ambientes</h3><p>Limpeza e desinfecção das áreas de atendimento.</p></article><article class="diff-card"><div class="diff-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg></div><h3>Gestão responsável de resíduos</h3><p>Descarte seguro e destinação responsável.</p></article></div></div></section>
 
-<section id="avaliacoes">
+<section id="avaliacoes" aria-labelledby="avaliacoes-titulo">
   <div class="container">
     <div class="reviews-top" data-reveal>
       <div class="section-head" style="margin-bottom:0;">
         <div class="eyebrow">Avaliações</div>
-        <h2>O que dizem sobre a Tay</h2>
+        <h2 id="avaliacoes-titulo">O que dizem sobre a Tay</h2>
       </div>
       <div class="reviews-google">
-        <div class="stars">
+        <div class="stars" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
         </div>
-        <a class="btn btn-outline" href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer" data-google-avaliacoes style="padding:11px 20px; font-size:12.5px;">Ver avaliações no Google</a>
+        <a class="btn btn-outline" href="https://maps.app.goo.gl/neyAsjUA2BZUaAyE7" target="_blank" rel="noopener noreferrer" data-google-avaliacoes style="padding:11px 20px; font-size:12.5px;">Ver todas as avaliações no Google</a>
       </div>
     </div>
-    <div class="reviews-grid">
-      <div class="review-card" data-reveal>
+    <p class="reviews-destaques">Destaques de avaliações de 5 estrelas. Consulte todas as avaliações no Google.</p>
+    <div class="reviews-grid" id="avaliacoes-publicadas" role="region" aria-label="Destaques de avaliações">
+      <div class="review-card">
         <p class="text">"Quero deixar registrado o quanto fiquei encantada com o atendimento da Tay Podologia e Estética. Um trabalho simplesmente impecável! Minhas unhas em gel ficaram perfeitas, com acabamento delicado e de alta qualidade. Além disso, o profissionalismo da Tay, o carinho e a atenção durante todo o atendimento são realmente inigualáveis. Uma experiência maravilhosa do início ao fim!"</p>
         <div class="review-who">
-          <div class="review-avatar"><img src="https://lh3.googleusercontent.com/a-/ALV-UjVKqgXDXFk1-LUUEcoTWnMoymCKU3jM8O4D2-XeX9egJwiaRgM=w36-h36-p-rp-mo-br100"/></div>
-          <div><div class="review-name">Diana Samora</div><div class="review-service"><div class="stars">
+          <div class="review-avatar"><img alt="" decoding="async" loading="lazy" src="https://lh3.googleusercontent.com/a-/ALV-UjVKqgXDXFk1-LUUEcoTWnMoymCKU3jM8O4D2-XeX9egJwiaRgM=w36-h36-p-rp-mo-br100"/></div>
+          <div><div class="review-name">Diana Samora</div><div class="review-service"><div class="stars" role="img" aria-label="Avaliação de 5 estrelas">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
@@ -271,11 +274,11 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
         </div></div></div>
         </div>
       </div>
-      <div class="review-card" data-reveal>
+      <div class="review-card">
         <p class="text">"Sou suspeita pra falar, pois eu me sinto mais que cliente, me sinto amiga das meninas! O ambiente é leve, a gente brinca, conversa. E com relação as unhas, as meninas são muito técnicas… não tenho o que reclamar."</p>
         <div class="review-who">
-          <div class="review-avatar"><img src="https://lh3.googleusercontent.com/a-/ALV-UjWnDdlbzWtPtfY4oTS3cvAHftmBoYC2VUH4uOtVhVzwamflNPk=w36-h36-p-rp-mo-br100"/></div>
-          <div><div class="review-name">Lidiany Goes</div><div class="review-service"><div class="stars">
+          <div class="review-avatar"><img alt="" decoding="async" loading="lazy" src="https://lh3.googleusercontent.com/a-/ALV-UjWnDdlbzWtPtfY4oTS3cvAHftmBoYC2VUH4uOtVhVzwamflNPk=w36-h36-p-rp-mo-br100"/></div>
+          <div><div class="review-name">Lidiany Goes</div><div class="review-service"><div class="stars" role="img" aria-label="Avaliação de 5 estrelas">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z"/></svg>
@@ -284,6 +287,11 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
         </div></div></div>
         </div>
       </div>
+    </div>
+    <div class="avaliacoes-controles" id="avaliacoes-controles" role="group" aria-label="Controles das avaliações" hidden>
+      <button type="button" data-carrossel-anterior aria-controls="avaliacoes-publicadas" aria-label="Avaliação anterior"><span aria-hidden="true">‹</span></button>
+      <button type="button" data-carrossel-pausa aria-controls="avaliacoes-publicadas">Pausar</button>
+      <button type="button" data-carrossel-proximo aria-controls="avaliacoes-publicadas" aria-label="Próxima avaliação"><span aria-hidden="true">›</span></button>
     </div>
   </div>
 </section>
