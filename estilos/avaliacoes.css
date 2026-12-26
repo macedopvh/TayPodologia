@@ -1,0 +1,40 @@
+/* A mesma linguagem visual e interação dos carrosséis de equipe e coworking. */
+#avaliacoes .reviews-destaques {
+  color: var(--gray-600); font-size: 13px; line-height: 1.5;
+  margin: -18px 0 20px;
+}
+#avaliacoes .reviews-grid.reviews-trilho {
+  --review-gap: clamp(14px, 2vw, 22px);
+  --review-cols: 1;
+  position: relative; display: flex; align-items: stretch; justify-content: safe center;
+  max-width: 480px; width: 100%; min-width: 0; margin-inline: auto;
+  gap: var(--review-gap); overflow-x: auto; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+}
+#avaliacoes .reviews-trilho::-webkit-scrollbar { display:none; }
+@media (min-width: 901px) {
+  #avaliacoes .reviews-grid.reviews-trilho { --review-cols: 2; max-width: 860px; }
+}
+#avaliacoes .reviews-trilho > .review-card {
+  flex: 0 0 calc((100% - (var(--review-cols) - 1) * var(--review-gap)) / var(--review-cols));
+  min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; scroll-snap-align: start;
+  display: flex; flex-direction: column;
+}
+#avaliacoes .review-card .text { white-space: pre-wrap; }
+#avaliacoes .review-who { margin-top: auto; }
+#avaliacoes .review-stars-text { color: var(--wine, #5c1524); font-size: 17px; letter-spacing: 2px; }
+#avaliacoes .review-data { display: block; font-size: 11px; color: var(--gray-600); margin-top: 3px; }
+#avaliacoes .avaliacoes-controles {
+  display:flex; align-items:center; justify-content:center; gap:10px; margin-top:18px;
+}
+#avaliacoes .avaliacoes-controles[hidden] { display:none; }
+#avaliacoes .avaliacoes-controles button {
+  min-width:44px; min-height:44px; border:1px solid var(--wine,#5c1524); border-radius:999px;
+  background:transparent; color:var(--wine,#5c1524); cursor:pointer; font:700 13px Manrope,sans-serif;
+}
+#avaliacoes .avaliacoes-controles button:hover { background:var(--wine,#5c1524); color:white; }
+#avaliacoes .avaliacoes-controles button:focus-visible, #avaliacoes .reviews-trilho:focus-visible {
+  outline:2px solid var(--wine,#5c1524); outline-offset:3px;
+}
+#avaliacoes .avaliacoes-controles button[data-carrossel-pausa] { padding-inline:16px; }
+#avaliacoes .avaliacoes-controles button span { display:block; font-size:23px; line-height:1; }
