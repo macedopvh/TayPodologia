@@ -4,6 +4,7 @@ Candidata restrita à revisão. Não contém integração Google, credenciais, n
 avaliações de clientes nem dados simulados nos componentes públicos.
 
 ## O que muda
+- Layout aprovado em 29/12: três cartões por vez no desktop (1024px+), dois no tablet (700–1023px) e um no celular. A meta é pelo menos cinco avaliações reais quando a fonte autorizada estiver disponível; sem avaliações suficientes, não duplicar nem inventar depoimentos.
 - Mantém os dois destaques editoriais existentes e seus textos/autoria intactos.
 - Identifica-os como destaques de cinco estrelas, e não como média, amostra
   representativa ou total de avaliações; link para todas as avaliações.
@@ -56,9 +57,9 @@ depoimento real):
 1. Desligado: carregar página; somente os dois destaques existentes, link de
    todas as avaliações e nenhuma chamada à API Google.
 2. 0 avaliações da fonte: fallback editorial; 1 avaliação: sem controles;
-   2: rolar em mobile, V1 de desktop sem controles se ambas couberem;
-   5: rolar nos dois tamanhos, sem repetição semântica das cópias.
-3. 375/390/768/1366 px: sem rolagem lateral da página, textos completos,
+   2: rolar em mobile, sem controles se ambas couberem em tablet/desktop;
+   5: rolar em todos os tamanhos, com 3 colunas em desktop, sem repetição semântica das cópias.
+3. 375/390/768/1024/1366 px: sem rolagem lateral da página, textos completos,
    foco visível e arraste/toque, anterior e próximo por teclado.
 4. Avanço automático durante visibilidade; suspenso ao perder visibilidade,
    com mouse, foco, toque e botão Pausar; movimento reduzido inicia pausado.
