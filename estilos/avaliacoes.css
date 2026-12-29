@@ -12,8 +12,11 @@
   overscroll-behavior-x: contain; scrollbar-width: none;
 }
 #avaliacoes .reviews-trilho::-webkit-scrollbar { display:none; }
-@media (min-width: 901px) {
+@media (min-width: 700px) {
   #avaliacoes .reviews-grid.reviews-trilho { --review-cols: 2; max-width: 860px; }
+}
+@media (min-width: 1024px) {
+  #avaliacoes .reviews-grid.reviews-trilho { --review-cols: 3; max-width: 1120px; }
 }
 #avaliacoes .reviews-trilho > .review-card {
   flex: 0 0 calc((100% - (var(--review-cols) - 1) * var(--review-gap)) / var(--review-cols));
