@@ -1,4 +1,4 @@
-import { agoraEmPortoVelho } from './validacao.mjs';
+import { agoraEmPortoVelho, emRecesso } from './validacao.mjs';
 
 export const SERVICOS_PUBLICOS = Object.freeze([
   'Podologia', 'Manicure', 'Pedicure', 'Spa dos pés', 'Esmaltação simples',
@@ -12,7 +12,7 @@ const ord = (a,b) => a<b?-1:a>b?1:0;
 const comparar = (a,b) => ord(a.hora,b.hora)||ord(a.formato,b.formato);
 
 export function consultaHorasValida(dia, servicos, agora = agoraEmPortoVelho()) {
-  if(typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia))return false;
+  if(emRecesso(dia) || typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia))return false;
   const t = Date.parse(dia+'T00:00:00Z'), start = Date.parse(agora.data+'T00:00:00Z');
   return Number.isFinite(t) && new Date(t).toISOString().slice(0,10)===dia &&
     t>=start && t-start<=30*86400000 && Array.isArray(servicos) && servicos.length>0 &&

@@ -128,7 +128,7 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 </header>
 
 <main id="conteudo" class="tay-home" tabindex="-1">
-<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Podologia em Porto Velho</div><h1>Cuidado que começa pelos pés.</h1><p class="lead">Podologia, manicure, pedicure e cuidados com as unhas, com atendimento acolhedor em Porto Velho. O espaço reúne também profissionais independentes de beleza.</p><a class="btn btn-whatsapp" href="pre-agendamento/" aria-describedby="tay-confirmacao">Pré-agendar</a><p id="tay-confirmacao" class="tay-booking-note">Envie seu pedido pelo WhatsApp. A recepção confirma o horário com você.</p><a class="hero-explorar" href="#servicos">Conheça nossos serviços <span aria-hidden="true">↓</span></a><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="/images/tay-hero-1122-v1.webp" srcset="/images/tay-hero-600-v1.webp 600w, /images/tay-hero-1122-v1.webp 1122w" sizes="(max-width: 900px) 88vw, 42vw" width="1122" height="1402" fetchpriority="high" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">TAY · Cuidado que começa pelos pés</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
+<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Podologia em Porto Velho</div><h1>Cuidado que começa pelos pés.</h1><p class="lead">Podologia, manicure, pedicure e cuidados com as unhas, com atendimento acolhedor em Porto Velho. O espaço reúne também profissionais independentes de beleza.</p><a class="btn btn-whatsapp" href="pre-agendamento/" aria-describedby="tay-confirmacao">Pré-agendar</a><p id="tay-confirmacao" class="tay-booking-note">Envie seu pedido pelo WhatsApp. A recepção confirma o horário com você.</p><a class="hero-explorar" href="#servicos">Conheça nossos serviços <span aria-hidden="true">↓</span></a><p class="hours" data-recesso hidden style="color:#540114;background:#f5f4f0;border-left:3px solid #e5bc76;padding:10px">Recesso de 31/12 a 10/01. Voltamos em 11/01/2027. Já pode solicitar seu horário para janeiro.</p><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="/images/tay-hero-1122-v1.webp" srcset="/images/tay-hero-600-v1.webp 600w, /images/tay-hero-1122-v1.webp 1122w" sizes="(max-width: 900px) 88vw, 42vw" width="1122" height="1402" fetchpriority="high" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">TAY · Cuidado que começa pelos pés</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
 
 <section id="servicos" aria-labelledby="servicos-titulo">
   <div class="container">
@@ -442,7 +442,7 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
           <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
           <div>
             <h4>Horário de atendimento</h4>
-            <p>Segunda a sexta, das 8h às 19h<br>Sábado, das 8h às 15h</p>
+            <p data-recesso hidden style="color:#540114;background:#f5f4f0;border-left:3px solid #e5bc76;padding:10px">Recesso de 31/12 a 10/01. Voltamos em 11/01/2027. Já pode solicitar seu horário para janeiro.</p><p>Segunda a sexta, das 8h às 19h<br>Sábado, das 8h às 15h</p>
           </div>
         </div>
         <div class="info-row">
@@ -743,6 +743,16 @@ if(hero&&principal){
  }
 }
 
+</script>
+<script type="module">
+import { agoraEmPortoVelho, retorno } from '/pre-agendamento/validacao.mjs';
+function mostrarRecesso() {
+  const encerrado = agoraEmPortoVelho().data >= retorno;
+  document.querySelectorAll('[data-recesso]').forEach(el => { el.style.display = encerrado ? 'none' : 'block'; el.hidden = encerrado; });
+}
+mostrarRecesso();
+window.addEventListener('pageshow', mostrarRecesso);
+document.addEventListener('visibilitychange', mostrarRecesso);
 </script>
 </body>
 </html>
