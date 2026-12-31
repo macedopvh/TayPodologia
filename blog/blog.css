@@ -17,9 +17,9 @@
 .blog-vitrine .blog-card h3{font-size:clamp(1rem,1.36vw,1.3rem)}
 .blog-card{position:relative;background:var(--panel);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;height:100%;display:flex;flex-direction:column;min-width:0}
 .blog-card:hover{box-shadow:var(--shadow-lg)}
-.blog-card-arte{aspect-ratio:16/9;width:100%;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 72% 16% in oklch,#832d40,var(--wine) 65%);color:#e3859a;overflow:hidden}
+.blog-card-arte{aspect-ratio:16/9;width:100%;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 72% 16%,#872940,var(--wine) 65%);color:#e7c981;overflow:hidden}
 .blog-card-arte>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.blog-card-arte>span{border:1px solid #e3859a94;padding:13px 19px;font:600 clamp(1.25rem,3vw,2rem)/1 Fraunces,Georgia,serif;letter-spacing:.1em}
+.blog-card-arte>span{border:1px solid #e7c98194;padding:13px 19px;font:600 clamp(1.25rem,3vw,2rem)/1 Fraunces,Georgia,serif;letter-spacing:.1em}
 .blog-card-conteudo{flex:1;display:flex;flex-direction:column;align-items:start;gap:9px;padding:clamp(15px,2vw,25px);overflow-wrap:anywhere}
 .blog-card :is(h2,h3){font-size:clamp(1.22rem,2.3vw,1.58rem);line-height:1.23}
 .blog-card :is(h2,h3) a::after{position:absolute;inset:0;content:''}
@@ -27,12 +27,12 @@
 .blog-card p{font-size:.93rem;line-height:1.55;color:var(--gray-600);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .blog-vitrine .blog-card p{font-size:clamp(.81rem,1vw,.93rem)}
 .blog-data{font-size:.82rem;font-weight:700;color:var(--gray-600)}
-.tay-blog{min-height:100svh;display:flex;flex-direction:column}
+.tay-blog{min-height:100vh;display:flex;flex-direction:column}
 #blog-conteudo{width:100%;flex:1;padding-top:calc(var(--header-height,82px) + clamp(30px,6vw,75px));padding-bottom:clamp(46px,7vw,95px)}
 .blog-abertura{border-bottom:1px solid var(--gray-300);padding-bottom:clamp(21px,5vw,40px);margin-bottom:clamp(18px,4vw,37px)}
 .blog-abertura h1,.blog-leitura h1,#blog-aviso-titulo{font-size:clamp(2.1rem,6.8vw,4.2rem);line-height:1.1;letter-spacing:-.035em;text-wrap:balance}
 .blog-abertura p{margin-top:14px;color:var(--gray-600);font-size:clamp(1rem,2.2vw,1.18rem);max-width:48ch}
-.blog-pular{position:fixed;left:14px;top:12px;z-index:1010;transform:translateY(-160%);background:#ffffff;color:var(--wine);padding:9px 13px;border-radius:7px}
+.blog-pular{position:fixed;left:14px;top:12px;z-index:1010;transform:translateY(-160%);background:#fff;color:var(--wine);padding:9px 13px;border-radius:7px}
 .blog-pular:focus{transform:none}
 .blog-voltar{display:flex;width:fit-content;align-items:center;gap:8px;min-height:44px;margin-inline-start:max(0px,calc((100% - 780px)/2));margin-bottom:20px;color:var(--wine);font-weight:800}
 .blog-voltar:hover{text-decoration:underline}
@@ -52,8 +52,8 @@
   border-inline-start:3px solid var(--gold);background:var(--panel);box-shadow:var(--shadow)}
 .blog-agendamento h2{font-size:clamp(1.25rem,2.5vw,1.68rem);line-height:1.2}
 .blog-agendamento p{color:var(--gray-600);margin-top:.45em;font-size:.92rem;line-height:1.55}
-.blog-agendamento .blog-agendamento-botao{min-height:44px;flex:none;background:var(--wine);color:#ffffff;padding-inline:18px}
-.blog-agendamento .blog-agendamento-botao:hover{background:#722537}
+.blog-agendamento .blog-agendamento-botao{min-height:44px;flex:none;background:var(--wine);color:#fff;padding-inline:18px}
+.blog-agendamento .blog-agendamento-botao:hover{background:#752236}
 @media(max-width:570px){.blog-agendamento{flex-direction:column;align-items:stretch;gap:13px}
   .blog-agendamento .blog-agendamento-botao{width:100%}}
 .blog-continue{border-top:1px solid var(--gray-300);margin-top:clamp(34px,7vw,68px);padding:clamp(27px,4vw,47px) 0 0}
@@ -81,4 +81,4 @@ nav.blog-paginacao{margin-top:clamp(25px,5vw,44px);display:flex;justify-content:
 }
 /* Preserve reduced motion and normal reading scroll even on desktop. */
 .tay-blog :focus-visible,.blog-vitrine :focus-visible{outline:2px solid var(--wine);outline-offset:3px}
-.tay-blog header :focus-visible,.tay-blog footer :focus-visible{outline-color:#ed96a9}
+.tay-blog header :focus-visible,.tay-blog footer :focus-visible{outline-color:#f1d892}

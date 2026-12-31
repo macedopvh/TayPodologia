@@ -6,9 +6,9 @@
 #coworking .people-copy h3,#coworking .people-copy p{overflow-wrap:anywhere}
 #coworking .parceiro-publico-acoes{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-top:8px}
 #coworking .parceiro-whatsapp-link,#coworking .parceiro-instagram-link{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:8px 11px;border-radius:10px;font-weight:700;font-size:.83rem;text-align:center;text-decoration:none}
-#coworking .parceiro-whatsapp-link{background:#5c1524;color:#ffffff}
-#coworking .parceiro-whatsapp-link:hover{background:#722537}
-#coworking .parceiro-instagram-link{color:#5c1524;border:1px solid #e6d9dc;overflow-wrap:anywhere}
+#coworking .parceiro-whatsapp-link{background:#5c1524;color:#fff}
+#coworking .parceiro-whatsapp-link:hover{background:#752236}
+#coworking .parceiro-instagram-link{color:#5c1524;border:1px solid #e7d8da;overflow-wrap:anywhere}
 #coworking .parceiro-instagram-link:hover{background:#f8f0f2}
 #coworking .parceiro-publico-acoes a:focus-visible{outline:2px solid #5c1524;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#coworking .people-photo img{transition:none}}
@@ -47,18 +47,18 @@
   min-width:44px;min-height:44px;border:1px solid var(--wine,#5c1524);border-radius:999px;
   background:transparent;color:var(--wine,#5c1524);cursor:pointer;font:700 13px Manrope,sans-serif
 }
-.coworking-controles button:hover{background:var(--wine,#5c1524);color:#ffffff}
+.coworking-controles button:hover{background:var(--wine,#5c1524);color:#fff}
 .coworking-controles button:focus-visible{outline:2px solid var(--wine,#5c1524);outline-offset:2px}
 .coworking-controles button[data-carrossel-pausa]{padding-inline:16px}
 .coworking-controles button span{display:block;font-size:23px;line-height:1}
 
 /* Relatório exclusivamente de homologação, ausente no DOM oficial. */
-.coworking-cliques-hml{margin:16px auto 0;padding:14px;background:#f7f2f3;border:1px dashed #b78b95;border-radius:10px;max-width:1080px;color:#4e262f;overflow-wrap:anywhere}
+.coworking-cliques-hml{margin:16px auto 0;padding:14px;background:#f7f2f2;border:1px dashed #b98990;border-radius:10px;max-width:1080px;color:#50242d;overflow-wrap:anywhere}
 .coworking-cliques-hml summary{font-weight:700;cursor:pointer}
 .coworking-cliques-hml p{font-size:.875rem;margin:.6rem 0}
 .coworking-cliques-status{font-weight:600}
 .coworking-cliques-tabela{width:100%;border-collapse:collapse;font-size:.8rem;text-align:left;table-layout:fixed}
-.coworking-cliques-tabela th,.coworking-cliques-tabela td{padding:6px 3px;border-bottom:1px solid #ddd1d3;vertical-align:top}
+.coworking-cliques-tabela th,.coworking-cliques-tabela td{padding:6px 3px;border-bottom:1px solid #ded0d2;vertical-align:top}
 .coworking-cliques-tabela th:last-child,.coworking-cliques-tabela td:last-child{width:3.7rem;text-align:right}
-.coworking-cliques-reset{margin:.8rem 0 0;padding:.55rem .75rem;border:1px solid #b78b95;border-radius:6px;background:#ffffff;color:#5c1524;cursor:pointer;font:inherit;font-size:.82rem}
+.coworking-cliques-reset{margin:.8rem 0 0;padding:.55rem .75rem;border:1px solid #b98990;border-radius:6px;background:#fff;color:#5c1524;cursor:pointer;font:inherit;font-size:.82rem}
 .coworking-cliques-reset:disabled{opacity:.55;cursor:default}

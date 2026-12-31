@@ -9,6 +9,7 @@
 <meta property="og:type" content="business.business">
 <meta property="og:title" content="Podologia em Porto Velho – RO | Tay Podologia e Estética">
 <meta property="og:description" content="Podologia, manicure, pedicure, unhas em gel e coworking de beleza em Porto Velho, Rondônia. Planeje sua visita, inclusive se você vem do Acre ou de outra cidade da região.">
+<meta property="og:image" content="images/logo.png">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary">
 
@@ -71,24 +72,24 @@
 .tay-fx-hero .founder-photo{isolation:isolate}
 .tay-fx-hero .founder-photo::before{
  content:"";position:absolute;z-index:-1;pointer-events:none;inset:12% 3% 4%;border-radius:50%;
- background:radial-gradient(ellipse in oklch,#e3648048 0%,#eaa5b52d 37%,transparent 73%);
+ background:radial-gradient(ellipse,#e9b95e48 0%,#edd5a22d 37%,transparent 73%);
  opacity:calc(.86 - var(--tay-p)*.48);
  transform:translate3d(calc(var(--tay-x) * -.8),calc(var(--tay-y) * -.6 + var(--tay-p)*20px),0) scale(calc(1 + var(--tay-p)*.1));
 }
 .tay-fx-hero .founder-photo::after{
  content:"";position:absolute;z-index:-1;pointer-events:none;inset:14% 11% 8%;border-radius:49% 49% 48% 48%;
- border:1px solid #91344c49;mask-image:linear-gradient(in oklch,#310b15 20%,#310b1588 48%,transparent 84%);
+ border:1px solid #a9832e49;mask-image:linear-gradient(#000 20%,#0008 48%,transparent 84%);
  transform:translate3d(calc(var(--tay-x) * -.55),calc(var(--tay-y) * -.55),0) rotate(-12deg);
  opacity:calc(1 - var(--tay-p)*.9)
 }
 .tay-fx-ready .tay-fx-hero .founder-photo img:not([hidden]){translate:var(--tay-x) calc(var(--tay-y) - var(--tay-p)*16px);scale:calc(1 - var(--tay-p)*.024);}
 .tay-fx-svc{--tay-line:0}
 .tay-fx-svc::after{
- content:"";position:absolute;inset:0 0 auto;height:2px;pointer-events:none;background:linear-gradient(90deg in oklch,transparent,#e36480 35%,#d65874 66%,transparent);
+ content:"";position:absolute;inset:0 0 auto;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#e9b95e 35%,#dca652 66%,transparent);
  transform:scaleX(var(--tay-line));transform-origin:left center;z-index:4;
 }
 .tay-fx-svc>img{transform:scale(var(--tay-photo,1));transform-origin:50% 51%;}
-.tay-home .tay-servicos-destaque article.tay-fx-svc{transition:none}
+.tay-home .tay-servicos-destaque article.tay-fx-svc{transition:box-shadow .3s ease}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.tay-fx-ready .tay-fx-svc:hover{box-shadow:0 17px 45px -25px #5c15246b}}
 @media(max-width:800px){
  .tay-fx-hero .founder-photo::before{inset:11% -6% 3%;}
@@ -99,7 +100,7 @@
 html:not(.tay-fx-ready) .tay-fx-hero .founder-photo::after,html:not(.tay-fx-ready) .tay-fx-svc::after{display:none}
 html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 .tay-booking-note{
- display:block;max-width:30ch;margin:.54rem 0 .13rem;color:#604c50;
+ display:block;max-width:30ch;margin:.54rem 0 .13rem;color:#614b50;
  font:600 .77rem/1.45 Manrope,system-ui,sans-serif;
 }
 @media(max-width:800px){.tay-booking-note{margin-inline:auto;}}
@@ -109,11 +110,6 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 <link rel="stylesheet" href="/estilos/seo-editorial.css">
 <link rel="stylesheet" href="/estilos/avaliacoes.css?v=2">
 <script type="module" src="/scripts/avaliacoes-site.mjs?v=1"></script>
-<meta property="og:image" content="https://taypodologia-git-rece-5f4018-cristianomendes1989-4608s-projects.vercel.app/images/tay-capa.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tay Podologia e Estética em Porto Velho">
-<link rel="stylesheet" href="/estilos/refino.css">
 </head>
 <body class="tay-home-page">
 <a class="tay-pular" href="#conteudo">Ir para o conteúdo</a>
@@ -134,7 +130,7 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
 </header>
 
 <main id="conteudo" class="tay-home" tabindex="-1">
-<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Podologia em Porto Velho</div><h1>Cuidado que começa pelos pés.</h1><p class="lead">Podologia, manicure, pedicure e cuidados com as unhas, com atendimento acolhedor em Porto Velho. O espaço reúne também profissionais independentes de beleza.</p><a class="btn btn-whatsapp" href="pre-agendamento/" aria-describedby="tay-confirmacao">Pré-agendar</a><p id="tay-confirmacao" class="tay-booking-note">Envie seu pedido pelo WhatsApp. A recepção confirma o horário com você.</p><a class="hero-explorar" href="#servicos">Conheça nossos serviços <span aria-hidden="true">↓</span></a><p class="hours" data-recesso hidden style="color:#510416;background:#f5f0f1;border-left:3px solid #973a52;padding:10px">Recesso de 31 de dezembro de 2026 a 10 de janeiro de 2027. Voltamos na segunda-feira, 11 de janeiro, às 8h. Já pode solicitar seu horário para janeiro.</p><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="/images/tay-hero-1122-v1.webp" srcset="/images/tay-hero-600-v1.webp 600w, /images/tay-hero-1122-v1.webp 1122w" sizes="(max-width: 900px) 88vw, 42vw" width="1122" height="1402" fetchpriority="high" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">TAY · Cuidado que começa pelos pés</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
+<section class="hero" id="topo"><div class="container editorial"><div><div class="eyebrow">Podologia em Porto Velho</div><h1>Cuidado que começa pelos pés.</h1><p class="lead">Podologia, manicure, pedicure e cuidados com as unhas, com atendimento acolhedor em Porto Velho. O espaço reúne também profissionais independentes de beleza.</p><a class="btn btn-whatsapp" href="pre-agendamento/" aria-describedby="tay-confirmacao">Pré-agendar</a><p id="tay-confirmacao" class="tay-booking-note">Envie seu pedido pelo WhatsApp. A recepção confirma o horário com você.</p><a class="hero-explorar" href="#servicos">Conheça nossos serviços <span aria-hidden="true">↓</span></a><p class="hours">Segunda a sexta: 8h às 19h<br>Sábado: 8h às 15h</p></div><div class="founder-photo"><img src="/images/tay-hero-1122-v1.webp" srcset="/images/tay-hero-600-v1.webp 600w, /images/tay-hero-1122-v1.webp 1122w" sizes="(max-width: 900px) 88vw, 42vw" width="1122" height="1402" fetchpriority="high" alt="Taynane Oliveira Morais" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div hidden class="photo-note">TAY · Cuidado que começa pelos pés</div></div><div class="founder-copy"><div class="eyebrow">Conheça a Tay</div><h2>Taynane Oliveira Morais</h2><p>Fundadora da Tay Podologia &amp; Estética</p><strong>15+</strong><p>Anos de experiência em cuidados com mãos e pés, com especialização em Podologia e Nail Design.</p></div></div></section>
 
 <section id="servicos" aria-labelledby="servicos-titulo">
   <div class="container">
@@ -454,7 +450,7 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
           <div class="ic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
           <div>
             <h4>Horário de atendimento</h4>
-            <p data-recesso hidden style="color:#510416;background:#f5f0f1;border-left:3px solid #973a52;padding:10px">Recesso de 31 de dezembro de 2026 a 10 de janeiro de 2027. Voltamos na segunda-feira, 11 de janeiro, às 8h. Já pode solicitar seu horário para janeiro.</p><p>Segunda a sexta, das 8h às 19h<br>Sábado, das 8h às 15h</p>
+            <p>Segunda a sexta, das 8h às 19h<br>Sábado, das 8h às 15h</p>
           </div>
         </div>
         <div class="info-row">
@@ -481,7 +477,7 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
       <div><h3 id="faq-duvidas-titulo">Ainda ficou com dúvida?</h3><p>Converse com a recepção da TAY.</p></div>
       <a class="btn faq-duvidas-botao" data-tay-duvidas href="https://wa.me/5569999993889" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true"><path d="M20.4 11.7a8.4 8.4 0 0 1-12.6 7.3L4 20l1.1-3.6a8.4 8.4 0 1 1 15.3-4.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7.6c-.8 0-1.4.8-1.4 1.7 0 2.8 3.5 6.1 6.4 6.1.9 0 1.6-.5 1.8-1.2.1-.3 0-.6-.3-.7l-1.6-.8c-.3-.2-.5-.1-.7.1l-.5.6c-1.3-.5-2.4-1.5-2.9-2.7l.5-.6c.2-.2.2-.4.1-.7l-.7-1.5c-.1-.2-.4-.3-.7-.3Z" fill="currentColor"/></svg>
-        Falar pelo WhatsApp
+        Fale com a gente pelo WhatsApp
       </a>
     </div>
   </div>
@@ -568,13 +564,15 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
     },{threshold:0,rootMargin:'0px 0px 0px 0px'});
     elements.forEach(el=>{
       el.setAttribute('data-reveal','');
+      const siblings=el.parentElement.children;
+      if(el.matches('.editorial-tile,.people-card,.diff-card,.review-card'))el.style.setProperty('--reveal-delay',Math.min(Array.prototype.indexOf.call(siblings,el),3)*65+'ms');
       observer.observe(el);
     });
     document.documentElement.classList.add('tay-motion');
   })();
 
   window.addEventListener('scroll', ()=>{
-    document.querySelector('header').style.boxShadow = window.scrollY > 20 ? '0 8px 20px -14px rgba(56,11,24,0.3)' : 'none';
+    document.querySelector('header').style.boxShadow = window.scrollY > 20 ? '0 8px 20px -14px rgba(32,25,26,0.3)' : 'none';
   });
 
   /* As fotos mudam só quando o bloco está visível e podem ser pausadas. */
@@ -600,17 +598,11 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
       dotsWrap.appendChild(b);
       return b;
     });
-    const labels=captions.map(text=>{
-      const label=document.createElement('span');
-      label.textContent=text;
-      return label;
-    });
-    titleEl.replaceChildren(...labels);
     function goTo(i){
       current=(i+slides.length)%slides.length;
       slides.forEach((s,j)=>{s.classList.toggle('active',j===current);s.setAttribute('aria-hidden',String(j!==current));});
       dots.forEach((b,j)=>{b.classList.toggle('active',j===current);b.setAttribute('aria-pressed',String(j===current));});
-      labels.forEach((label,j)=>label.setAttribute('aria-hidden',String(j!==current)));
+      titleEl.textContent=captions[current];
       resetTimer();
     }
     function atualizarPausa(){
@@ -636,8 +628,8 @@ html:not(.tay-fx-ready) .tay-fx-svc>img{transform:none}
     const prev = document.querySelector('.amb-prev');
     const next = document.querySelector('.amb-next');
     if(!track || !prev || !next) return;
-    prev.addEventListener('click', ()=> track.scrollBy({left: -track.clientWidth, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
-    next.addEventListener('click', ()=> track.scrollBy({left: track.clientWidth, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+    prev.addEventListener('click', ()=> track.scrollBy({left: -track.clientWidth, behavior:'smooth'}));
+    next.addEventListener('click', ()=> track.scrollBy({left: track.clientWidth, behavior:'smooth'}));
   })();
 
   /* ---------- PWA: service worker + install banner ---------- */
@@ -743,19 +735,22 @@ if(hero&&principal){
  hero.addEventListener('pointerleave',()=>{x=0;y=0;pedir()},{passive:true});
  // Animação de entrada independente: não atrasa nem esconde texto ou botão.
  const curva='cubic-bezier(.2,.74,.25,1)';
- animar(hero.querySelector('.editorial'),[{transform:'translateY(10px)',opacity:.75},{transform:'translateY(0)',opacity:1}],{duration:460,easing:curva});
+ const elementos=[...hero.querySelectorAll('.editorial>div:first-child :is(.eyebrow,h1,.lead)')];
+ for(const [i,el] of elementos.entries()) animar(el,[{transform:'translateY(13px)',opacity:.58},{transform:'translateY(0)',opacity:1}],{duration:520,delay:i*80,easing:curva});
+ animar(hero.querySelector('.founder-photo'),[{translate:'0 12px',opacity:.7},{translate:'0 0',opacity:1}],{duration:690,easing:curva});
+ if('IntersectionObserver' in window){
+  const observador=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue;
+    observador.unobserve(target);
+    animar(target,[{translate:'0 12px',opacity:.79},{translate:'0 0',opacity:1}],{duration:460,easing:curva});
+   }
+  },{threshold:.20});
+  const observar=()=>document.querySelectorAll('.tay-home :is(.tay-servicos-destaque article,.people-grid>article,.blog-card,.location-card,.tay-beleza-card)').forEach(e=>{if(e.dataset.tayMotionSeen)return;e.dataset.tayMotionSeen='1';observador.observe(e)});
+  observar();document.addEventListener('tay:secoes-publicas',observar);
+ }
 }
 
-</script>
-<script type="module">
-import { agoraEmPortoVelho, retorno } from '/pre-agendamento/validacao.mjs';
-function mostrarRecesso() {
-  const encerrado = agoraEmPortoVelho().data >= retorno;
-  document.querySelectorAll('[data-recesso]').forEach(el => { el.style.display = encerrado ? 'none' : 'block'; el.hidden = encerrado; });
-}
-mostrarRecesso();
-window.addEventListener('pageshow', mostrarRecesso);
-document.addEventListener('visibilitychange', mostrarRecesso);
 </script>
 </body>
 </html>
