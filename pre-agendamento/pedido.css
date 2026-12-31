@@ -1,12 +1,12 @@
-:root,:host{--bordo:#5c1524;--gelo:#faf7f5;--recoreco:#cfc9c5;--ouro:#a47738;--texto:#35262a;--papel:#fff;--dica:#5c4a50;color-scheme:light}
+:root,:host{--bordo:#5c1524;--gelo:#faf5f6;--recoreco:#cfc5c7;--ouro:#a03c53;--texto:#34272a;--papel:#ffffff;--dica:#5b4b4e;color-scheme:light}
 *,*::before,*::after{box-sizing:border-box}
 body,:host{margin:0;background:var(--gelo);color:var(--texto);font:1rem/1.42 Manrope,system-ui,sans-serif}
 :host{display:block}
 .wrap{width:min(760px,calc(100% - 32px));margin-inline:auto}
-.topo{background:var(--bordo);color:#fff}
+.topo{background:var(--bordo);color:#ffffff}
 .topo-inner{display:flex;justify-content:space-between;align-items:center;min-height:60px;gap:8px}
 .marca{display:inline-flex;align-items:center;text-decoration:none}
-.voltar{color:#fff;white-space:nowrap;font-size:.9rem;padding-block:10px}
+.voltar{color:#ffffff;white-space:nowrap;font-size:.9rem;padding-block:10px}
 main{padding-block:18px 24px}
 h1{margin:0 0 3px;color:var(--bordo);font:700 clamp(1.8rem,6vw,2.5rem)/1.12 Fraunces,Georgia,serif}
 .introducao>p{margin:0 0 12px;color:var(--dica)}
@@ -14,25 +14,25 @@ fieldset{min-inline-size:0;margin:0 0 10px;padding:6px 10px 10px;border:1px soli
 legend{padding:0 5px;color:var(--bordo);font-weight:750}
 legend span{font-size:.84rem;font-weight:400;color:var(--dica)}
 .dica{font-size:.85rem;color:var(--dica);margin:.35rem 0}
-summary{min-height:44px;padding:10px;border:1px solid #aa9da2;border-radius:7px;cursor:pointer;color:var(--bordo);font-weight:700}
+summary{min-height:44px;padding:10px;border:1px solid #a99ea0;border-radius:7px;cursor:pointer;color:var(--bordo);font-weight:700}
 summary span{margin-inline-start:5px}
 details[open] .dica{margin:7px 4px 2px}
 .servicos,.preferencias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
 .servicos label{display:flex;align-items:center;gap:7px;padding:5px 4px;min-height:44px;border-radius:6px;cursor:pointer;font-size:.95rem}
-.servicos label:has(input:checked){background:#f5e8ed}
+.servicos label:has(input:checked){background:#f4e9eb}
 input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(--bordo)}
 .preferencias{grid-template-columns:1.15fr 1fr 1fr}
 .preferencias label{min-width:0;font-weight:700;color:var(--bordo);font-size:.88rem}
-.preferencias input,.preferencias select{display:block;width:100%;min-width:0;min-height:44px;margin-top:3px;border:1px solid #aa9da2;border-radius:7px;background:#fff;color:var(--texto);padding:6px;font:400 1rem Manrope,system-ui,sans-serif}
-.confirmacao{border-inline-start:3px solid var(--ouro);background:#f4ebe3;border-radius:6px;padding:8px 10px;font-size:.88rem}
+.preferencias input,.preferencias select{display:block;width:100%;min-width:0;min-height:44px;margin-top:3px;border:1px solid #a99ea0;border-radius:7px;background:#ffffff;color:var(--texto);padding:6px;font:400 1rem Manrope,system-ui,sans-serif}
+.confirmacao{border-inline-start:3px solid var(--ouro);background:#f3e4e7;border-radius:6px;padding:8px 10px;font-size:.88rem}
 .confirmacao strong{color:var(--bordo)}
 .confirmacao p{margin:0}
-#abrir-whatsapp{margin-top:10px;width:100%;min-height:48px;border:0;border-radius:8px;background:var(--bordo);color:#fff;font:750 1rem Manrope,system-ui,sans-serif;padding:9px;cursor:pointer}
-#abrir-whatsapp:hover{background:#731e33}
+#abrir-whatsapp{margin-top:10px;width:100%;min-height:48px;border:0;border-radius:8px;background:var(--bordo);color:#ffffff;font:750 1rem Manrope,system-ui,sans-serif;padding:9px;cursor:pointer}
+#abrir-whatsapp:hover{background:#702133}
 .fechar-servicos{display:block;margin:4px 0 0 auto;min-height:44px;border:1px solid var(--recoreco);border-radius:7px;background:var(--gelo);padding:8px;color:var(--bordo);font:700 .88rem Manrope,system-ui,sans-serif;cursor:pointer}
 .fechar-servicos[hidden]{display:none}
-:focus-visible{outline:3px solid #af7536;outline-offset:2px}
-.erro{color:#982242;font-weight:700;font-size:.88rem;margin:6px 0 0}
+:focus-visible{outline:3px solid #8a3148;outline-offset:2px}
+.erro{color:#93273f;font-weight:700;font-size:.88rem;margin:6px 0 0}
 .nota-envio{text-align:center}
 @media(max-width:520px){.preferencias{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.profissional{grid-column:1/-1}}
 @media(max-width:300px){.preferencias,.servicos{grid-template-columns:1fr}}
@@ -46,9 +46,9 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .grupo-titulo{margin:6px 0 1px;color:var(--bordo);font-size:.82rem;font-weight:800}
 .servico-podologia+.catalogo-grupo{border-top:1px solid var(--recoreco);margin-top:6px;padding-top:3px}
 .servico-podologia{grid-template-columns:minmax(0,1fr)}
-.servicos .servico-com-foto{display:grid;grid-template-columns:18px 56px minmax(0,1fr);gap:8px;align-items:center;padding:6px;min-height:64px;border:1px solid #e7dcd8;border-radius:9px;background:#fff}
-.servicos .servico-com-foto:has(input:checked){border-color:var(--bordo);background:#f5e8ed}
-.servicos .servico-com-foto:hover{border-color:#a47738}
+.servicos .servico-com-foto{display:grid;grid-template-columns:18px 56px minmax(0,1fr);gap:8px;align-items:center;padding:6px;min-height:64px;border:1px solid #e6d9dc;border-radius:9px;background:#ffffff}
+.servicos .servico-com-foto:has(input:checked){border-color:var(--bordo);background:#f4e9eb}
+.servicos .servico-com-foto:hover{border-color:#a03c53}
 .servico-com-foto img{display:block;width:100%;height:52px;object-fit:cover;object-position:55% 48%;border-radius:5px;background:var(--gelo)}
 .servico-pedicure img{object-position:45% 59%}
 .servico-texto{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere}
@@ -65,7 +65,7 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .dados-pedido .pedido-terceiro{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
 .dados-pedido .pedido-terceiro input{width:18px;height:18px;min-height:0;margin:0;padding:0}
 .dados-pedido [hidden]{display:none}
-.preferencias input[aria-invalid=true]{border-color:#982242}
+.preferencias input[aria-invalid=true]{border-color:#93273f}
 
 @media(max-width:300px){.preferencias{grid-template-columns:minmax(0,1fr)}}
 
@@ -75,7 +75,7 @@ input[type=checkbox]{margin:0;height:18px;width:18px;flex:none;accent-color:var(
 .grupo-cabecalho{display:flex;align-items:center;gap:8px;margin:0 0 5px}
 .grupo-cabecalho img{width:48px;height:40px;object-fit:cover;border-radius:6px;display:block}
 .grupo-cabecalho .grupo-titulo{margin:0;font-size:.88rem}
-.catalogo-lista label,.servicos .servico-avulso{padding-inline:8px;border:1px solid #e7dcd8;border-radius:7px;line-height:1.25;font-size:.87rem}
+.catalogo-lista label,.servicos .servico-avulso{padding-inline:8px;border:1px solid #e6d9dc;border-radius:7px;line-height:1.25;font-size:.87rem}
 @media(max-width:520px){.catalogo-lista{grid-template-columns:minmax(0,1fr)}}
 
 .consulta-horarios{grid-column:1/-1;display:grid;gap:5px;background:var(--gelo);border:1px solid var(--recoreco);border-radius:9px;padding:8px 10px;min-width:0}

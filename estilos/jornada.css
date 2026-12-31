@@ -1,10 +1,10 @@
 /* Hierarquia editorial da TAY. Não altera os módulos de agenda ou gestão. */
-.tay-home{--tay-marfim:#fbf9f5;--tay-rosa:#f5edeb;--tay-grafite:#38292c}
+.tay-home{--tay-marfim:#fbf5f6;--tay-rosa:#f5ebed;--tay-grafite:#372a2d}
 .tay-home > section:not(#topo){padding-block:clamp(46px,6.3vw,96px)}
 .tay-home .section-head{margin-bottom:clamp(22px,3.2vw,44px)}
 .tay-home h1,.tay-home h2{text-wrap:balance}
 .tay-home a:focus-visible,.tay-home button:focus-visible,.tay-home summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-.tay-pular{position:fixed;top:8px;left:12px;z-index:1600;clip-path:inset(100%);padding:12px 16px;background:#fff;color:var(--wine);border-radius:7px;font-weight:800}
+.tay-pular{position:fixed;top:8px;left:12px;z-index:1600;clip-path:inset(100%);padding:12px 16px;background:#ffffff;color:var(--wine);border-radius:7px;font-weight:800}
 .tay-pular:focus{clip-path:none}
 header #main-nav a:not([hidden]){opacity:.92}
 header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underline-offset:.4em}
@@ -25,33 +25,33 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .hero-explorar span{padding-inline-start:3px}
 .tay-home #topo .lead{max-width:31ch}
 @media (max-width:800px){.tay-home #topo .lead{margin-inline:auto}.hero-explorar{margin-inline:auto}}
-.tay-link-texto{display:inline-flex;gap:7px;align-items:center;font-size:14px;font-weight:800;color:var(--wine);text-decoration:underline;text-decoration-color:#a9832e88;text-underline-offset:4px}
+.tay-link-texto{display:inline-flex;gap:7px;align-items:center;font-size:14px;font-weight:800;color:var(--wine);text-decoration:underline;text-decoration-color:#91344c88;text-underline-offset:4px}
 .tay-link-texto[hidden]{display:none}
 .tay-link-texto:hover{text-decoration-color:currentColor}
 .tay-home #servicos{background:var(--tay-marfim)}
 .tay-servicos-destaque{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(14px,2vw,28px)}
-.tay-servicos-destaque article{min-width:0;position:relative;overflow:hidden;border-radius:clamp(14px,1.7vw,24px);display:flex;flex-direction:column;border:var(--border);background:#fff}
+.tay-servicos-destaque article{min-width:0;position:relative;overflow:hidden;border-radius:clamp(14px,1.7vw,24px);display:flex;flex-direction:column;border:var(--border);background:#ffffff}
 .tay-servicos-destaque article>img{width:100%;height:clamp(166px,23vw,315px);object-fit:cover;object-position:center 52%}
-.tay-servicos-destaque .tay-servico-principal{background:var(--wine);color:#fffdf8;border:0;box-shadow:0 18px 40px -28px #5c152465}
+.tay-servicos-destaque .tay-servico-principal{background:var(--wine);color:#fff8fa;border:0;box-shadow:0 18px 40px -28px #5c152465}
 .tay-servico-principal img{object-position:center 56%}
-.tay-servico-principal h3{color:#fffdf8}
-.tay-servico-principal .tay-link-texto{color:#fffdf8;text-decoration-color:#e6cd91}
-.tay-servico-principal .btn-gold,.tay-home .location-card .btn-gold,.tay-home .final-cta .btn-gold{background:#e6cd91;color:#382316}
-.tay-servico-principal .btn-gold:hover,.tay-home .location-card .btn-gold:hover,.tay-home .final-cta .btn-gold:hover{background:#f0dfa6}
+.tay-servico-principal h3{color:#fff8fa}
+.tay-servico-principal .tay-link-texto{color:#fff8fa;text-decoration-color:#f4d4dc}
+.tay-servico-principal .btn-gold,.tay-home .location-card .btn-gold,.tay-home .final-cta .btn-gold{background:#f4d4dc;color:#37171e}
+.tay-servico-principal .btn-gold:hover,.tay-home .location-card .btn-gold:hover,.tay-home .final-cta .btn-gold:hover{background:#fbe7ed}
 .tay-servico-info{padding:clamp(17px,2.4vw,36px);flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
 .tay-servico-info h3{font-size:clamp(25px,3.1vw,46px);line-height:1.08}
 .tay-servico-maos .tay-servico-info h3{font-size:clamp(25px,2.7vw,39px)}
 .tay-servico-info p{font-size:clamp(14px,1.16vw,17px);line-height:1.6}
-.tay-servico-tag{color:#f3dfaf;font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.13em}
+.tay-servico-tag{color:#f0b2c0;font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.13em}
 .tay-servico-acoes,.tay-sobre-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 17px}
 .tay-servico-acoes{padding-top:9px;margin-top:auto}
-.tay-servico-acoes .btn{min-height:44px;padding:10px clamp(14px,1.65vw,24px);white-space:normal;text-align:center}
+.tay-servico-acoes .btn{min-height:44px;padding:10px clamp(14px,1.65vw,24px);white-space:nowrap;text-align:center}
 .tay-beleza{margin-top:clamp(30px,5vw,68px);padding-top:clamp(20px,2.65vw,36px);border-top:1px solid var(--gray-300)}
 .tay-beleza-topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
 .tay-beleza-topo .eyebrow{margin-bottom:8px}
 .tay-beleza-topo h3{font-size:clamp(24px,2.55vw,39px)}
 .tay-beleza-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.5vw,20px)}
-.tay-beleza-card{min-width:0;padding:0;background:#fff;border:var(--border);border-radius:14px;overflow:hidden}
+.tay-beleza-card{min-width:0;padding:0;background:#ffffff;border:var(--border);border-radius:14px;overflow:hidden}
 .tay-beleza-card>a{display:flex;height:100%;flex-direction:column}
 .tay-beleza-card>a:focus-visible{outline-offset:-3px}
 .tay-beleza-card img{width:100%;aspect-ratio:16/10;object-fit:cover}
@@ -72,14 +72,14 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .tay-home #equipe{background:var(--tay-marfim)}
 .tay-home #diferenciais{background:var(--tay-rosa);color:var(--tay-grafite);padding-block:clamp(34px,4.7vw,70px)}
 .tay-home #diferenciais .section-head h2{color:var(--wine)}
-.tay-home #diferenciais .section-head .eyebrow{color:#795818}
-.tay-home #diferenciais .diff-card{padding:clamp(13px,2vw,26px);height:100%;background:#fffaf8;border:1px solid #5c152420;box-shadow:none;color:var(--tay-grafite)}
+.tay-home #diferenciais .section-head .eyebrow{color:#751c30}
+.tay-home #diferenciais .diff-card{padding:clamp(13px,2vw,26px);height:100%;background:#fff8fa;border:1px solid #5c152420;box-shadow:none;color:var(--tay-grafite)}
 .tay-home #diferenciais .diff-card h3{color:var(--wine)}
 .tay-home #diferenciais .diff-card p{color:var(--gray-600)}
 .tay-home #diferenciais .diff-icon{color:var(--wine);background:var(--tay-rosa)}
 .tay-home #seguranca{background:var(--wine)}
-.tay-home #seguranca .container>.section-head p{color:#f3e5e6}
-.tay-home #seguranca .diff-card{background:#48111c}
+.tay-home #seguranca .container>.section-head p{color:#f2e6e8}
+.tay-home #seguranca .diff-card{background:#46131f}
 .tay-home #avaliacoes{background:var(--tay-marfim)}
 .tay-home #avaliacoes .reviews-top{gap:14px}
 .tay-home #avaliacoes .reviews-google{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-width:0}
@@ -87,12 +87,12 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .tay-home #destaques .slider{height:clamp(286px,39vw,520px);min-height:0;border-radius:clamp(14px,2vw,25px);overflow:hidden;background:var(--wine);isolation:isolate}
 .tay-home #destaques .slide-caption .container{padding-inline:clamp(55px,8vw,120px)}
 .tay-home #destaques .slide-caption h3{font-size:clamp(21px,3.6vw,48px);max-width:26ch}
-.tay-home #destaques .slide-caption .tay-link-texto{color:#fffdf8;text-decoration-color:#e8ca83;margin-top:9px}
-.tay-home #destaques .slide-caption .eyebrow{color:#f1d79c}
+.tay-home #destaques .slide-caption .tay-link-texto{color:#fff8fa;text-decoration-color:#e4879c;margin-top:9px}
+.tay-home #destaques .slide-caption .eyebrow{color:#ee9fb1}
 /* Reserva espaço para o controle de pausa e amplia a área de toque dos indicadores. */
 .tay-home #destaques .slider-dots{right:72px;bottom:22px;gap:2px}
 .tay-home #destaques .slider-dots button{position:relative;width:24px;height:24px;background:none}
-.tay-home #destaques .slider-dots button::before{content:'';position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:8px;background:#ffffff99;transform:translate(-50%,-50%);transition:width .25s,background .25s}
+.tay-home #destaques .slider-dots button::before{content:'';position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:8px;background:#ffffff99;transform:translate(-50%,-50%);transition:none}
 .tay-home #destaques .slider-dots button.active::before{width:18px;background:var(--gold-soft)}
 @media(max-width:700px){.tay-home #destaques .slider-dots{right:50%;bottom:18px}}
 .tay-home .tay-galeria{margin-top:clamp(22px,3vw,44px);scroll-margin-top:var(--header-height,90px)}
@@ -101,10 +101,10 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 .tay-home .tay-galeria-cabecalho p{color:var(--gray-600);font-size:.92rem;margin-top:4px}
 .tay-home #coworking{background:var(--tay-marfim)}
 .tay-home #blog{background:var(--tay-marfim)}
-.tay-home #localizacao{background:#fff}
+.tay-home #localizacao{background:#ffffff}
 .tay-home #faq{background:var(--tay-rosa)}
-.tay-home #agendamento .eyebrow{color:#f2d69b}
-.tay-home #agendamento .eyebrow:before{background:#f2d69b}
+.tay-home #agendamento .eyebrow{color:#ef9eb0}
+.tay-home #agendamento .eyebrow:before{background:#ef9eb0}
 @media (max-width:530px){
   .tay-home #destaques .slide-caption .container{padding-inline:50px}
   .tay-home #destaques .slide-caption .eyebrow{letter-spacing:.12em}
@@ -115,36 +115,36 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 @media (prefers-reduced-motion:reduce){.tay-home *, .tay-home *::before, .tay-home *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* As páginas de especialidades antigas usam a mesma identidade sem depender da home. */
-.tay-especialidade-pagina{--wine:#5c1524;--gold:#a9832e;margin:0;color:#38292c;background:#fbf9f5;font:16px/1.65 Manrope,system-ui,sans-serif}
+.tay-especialidade-pagina{--wine:#5c1524;--gold:#91344c;margin:0;color:#372a2d;background:#fbf5f6;font:16px/1.65 Manrope,system-ui,sans-serif}
 .tay-especialidade-pagina *{box-sizing:border-box}
 .tay-especialidade-pagina a{color:inherit;text-underline-offset:4px}
 .tay-especialidade-pagina a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 .tay-especialidade-pagina .tay-pular{color:var(--wine)}
-.tay-especialidade-pagina header,.tay-especialidade-pagina footer{background:var(--wine);color:#fff;padding:18px 0}
+.tay-especialidade-pagina header,.tay-especialidade-pagina footer{background:var(--wine);color:#ffffff;padding:18px 0}
 .tay-especialidade-pagina header .tay-especialidade-limite{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .tay-especialidade-limite{max-width:1160px;margin:auto;padding-inline:clamp(18px,5vw,52px)}
 .tay-especialidade-marca{font:bold clamp(31px,4vw,47px)/.95 Arial,sans-serif;text-decoration:none}
-.tay-especialidade-marca span{display:block;font:800 6px/1.1 Manrope,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#dfc083;margin-top:6px}
+.tay-especialidade-marca span{display:block;font:800 6px/1.1 Manrope,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#db879a;margin-top:6px}
 .tay-especialidade-pagina header a:last-child{font-size:14px;font-weight:800}
 .tay-especialidade{padding-block:clamp(23px,4.5vw,62px) clamp(55px,8vw,114px)}
 .tay-especialidade .tay-especialidade-voltar{display:inline-flex;margin-bottom:18px;color:var(--wine);font-weight:800;font-size:14px}
-.tay-especialidade-abertura{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);align-items:stretch;border-radius:18px;overflow:hidden;background:#f1e5e4}
+.tay-especialidade-abertura{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);align-items:stretch;border-radius:18px;overflow:hidden;background:#f0e5e7}
 .tay-especialidade-abertura>div{padding:clamp(18px,4vw,56px);align-self:center}
 .tay-especialidade-abertura img{width:100%;height:100%;min-height:240px;aspect-ratio:4/3;object-fit:cover}
-.tay-especialidade-selo{font-size:11px;color:#765419;text-transform:uppercase;letter-spacing:.135em;font-weight:800}
+.tay-especialidade-selo{font-size:11px;color:#721d30;text-transform:uppercase;letter-spacing:.135em;font-weight:800}
 .tay-especialidade h1,.tay-especialidade h2{font-family:Fraunces,Georgia,serif;color:var(--wine);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
 .tay-especialidade h1{font-size:clamp(34px,5.3vw,68px);margin:9px 0 15px}
 .tay-especialidade h2{font-size:clamp(23px,3vw,36px);margin:0 0 10px}
 .tay-especialidade p{margin:0 0 13px}
-.tay-especialidade-agenda{padding:clamp(18px,3.7vw,42px);background:#fff;border:1px solid #e8dad7;border-radius:16px;margin-block:clamp(16px,3vw,35px)}
-.tay-especialidade .cta{display:inline-flex;min-height:44px;align-items:center;padding:10px 18px;border-radius:30px;background:var(--wine);color:#fff;text-decoration:none;font-weight:800}
+.tay-especialidade-agenda{padding:clamp(18px,3.7vw,42px);background:#ffffff;border:1px solid #e7d8db;border-radius:16px;margin-block:clamp(16px,3vw,35px)}
+.tay-especialidade .cta{display:inline-flex;min-height:44px;align-items:center;padding:10px 18px;border-radius:30px;background:var(--wine);color:#ffffff;text-decoration:none;font-weight:800}
 .tay-especialidade .cta[hidden]{display:none}
 .tay-especialidade-outras>div{display:flex;flex-wrap:wrap;gap:9px 11px}
 .tay-especialidade-outras a{display:inline-block;border:1px solid #5c15244a;border-radius:25px;padding:7px 14px;font-size:14px;color:var(--wine);font-weight:700;text-decoration:none}
-.tay-especialidade-outras a:hover{background:var(--wine);color:#fff}
+.tay-especialidade-outras a:hover{background:var(--wine);color:#ffffff}
 @media(max-width:660px){.tay-especialidade-abertura{grid-template-columns:1fr}.tay-especialidade-abertura img{min-height:0;height:auto;aspect-ratio:16/10}}
 
-.tay-fotos-pausa{position:absolute;z-index:5;bottom:14px;right:14px;min-width:40px;min-height:40px;border-radius:50%;border:1px solid #ffffff6e;background:#39202cbe;color:#fff;font-size:14px;cursor:pointer}
+.tay-fotos-pausa{position:absolute;z-index:5;bottom:14px;right:14px;min-width:40px;min-height:40px;border-radius:50%;border:1px solid #ffffff6e;background:#382126be;color:#ffffff;font-size:14px;cursor:pointer}
 .tay-fotos-pausa:hover{background:var(--wine)}
 
 /* A cabeça do retrato cruza só a borda inferior da faixa Marsala.
@@ -181,12 +181,12 @@ header #main-nav a[aria-current]{opacity:1;text-decoration:underline;text-underl
 }
 
 /* A rota aponta para o prédio; a orientação da porta lateral fica em texto. */
-#localizacao .location-acesso{margin-block:10px;color:#fff}
-#localizacao .location-card .tay-link-texto{color:#f6e3ad;text-decoration-color:#dfbf70;font-weight:800;display:inline-flex;padding:5px 0}
-#localizacao .location-card .tay-link-texto:focus-visible{outline-color:#f6e3ad}
+#localizacao .location-acesso{margin-block:10px;color:#ffffff}
+#localizacao .location-card .tay-link-texto{color:#f3b0bf;text-decoration-color:#db748b;font-weight:800;display:inline-flex;padding:5px 0}
+#localizacao .location-card .tay-link-texto:focus-visible{outline-color:#f3b0bf}
 
 .tay-especialidade-orientacoes{display:grid;gap:14px;margin:26px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
-.tay-especialidade-orientacoes section{min-width:0;border:1px solid #e3d9d1;border-radius:16px;background:#fff;padding:20px}
-.tay-especialidade-orientacoes h2{color:#540114;font-size:1.15rem;margin:0 0 .55rem}
+.tay-especialidade-orientacoes section{min-width:0;border:1px solid #e2d2d5;border-radius:16px;background:#ffffff;padding:20px}
+.tay-especialidade-orientacoes h2{color:#510416;font-size:1.15rem;margin:0 0 .55rem}
 .tay-especialidade-orientacoes p{line-height:1.65;margin:0}
-.tay-especialidade-orientacoes a{color:#540114;text-decoration:underline;text-underline-offset:.15em}
+.tay-especialidade-orientacoes a{color:#510416;text-decoration:underline;text-underline-offset:.15em}

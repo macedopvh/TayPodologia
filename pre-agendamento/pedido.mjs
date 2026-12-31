@@ -1,5 +1,5 @@
 import { modoLaboratorio, pacienteFicticio, contatoFicticio, telefoneFicticio, guardarPedidoSite } from '../homologacao/dados.mjs';
-import { agoraEmPortoVelho, erroDataHorario, mascararWhatsApp } from './validacao.mjs';
+import { retorno, avisoRecesso, agoraEmPortoVelho, erroDataHorario, mascararWhatsApp } from './validacao.mjs';
 import { registrarPedidoPublico, referenciaPedido } from './pedido-publico.mjs';
 import { instalarConsultaHorarios } from './consulta.mjs';
 export { agoraEmPortoVelho };
@@ -179,7 +179,32 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
       limparErro(erro);
     });
   }
-  data.min = agoraEmPortoVelho().data;
+  const hoje = agoraEmPortoVelho().data;
+  data.min = hoje < retorno ? retorno : hoje;
+  if (hoje < retorno) {
+    const dica = raiz.querySelector('#dica-horario');
+    const aviso = document.createElement('strong');
+    aviso.textContent = avisoRecesso;
+    aviso.style.cssText = 'display:block;color:#540114;background:#f5f4f0;border-left:3px solid #e5bc76;padding:10px;margin-bottom:8px';
+    dica.prepend(aviso);
+    if (hoje === '2026-12-30') {
+      const alternar = document.createElement('button');
+      alternar.type = 'button';
+      const ajustar = (hojeApenas) => {
+        data.min = hojeApenas ? hoje : retorno;
+        data.max = hojeApenas ? hoje : '';
+        data.value = hojeApenas ? hoje : '';
+        alternar.textContent = hojeApenas ? 'Escolher data em janeiro' : 'Solicitar para hoje, 30/12';
+      };
+      ajustar(rascunho?.data === hoje);
+      alternar.addEventListener('click', () => {
+        ajustar(data.min !== hoje);
+        hora.value = '';
+        data.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      aviso.after(alternar);
+    }
+  }
   for (const [botao, caixa] of [[fechar, seletor], [fecharProfissionais, caixaProfissionais]]) {
     botao.hidden = false;
     botao.addEventListener('click', () => {
@@ -202,7 +227,7 @@ export function iniciarPedido(raiz, busca = window.location.search, rascunho = n
     const restaurados=limparServicos(rascunho.servicos);
     for(const opcao of opcoes)opcao.checked=restaurados.includes(opcao.value);
     for(const opcao of opcoesProfissionais)opcao.checked=rascunho.profissionais.includes(opcao.value);
-    data.value=rascunho.data>=data.min?rascunho.data:'';
+    data.value=rascunho.data>=data.min && (!data.max || rascunho.data<=data.max)?rascunho.data:'';
     hora.value=rascunho.data&&!data.value?'':rascunho.hora;
   }
   if (!rascunho && escolha === 'maos-e-pes') seletor.open = true;

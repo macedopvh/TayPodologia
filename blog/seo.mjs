@@ -59,6 +59,8 @@ function article(item,related,qa){
 }
 function layout(template,{title,description,canonical,indexable,main,structured,qa=false}) {
  let markup=template.replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+esc(title)+'</title>')
+   .replace(/<meta property="og:title" content="[^"]*">/,()=>'<meta property="og:title" content="'+esc(title)+'">')
+   .replace(/<meta property="og:description" content="[^"]*">/,()=>'<meta property="og:description" content="'+esc(description)+'">')
    .replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+esc(description)+'">')
    .replace(/<meta name="robots" content="[^"]*">/,'<meta name="robots" content="'+(indexable?'index,follow':'noindex,nofollow')+'">'+(canonical?'\n<link rel="canonical" href="'+esc(canonical)+'">':''))
    .replace(/<body class="tay-blog">/,'<body class="tay-blog" data-blog-ssr="true">')

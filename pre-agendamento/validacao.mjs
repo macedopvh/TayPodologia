@@ -1,3 +1,7 @@
+export const retorno = '2027-01-11';
+export const emRecesso = dia => dia >= '2026-12-31' && dia < retorno;
+export const avisoRecesso = 'Recesso de 31 de dezembro de 2026 a 10 de janeiro de 2027. Voltamos na segunda-feira, 11 de janeiro, às 8h. Já pode solicitar seu horário para janeiro.';
+
 export function agoraEmPortoVelho(agora = new Date()) {
   const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Porto_Velho', year: 'numeric', month: '2-digit',
@@ -11,6 +15,7 @@ export function erroDataHorario(data,hora,agora=agoraEmPortoVelho()){
   if(!data)return erro('data','Informe a data desejada.');
   const dia=typeof data==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(data)?new Date(data+'T00:00:00Z'):null;
   if(!dia||!Number.isFinite(+dia)||dia.toISOString().slice(0,10)!==data)return erro('data','Informe uma data válida.');
+  if(emRecesso(data))return erro('data',avisoRecesso);
   if(data<agora.data)return erro('data','Escolha a data de hoje ou uma data futura.');
   if(!hora)return erro('hora','Informe o horário desejado.');
   if(typeof hora!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))return erro('hora','Informe um horário válido.');
